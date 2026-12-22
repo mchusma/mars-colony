@@ -38,6 +38,7 @@ jobs:
           TEST_RUNNER_SHOTS="$PWD/shots" xcodebuild test -project Colony.xcodeproj -scheme Colony -destination "id=$id" -derivedDataPath "$RUNNER_TEMP/dd" -parallel-testing-enabled NO 2>&1 | grep -E "Test Case|error:|XCTAssert|TEST |PLAY" | tail -60
         shell: bash -eo pipefail {0}
       - name: Pictures of grown colonies, on a phone and an iPad
+        if: ${{ !cancelled() && env.PHONE != '' }}
         run: |
           for c in EM-16,2046 AP-9,2085 PM-1,2100; do Tools/preview.sh Tools/save.swift "$RUNNER_TEMP/$c.json" "$c"; done
           pad=$(xcrun simctl list devices available | grep -E 'iPad' | grep -oE '[0-9A-F-]{36}' | head -1)

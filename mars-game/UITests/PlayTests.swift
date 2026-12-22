@@ -6,6 +6,8 @@ final class PlayTests: XCTestCase {
 
     override func setUp() { continueAfterFailure = false }
 
+    override func tearDown() { if (testRun?.failureCount ?? 0) > 0 { picture("failed") } }
+
     private func button(_ text: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch }
     private func command(_ text: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label ==[c] %@", text)).firstMatch }
 
@@ -61,8 +63,8 @@ final class PlayTests: XCTestCase {
         XCTAssertTrue(button("Known").waitForExistence(timeout: 10), "learning should mark something known")
         tap(command("Close"), "the close button")
 
-        tap(command("Fastest"), "the fastest speed")
-        XCTAssertTrue(command("Pick a special load").waitForExistence(timeout: 60), "the launch window should open")
+        // Normal speed leaves about 28 seconds between a landing and the next window, enough to tap around in.
+        XCTAssertTrue(command("Pick a special load").waitForExistence(timeout: 90), "the launch window should open")
         picture("5-launch")
         let loads = ["A university class", "An orchestra", "Heavy machinery", "A flat-pack village", "The seed vault", "A longer passenger list", "Flywheels", "A great telescope"]
         let offered = loads.filter { button($0).exists }
@@ -88,6 +90,9 @@ final class PlayTests: XCTestCase {
         picture("8-zoomed-out")
         ground(0, 0).press(forDuration: 0.05, thenDragTo: ground(3, 3), withVelocity: .slow, thenHoldForDuration: 0.1)
         picture("9-moved")
+        tap(command("Fastest"), "the fastest speed")
+        XCTAssertTrue(command("Pick a special load").waitForExistence(timeout: 60), "the next window should open by itself")
+        picture("10-next-window")
 
         app.terminate()
         app.launch()

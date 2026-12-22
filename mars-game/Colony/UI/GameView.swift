@@ -42,11 +42,11 @@ struct GameView: View {
                 Group { if game.city.wonYear != nil, let b = game.city.nextBeyond { BeyondView(game: game, goal: b) } else { LaunchView(game: game) } }
                     .transition(.move(edge: .bottom))
             }
-            if let s = game.city.inbox.first { StoryCard(game: game, story: s).transition(.opacity) }
+            if game.arrival == nil, let s = game.city.inbox.first { StoryCard(game: game, story: s).transition(.opacity) }
         }
         .foregroundStyle(Ink.cream)
         .animation(.easeOut(duration: 0.2), value: game.toast)
-        .animation(.easeOut(duration: 0.25), value: game.city.inbox.first?.id)
+        .animation(.easeOut(duration: 0.25), value: game.arrival == nil ? game.city.inbox.first?.id : nil)
         .animation(.spring(duration: 0.5), value: game.city.launchOpen)
         .animation(.spring(duration: 0.5), value: game.arrival)
         .sheet(item: $panel) { p in

@@ -114,4 +114,17 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(a.materials, b.materials, accuracy: 0.001)
         XCTAssertEqual(a.storm, b.storm)
     }
+
+    func testTheFirstCrewCanBoardTheFlightThatLandsInTheirYear() {
+        var bot = Bot(seed: 3)
+        bot.play(until: 2037)
+        while !bot.city.launchOpen { bot.city.inbox = []; bot.city.tick() }
+        XCTAssertEqual(bot.city.year, 2037)
+        XCTAssertTrue(bot.city.crewCanFly)
+        XCTAssertFalse(City(seed: 3).crewCanFly)
+        bot.city.manifest = Manifest()
+        bot.city.launch(special: nil)
+        for _ in 0..<City.transit { bot.city.tick() }
+        XCTAssertGreaterThan(bot.city.population, 0)
+    }
 }

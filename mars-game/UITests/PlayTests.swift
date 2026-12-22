@@ -77,11 +77,17 @@ final class PlayTests: XCTestCase {
         let down = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "is down")).firstMatch
         XCTAssertTrue(down.waitForExistence(timeout: 40), "the fleet should land")
         picture("7-arrival")
+        tap(command("Continue"), "the story that waited for the landing")
+        XCTAssertTrue(command("Continue").waitForNonExistence(timeout: 10))
         tap(command("Pause"), "pause")
+        XCTAssertTrue(command("Pause").isSelected, "the clock should be paused")
+        tap(button("Look"), "the look tool")
         XCTAssertGreaterThan(materials, 220, "the cargo should be unloaded")
 
         app.windows.firstMatch.pinch(withScale: 0.5, velocity: -1)
         picture("8-zoomed-out")
+        ground(0, 0).press(forDuration: 0.05, thenDragTo: ground(3, 3), withVelocity: .slow, thenHoldForDuration: 0.1)
+        picture("9-moved")
 
         app.terminate()
         app.launch()

@@ -79,21 +79,33 @@ struct LaunchView: View {
             if count != nil { liftoff }
         }
         .foregroundStyle(Ink.cream)
+        .onAppear { loadSensibly() }
+    }
+
+    /// Nobody flies before the first crew year, so no hold is set aside for them until then.
+    private func loadSensibly() {
+        let c = game.city, m = c.manifest
+        if !c.crewCanFly { game.setManifest(Manifest(settlers: 0, materials: m.settlers > 0 ? 0.8 : m.materials)) }
+        else if c.arrivals == 0, m.settlers == 0 { game.setManifest(Manifest()) }
     }
 
     private func manifest(_ m: Manifest, _ cargo: Double) -> some View {
-        let c = game.city, beds = max(0, game.report.housing - c.population), crewed = c.year >= City.firstCrewYear || (c.year == City.firstCrewYear - 1 && c.month % 12 > 7)
+        let c = game.city, beds = max(0, game.report.housing - c.population), crewed = c.crewCanFly
         return VStack(spacing: 10) {
             GeometryReader { g in
                 HStack(spacing: 3) {
-                    ForEach([(m.settlers, Ink.coral), (m.materials, Ink.sun), (m.supplies, Ink.teal)], id: \.1) { v, ink in
+                    ForEach([(m.settlers, Ink.coral), (m.materials, Ink.sun), (m.supplies, Ink.teal)].filter { $0.0 > 0.001 }, id: \.1) { v, ink in
                         RoundedRectangle(cornerRadius: 5).fill(ink).frame(width: max(0, (g.size.width - 6) * v))
                     }
                 }
             }
             .frame(height: 18).animation(.easeOut(duration: 0.15), value: m)
-            slider("figure.2", "Settlers", crewed ? "\(Int(cargo * m.settlers).formatted()) seats, \(beds.formatted()) free beds" : "Robots only until \(String(City.firstCrewYear))", m.settlers, Ink.coral) {
-                game.setManifest(Manifest(settlers: $0, materials: min(m.materials, 1 - $0)))
+            if crewed {
+                slider("figure.2", "Settlers", "\(Int(cargo * m.settlers).formatted()) seats, \(beds.formatted()) free beds", m.settlers, Ink.coral) {
+                    game.setManifest(Manifest(settlers: $0, materials: min(m.materials, 1 - $0)))
+                }
+            } else {
+                HStack { Label("Settlers", systemImage: "figure.2").foregroundStyle(Ink.coral); Spacer(); Text("Robots only until \(String(City.firstCrewYear))").opacity(0.85) }.font(.subheadline.weight(.semibold))
             }
             slider("shippingbox.fill", "Materials", "+\(Int(cargo * m.materials * 5).short)", m.materials, Ink.sun) {
                 game.setManifest(Manifest(settlers: min(m.settlers, 1 - $0), materials: $0))

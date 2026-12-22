@@ -96,6 +96,9 @@ struct City: Codable {
     /// The next chance to launch from Earth.
     var monthsToLaunch: Int { let m = (Self.window - Self.transit - month % Self.window + Self.window) % Self.window; return m == 0 ? Self.window : m }
 
+    /// Whether a fleet leaving now would land after people are cleared to fly.
+    var crewCanFly: Bool { 2031 + (month + Self.transit + 10) / 12 >= Self.firstCrewYear }
+
     // MARK: Setup
 
     init(site: Site = Site.all[0], seed: UInt64 = .random(in: .min ... .max)) {

@@ -4,7 +4,9 @@ A Mars city builder for iPhone and iPad, set in the *After the Singularity* time
 
 Open `Colony.xcodeproj` in Xcode 16 or later and run on iOS 17 or later. Set your own team and bundle identifier to run on a device.
 
-**Not done yet:** the app has type-checked for iOS, but it has not been built or run on a simulator or device. App size, frame rate, touch and how the music sounds still need checking there.
+The Release build is under 4 MB. Every push builds it, plays the opening with real touches in an iPhone simulator, and takes pictures of grown colonies on an iPhone and an iPad.
+
+**Not checked yet:** frame rate in the largest cities and how the music sounds, which need a real device.
 
 ## How it plays
 
@@ -30,6 +32,7 @@ One finger builds while a tool is held and moves the map otherwise. Two fingers 
 - `Tools/check.sh`: rule tests, and a scripted player that has to win at every site.
 - `Tools/ui.sh Tools/play.swift`: runs the real controller through a launch, a landing and a save. It writes a save file, so set `CFFIXED_USER_HOME` to an empty folder first.
 - `Tools/ui.sh Tools/screens.swift <folder>`: draws the interface.
+- `UITests` plays the opening by touch. It runs in the cloud build.
 - `Tools/preview.sh Tools/sheet.swift <out.png> 0 4 0`: draws a sheet of models.
 
 The Mars map is the Viking MDIM 2.1 color mosaic (NASA/USGS), public domain, from Wikimedia Commons.

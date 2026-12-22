@@ -28,12 +28,12 @@ final class Game {
         }
     }
     var speed = Speed.normal
-    var sheetOpen = false
+    var sheetOpen = false { didSet { rest() } }
     var isAwake = true { didSet { Sound.isAwake = isAwake } }
     var muted = UserDefaults.standard.bool(forKey: "muted") {
         didSet { UserDefaults.standard.set(muted, forKey: "muted"); Sound.muted = muted }
     }
-    private(set) var onTitle = true
+    private(set) var onTitle = true { didSet { rest() } }
     private(set) var canResume: Bool
     private(set) var arrival: Fleet?            // shown for a few seconds after touchdown
     private(set) var arrivalNote = ""
@@ -81,7 +81,7 @@ final class Game {
                 let now = ContinuousClock.now, dt = min(0.2, (now - last) / .seconds(1))
                 last = now
                 guard isAwake, !onTitle else { elapsed = 0; continue }
-                if !city.launchOpen { view.hour += dt / Self.day }
+                if !isCovered { view.hour += dt / Self.day }
                 guard speed != .paused, isFree else { elapsed = 0; continue }
                 elapsed += dt
                 if elapsed >= speed.secondsPerMonth { elapsed = 0; step() }
@@ -94,6 +94,17 @@ final class Game {
 
     /// Time waits for a story, an open panel, and the one big decision: the launch.
     private var isFree: Bool { city.inbox.isEmpty && !sheetOpen && !city.launchOpen }
+
+    /// Something else fills the screen.
+    private var isCovered: Bool { onTitle || sheetOpen || city.launchOpen }
+
+    /// The city stops drawing while it is covered, which saves the battery and keeps the panels quick to answer.
+    private func rest() {
+        #if DEBUG
+        if CommandLine.arguments.contains("-busy") { return }       // for comparing the two in UITests
+        #endif
+        view.scene.isPaused = isCovered
+    }
 
     private func step() {
         let before = city
@@ -129,6 +140,7 @@ final class Game {
         report = city.report
         advice = city.advice
         view.sync(city)
+        rest()
     }
 
     // MARK: The player

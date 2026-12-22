@@ -101,4 +101,41 @@ final class PlayTests: XCTestCase {
         XCTAssertTrue(command("Pause").waitForExistence(timeout: 20), "the saved colony should open")
         print("PLAY finished")
     }
+
+    /// Counts taps that do nothing: on the live map, on a panel over a city that keeps drawing, and on a panel over a city at rest.
+    func testTheTapsAllCount() {
+        var missed: [String: Int] = [:]
+        for busy in [true, false] {
+            app.launchArguments = busy ? ["-busy"] : []
+            app.launch()
+            let back = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Back to")).firstMatch
+            if back.waitForExistence(timeout: 20) { back.tap() } else { tap(command("Land here"), "the landing button") }
+            if command("Continue").waitForExistence(timeout: 5) { command("Continue").tap() }
+            tap(command("Pause"), "pause")
+
+            var n = 0
+            for k in 0..<12 {
+                let b = command(k % 2 == 0 ? "Fast" : "Pause")
+                b.tap()
+                if !b.wait(for: \.isSelected, toEqual: true, timeout: 3) { n += 1; b.tap() }
+            }
+            missed["map, busy \(busy)"] = n
+            command("Pause").tap()
+
+            tap(button("nowledge").exists ? button("nowledge") : button("Learn now"), "the knowledge button")
+            XCTAssertTrue(command("Close").waitForExistence(timeout: 15))
+            n = 0
+            for k in 0..<12 {
+                let (node, effect) = k % 2 == 0 ? ("Oxygen from air", "Build air plants.") : ("Iron from sand", "Build refineries.")
+                let title = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", effect)).firstMatch
+                button(node).tap()
+                if !title.waitForExistence(timeout: 3) { n += 1; button(node).tap() }
+            }
+            missed["panel, busy \(busy)"] = n
+            app.terminate()
+        }
+        for (k, v) in missed.sorted(by: { $0.key < $1.key }) { print("PLAY missed \(v) of 12: \(k)") }
+        XCTAssertEqual(missed["map, busy false"], 0)
+        XCTAssertEqual(missed["panel, busy false"], 0)
+    }
 }

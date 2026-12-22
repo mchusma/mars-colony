@@ -1,0 +1,270 @@
+import SwiftUI
+
+/// Sun, Earth and Mars where they stand, and the path between them.
+/// Earth goes around in 12 months and Mars in 22.6, so the planets line up about every 26 months.
+struct Orbits: View {
+    var months: Double          // since the window opened; negative before it
+    var number: Int
+    var flight: Double?         // 0 at Earth, 1 at Mars
+
+    var body: some View {
+        Canvas { g, z in
+            let mid = CGPoint(x: z.width / 2, y: z.height / 2), au = min(z.width, z.height) / 2 / 1.66
+            func at(_ r: Double, _ a: Double) -> CGPoint { CGPoint(x: mid.x + cos(a) * r * au, y: mid.y - sin(a) * r * au) }
+            func ring(_ r: Double, _ c: Color) { g.stroke(Path(ellipseIn: CGRect(x: mid.x - r * au, y: mid.y - r * au, width: 2 * r * au, height: 2 * r * au)), with: .color(c.opacity(0.35)), lineWidth: 1.5) }
+            func dot(_ p: CGPoint, _ r: Double, _ c: Color) { g.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)), with: .color(c)) }
+            var d = Dice(state: 5)
+            for _ in 0..<70 { dot(CGPoint(x: .random(in: 0...z.width, using: &d), y: .random(in: 0...z.height, using: &d)), .random(in: 0.4...1.2, using: &d), Ink.cream.opacity(0.5)) }
+            ring(1, Ink.sky); ring(1.524, Ink.coral)
+            let start = 2.6 + Double(number) * 1.05, sweep = 135.0 * .pi / 180, marsYear = 22.57, transit = 6.0
+            let earth = start + months / 12 * 2 * .pi
+            let mars = start + sweep + (months - transit) / marsYear * 2 * .pi
+            // A quick transfer: leaves along Earth's motion and climbs to where Mars will be.
+            func way(_ t: Double) -> CGPoint { at(1 + 0.524 * (0.35 * t + 0.65 * t * t * (3 - 2 * t)), start + sweep * t) }
+            var path = Path(); path.move(to: way(0))
+            for k in 1...40 { path.addLine(to: way(Double(k) / 40)) }
+            g.stroke(path, with: .color(Ink.sun), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [2, 7]))
+            let meet = way(1)
+            g.stroke(Path(ellipseIn: CGRect(x: meet.x - 9, y: meet.y - 9, width: 18, height: 18)), with: .color(Ink.coral), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+            for k in (1...4).reversed() { dot(mid, 8 + Double(k) * 5, Ink.sun.opacity(0.10)) }
+            dot(mid, 10, Ink.sun)
+            dot(at(1, earth), 8, Ink.sky); dot(at(1.524, mars), 7, Ink.coral)
+            if let f = flight { dot(way(f), 8, Ink.sun.opacity(0.35)); dot(way(f), 4, Ink.cream) }
+        }
+        .accessibilityLabel("Earth and Mars are lined up for launch")
+    }
+}
+
+/// The big decision: what flies. Everything else in the game keeps moving; this waits for you.
+struct LaunchView: View {
+    let game: Game
+    @State private var special: Special?
+    @State private var count: Int?
+    @State private var climb = 0.0
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        let c = game.city, m = c.manifest, cargo = game.report.cargo, mission = Mission(number: c.flights + 1)
+        ZStack {
+            LinearGradient(colors: [Ink.deep, Ink.night, Color(rgb: 0x4B2A78), Color(rgb: 0xB9476B)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            ScrollView {
+                VStack(spacing: 14) {
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("Launch window \(String(c.year))").font(.label(13)).textCase(.uppercase).tracking(1.4).foregroundStyle(Ink.sun)
+                            Text(mission.name).font(.poster(50)).textCase(.uppercase).lineLimit(2).minimumScaleFactor(0.6)
+                            Text("\(Int(game.report.landings).formatted()) × \(c.starship.rawValue) · \(Int(game.report.tonnes).short) tonnes").font(.subheadline.weight(.semibold)).opacity(0.85)
+                        }
+                        Spacer(minLength: 4)
+                        Patch(mission: mission, symbol: special?.symbol, size: 112)
+                    }
+                    Orbits(months: climb * 6, number: c.flights, flight: climb).frame(height: 168)
+                    manifest(m, cargo)
+                    Text("Pick one special load").font(.poster(22)).textCase(.uppercase).frame(maxWidth: .infinity, alignment: .leading)
+                    ForEach(c.offers) { o in offer(o) }
+                }
+                .padding(18)
+                .frame(maxWidth: 560)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .safeAreaInset(edge: .bottom) {
+                Button { go() } label: { Text(count.map { $0 > 0 ? "\($0)" : "Liftoff" } ?? (special == nil && !c.offers.isEmpty ? "Pick a special load" : "Launch")).frame(maxWidth: .infinity) }
+                    .buttonStyle(Slab(ink: Ink.coral, size: 28))
+                    .disabled(count != nil || (special == nil && !c.offers.isEmpty))
+                    .padding(.horizontal, 18).padding(.vertical, 8).frame(maxWidth: 560)
+            }
+            if count != nil { liftoff }
+        }
+        .foregroundStyle(Ink.cream)
+    }
+
+    private func manifest(_ m: Manifest, _ cargo: Double) -> some View {
+        let c = game.city, beds = max(0, game.report.housing - c.population), crewed = c.year >= City.firstCrewYear || (c.year == City.firstCrewYear - 1 && c.month % 12 > 7)
+        return VStack(spacing: 10) {
+            GeometryReader { g in
+                HStack(spacing: 3) {
+                    ForEach([(m.settlers, Ink.coral), (m.materials, Ink.sun), (m.supplies, Ink.teal)], id: \.1) { v, ink in
+                        RoundedRectangle(cornerRadius: 5).fill(ink).frame(width: max(0, (g.size.width - 6) * v))
+                    }
+                }
+            }
+            .frame(height: 18).animation(.easeOut(duration: 0.15), value: m)
+            slider("figure.2", "Settlers", crewed ? "\(Int(cargo * m.settlers).formatted()) seats, \(beds.formatted()) free beds" : "Robots only until \(String(City.firstCrewYear))", m.settlers, Ink.coral) {
+                game.setManifest(Manifest(settlers: $0, materials: min(m.materials, 1 - $0)))
+            }
+            slider("shippingbox.fill", "Materials", "+\(Int(cargo * m.materials * 5).short)", m.materials, Ink.sun) {
+                game.setManifest(Manifest(settlers: min(m.settlers, 1 - $0), materials: $0))
+            }
+            let need = c.monthlyImports(game.report), have = c.supplies + cargo * m.supplies * 100
+            HStack {
+                Label("Supplies", systemImage: "cross.vial.fill").foregroundStyle(Ink.teal)
+                Spacer()
+                Text(need < 1 ? "Nothing needed" : "Enough for \(Int(have / need).short) months").opacity(0.85)
+            }
+            .font(.subheadline.weight(.semibold))
+        }
+        .padding(14).card()
+    }
+
+    private func slider(_ icon: String, _ name: String, _ note: String, _ v: Double, _ ink: Color, set: @escaping (Double) -> Void) -> some View {
+        VStack(spacing: 2) {
+            HStack { Label(name, systemImage: icon).foregroundStyle(ink); Spacer(); Text(note).opacity(0.85) }.font(.subheadline.weight(.semibold))
+            Slider(value: Binding(get: { v }, set: set), in: 0...1, step: 0.05).tint(ink).accessibilityLabel(name)
+        }
+    }
+
+    private func offer(_ o: Special) -> some View {
+        let on = special == o
+        return Button { special = o; Sound.play(.tap) } label: {
+            HStack(spacing: 14) {
+                Image(systemName: o.symbol).font(.title2).frame(width: 34)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(o.name).font(.poster(21))
+                    Text(o.effect).font(.footnote).opacity(0.85)
+                }
+                Spacer()
+                Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.title3)
+            }
+            .padding(13)
+            .foregroundStyle(on ? Ink.deep : Ink.cream)
+            .card(15, on ? Ink.sun : Ink.night.opacity(0.75))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private var liftoff: some View {
+        GeometryReader { g in
+            ZStack {
+                Rectangle().fill(Ink.deep.opacity(0.55))
+                if let n = count, n > 0 { Text("\(n)").font(.poster(210)).foregroundStyle(Ink.sun).id(n).transition(.scale(scale: 1.7).combined(with: .opacity)) }
+                VStack(spacing: -6) {
+                    ShipShape().fill(LinearGradient(colors: [.white, Color(rgb: 0x9AA3BC)], startPoint: .leading, endPoint: .trailing)).frame(width: 74, height: 190)
+                    Ellipse().fill(LinearGradient(colors: [.white, Ink.sun, Ink.coral.opacity(0)], startPoint: .top, endPoint: .bottom)).frame(width: 40, height: count == 0 ? 210 : 30)
+                }
+                .position(x: g.size.width / 2, y: g.size.height * (0.86 - 1.5 * climb * climb))
+            }
+        }
+        .ignoresSafeArea().allowsHitTesting(false)
+    }
+
+    private func go() {
+        Task {
+            if !still {
+                for n in [3, 2, 1] {
+                    withAnimation(.spring(duration: 0.3)) { count = n }
+                    Sound.play(.tick)
+                    try? await Task.sleep(for: .milliseconds(560))
+                }
+            }
+            withAnimation { count = 0 }
+            Sound.play(.launch)
+            withAnimation(.easeIn(duration: still ? 0.3 : 2)) { climb = 1 }
+            try? await Task.sleep(for: .milliseconds(still ? 300 : 2000))
+            game.launch(special)
+        }
+    }
+}
+
+/// After independence, the ships leave from Mars.
+struct BeyondView: View {
+    let game: Game
+    let goal: Beyond
+
+    var body: some View {
+        let ready = game.city.materials >= goal.cost
+        ZStack {
+            LinearGradient(colors: [Ink.deep, Color(rgb: 0x1C2F6E), Color(rgb: 0x16606E)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            World(goal: goal).ignoresSafeArea()
+            VStack(spacing: 16) {
+                Spacer()
+                Text("Leaving from Mars").font(.label(14)).textCase(.uppercase).tracking(1.6).foregroundStyle(Ink.sun)
+                Text(goal.name).font(.poster(66)).textCase(.uppercase).minimumScaleFactor(0.5).lineLimit(1)
+                HStack(spacing: 10) {
+                    ForEach(Beyond.allCases) { b in
+                        Circle().fill(game.city.beyond.contains(b) ? Ink.sun : b == goal ? Ink.coral : Ink.cream.opacity(0.2)).frame(width: b == goal ? 26 : 14)
+                    }
+                }
+                Text(goal.pitch).font(.title3).multilineTextAlignment(.center).lineSpacing(4)
+                Text("\(Int(goal.cost).short) materials. You have \(Int(game.city.materials).short).").font(.subheadline.weight(.semibold)).foregroundStyle(Ink.sun)
+                Button { Sound.play(.launch); game.reachBeyond(true) } label: { Text("Send them").frame(maxWidth: .infinity) }.buttonStyle(Slab(ink: Ink.coral, size: 26)).disabled(!ready)
+                Button { game.reachBeyond(false) } label: { Text("Not this time").frame(maxWidth: .infinity) }.buttonStyle(Slab(ink: Ink.cream, size: 18))
+            }
+            .padding(26).frame(maxWidth: 480)
+        }
+        .foregroundStyle(Ink.cream)
+    }
+}
+
+/// Where the ship is going, seen from close by.
+private struct World: View {
+    let goal: Beyond
+
+    var body: some View {
+        Canvas { g, z in
+            var d = Dice(state: 11)
+            func circle(_ x: Double, _ y: Double, _ r: Double) -> Path { Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)) }
+            for _ in 0..<150 {
+                g.fill(circle(.random(in: 0...z.width, using: &d), .random(in: 0...z.height, using: &d), .random(in: 0.4...1.5, using: &d)), with: .color(Ink.cream.opacity(.random(in: 0.2...0.8, using: &d))))
+            }
+            let r = min(z.width * 0.36, z.height * 0.2), x = z.width / 2, y = z.height * 0.27
+            let (light, dark): (Color, Color) = switch goal {
+            case .phobos: (Color(rgb: 0xC9AE98), Color(rgb: 0x5B4A55))
+            case .earth: (Color(rgb: 0x5AB4F5), Color(rgb: 0x173A8C))
+            case .ceres: (Color(rgb: 0xC5CAD6), Color(rgb: 0x565D78))
+            case .europa: (Color(rgb: 0xF4ECDD), Color(rgb: 0x8C93B8))
+            case .titan: (Color(rgb: 0xFFC766), Color(rgb: 0xA8562B))
+            case .stars: (Color(rgb: 0xFFD9A0), Color(rgb: 0xFF6250))
+            }
+            if goal != .phobos { for k in 1...5 { g.fill(circle(x, y, r * (1 + Double(k) * (goal == .stars ? 0.13 : 0.035))), with: .color(light.opacity(0.07))) } }
+            var disc = circle(x, y, r)
+            if goal == .phobos {        // a lump, too small to pull itself round
+                disc = Path { p in
+                    for k in 0...60 {
+                        let a = Double(k) / 60 * 2 * .pi, q = r * (0.9 + 0.09 * sin(2 * a + 0.6) + 0.035 * sin(5 * a) + 0.02 * sin(9 * a))
+                        let v = CGPoint(x: x + cos(a) * q * 1.08, y: y + sin(a) * q * 0.9)
+                        if k == 0 { p.move(to: v) } else { p.addLine(to: v) }
+                    }
+                }
+            }
+            g.drawLayer { c in
+                c.clip(to: disc)
+                c.fill(Path(CGRect(x: x - r * 1.2, y: y - r * 1.2, width: r * 2.4, height: r * 2.4)), with: .radialGradient(Gradient(colors: [light, dark]), center: CGPoint(x: x - r * 0.4, y: y - r * 0.4), startRadius: 0, endRadius: r * 1.75))
+                switch goal {
+                case .phobos, .ceres:
+                    for k in 0..<26 {
+                        let q = r * (k == 0 ? 0.3 : .random(in: 0.03...0.13, using: &d)), a = CGPoint(x: x + .random(in: -0.9...0.9, using: &d) * r, y: y + .random(in: -0.9...0.9, using: &d) * r)
+                        c.fill(circle(a.x, a.y, q), with: .color(.black.opacity(0.2)))
+                        c.fill(circle(a.x + q * 0.12, a.y + q * 0.14, q * 0.86), with: .color(light.opacity(0.35)))
+                    }
+                    if goal == .ceres { for p in [(0.1, -0.2, 0.05), (0.17, -0.16, 0.025), (0.04, -0.14, 0.02)] { c.fill(circle(x + p.0 * r, y + p.1 * r, p.2 * r), with: .color(.white)) } }
+                case .earth:
+                    for _ in 0..<7 {
+                        let a = Double.random(in: -0.8...0.8, using: &d), b = Double.random(in: -0.7...0.7, using: &d)
+                        for _ in 0..<9 { c.fill(circle(x + (a + .random(in: -0.16...0.16, using: &d)) * r, y + (b + .random(in: -0.13...0.13, using: &d)) * r, r * .random(in: 0.05...0.13, using: &d)), with: .color(Color(rgb: 0x57B56A))) }
+                    }
+                    for _ in 0..<13 {
+                        let w = r * .random(in: 0.25...0.7, using: &d)
+                        c.fill(Path(roundedRect: CGRect(x: x + .random(in: -1...0.7, using: &d) * r, y: y + .random(in: -0.95...0.95, using: &d) * r, width: w, height: r * 0.05), cornerRadius: r * 0.025), with: .color(.white.opacity(0.75)))
+                    }
+                case .europa:
+                    for _ in 0..<24 {
+                        let a = CGPoint(x: x + .random(in: -1...1, using: &d) * r, y: y - r), b = CGPoint(x: x + .random(in: -1...1, using: &d) * r, y: y + r)
+                        var p = Path(); p.move(to: a); p.addQuadCurve(to: b, control: CGPoint(x: x + .random(in: -1.6...1.6, using: &d) * r, y: y + .random(in: -0.5...0.5, using: &d) * r))
+                        c.stroke(p, with: .color(Color(rgb: 0xB0603F).opacity(.random(in: 0.25...0.65, using: &d))), lineWidth: .random(in: 0.8...2.6, using: &d))
+                    }
+                case .titan:
+                    for k in 0..<9 { c.fill(Path(CGRect(x: x - r, y: y - r + Double(k) * r * 0.23, width: 2 * r, height: r * 0.1)), with: .color((k % 2 == 0 ? Color.white : Color(rgb: 0x8C3F1E)).opacity(0.1))) }
+                case .stars: break
+                }
+            }
+            g.drawLayer { c in
+                c.translateBy(x: x + r * 0.95, y: y + r * 0.95)
+                c.rotate(by: .degrees(-40))
+                c.fill(Path(ellipseIn: CGRect(x: -4, y: 30, width: 8, height: 54)), with: .linearGradient(Gradient(colors: [.white, Ink.sun, Ink.coral.opacity(0)]), startPoint: CGPoint(x: 0, y: 30), endPoint: CGPoint(x: 0, y: 84)))
+                c.fill(ShipShape().path(in: CGRect(x: -13, y: -34, width: 26, height: 66)), with: .color(Ink.cream))
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}

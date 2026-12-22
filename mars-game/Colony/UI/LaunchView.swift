@@ -71,7 +71,10 @@ struct LaunchView: View {
                 Button { go() } label: { Text(count.map { $0 > 0 ? "\($0)" : "Liftoff" } ?? (special == nil && !c.offers.isEmpty ? "Pick a special load" : "Launch")).frame(maxWidth: .infinity) }
                     .buttonStyle(Slab(ink: Ink.coral, size: 28))
                     .disabled(count != nil || (special == nil && !c.offers.isEmpty))
-                    .padding(.horizontal, 18).padding(.vertical, 8).frame(maxWidth: 560)
+                    .padding(.horizontal, 18).padding(.top, 26).padding(.bottom, 8).frame(maxWidth: 560)
+                    .frame(maxWidth: .infinity)
+                    // The cards fade out before they reach the button.
+                    .background { LinearGradient(stops: [.init(color: Color(rgb: 0xA8436C).opacity(0), location: 0), .init(color: Color(rgb: 0xA8436C), location: 0.3), .init(color: Color(rgb: 0xB9476B), location: 1)], startPoint: .top, endPoint: .bottom).ignoresSafeArea() }
             }
             if count != nil { liftoff }
         }

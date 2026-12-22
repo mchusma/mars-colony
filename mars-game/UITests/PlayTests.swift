@@ -1,0 +1,93 @@
+import XCTest
+
+/// Plays the opening the way a person would: with a finger, reading only what is on the screen.
+final class PlayTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() { continueAfterFailure = false }
+
+    private func button(_ text: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch }
+    private func command(_ text: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label ==[c] %@", text)).firstMatch }
+
+    private func tap(_ b: XCUIElement, _ what: String) {
+        XCTAssertTrue(b.waitForExistence(timeout: 30), "cannot find \(what)")
+        b.tap()
+    }
+
+    private func picture(_ name: String) {
+        let shot = XCUIScreen.main.screenshot()
+        if let folder = ProcessInfo.processInfo.environment["SHOTS"] { try? shot.pngRepresentation.write(to: URL(fileURLWithPath: "\(folder)/\(name).png")) }
+        let a = XCTAttachment(screenshot: shot)
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    private var materials: Int { Int(button("Materials").label.filter(\.isNumber)) ?? -1 }
+
+    /// A point on the map, counted in tiles from the landing pad in the middle of the screen.
+    private func ground(_ right: Double, _ down: Double) -> XCUICoordinate {
+        let h = app.windows.firstMatch.frame.height, tile = h / 12 * 0.7071
+        return app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .withOffset(CGVector(dx: (right - down) * tile, dy: (right + down) * tile * 0.581))
+    }
+
+    func testTheOpening() {
+        app.launch()
+        XCTAssertTrue(command("Land here").waitForExistence(timeout: 60))
+        picture("1-title")
+        command("Land here").tap()
+        tap(command("Continue"), "the first story")
+        sleep(3)
+        picture("2-landed")
+
+        let start = materials
+        XCTAssertEqual(start, 220)
+        tap(button("Solar field"), "the solar tool")
+        ground(1, 0).tap()
+        XCTAssertLessThan(materials, start, "a tap beside the pad should build")
+
+        let afterSolar = materials
+        tap(button("Corridor"), "the corridor tool")
+        ground(0, 1).press(forDuration: 0.05, thenDragTo: ground(0, 3), withVelocity: .slow, thenHoldForDuration: 0.1)
+        XCTAssertLessThanOrEqual(materials, afterSolar - 2, "a drag should lay several corridors")
+        picture("3-built")
+
+        tap(button("Learn now"), "the knowledge button")
+        let learn = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Learn ·")).firstMatch
+        XCTAssertTrue(learn.waitForExistence(timeout: 15))
+        picture("4-tech")
+        learn.tap()
+        XCTAssertTrue(button("Known").waitForExistence(timeout: 10), "learning should mark something known")
+        tap(command("Close"), "the close button")
+
+        tap(command("Fastest"), "the fastest speed")
+        XCTAssertTrue(command("Pick a special load").waitForExistence(timeout: 60), "the launch window should open")
+        picture("5-launch")
+        let loads = ["A university class", "An orchestra", "Heavy machinery", "A flat-pack village", "The seed vault", "A longer passenger list", "Flywheels", "A great telescope"]
+        let offered = loads.filter { button($0).exists }
+        XCTAssertEqual(offered.count, 3)
+        app.sliders["Materials"].adjust(toNormalizedSliderPosition: 0.8)
+        for name in offered {       // the last card starts under the button, so it has to scroll clear
+            for _ in 0..<4 where !button(name).isHittable { app.swipeUp() }
+            button(name).tap()
+        }
+        picture("6-chosen")
+        tap(command("Launch"), "the launch button")
+        let down = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "is down")).firstMatch
+        XCTAssertTrue(down.waitForExistence(timeout: 40), "the fleet should land")
+        picture("7-arrival")
+        tap(command("Pause"), "pause")
+        XCTAssertGreaterThan(materials, 220, "the cargo should be unloaded")
+
+        app.windows.firstMatch.pinch(withScale: 0.5, velocity: -1)
+        picture("8-zoomed-out")
+
+        app.terminate()
+        app.launch()
+        let back = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Back to")).firstMatch
+        tap(back, "the saved colony")
+        XCTAssertTrue(command("Pause").waitForExistence(timeout: 20), "the saved colony should open")
+        print("PLAY finished")
+    }
+}

@@ -9,16 +9,13 @@ struct ColonyApp: App {
         WindowGroup {
             GameView(game: game)
                 #if DEBUG
-                .task {     // for automated runs: -site EM-16 lands there, -skip closes story cards and hurries
+                .task {     // for automated pictures: -resume 0.5 opens the saved colony at midnight
                     let args = CommandLine.arguments
-                    guard let k = args.firstIndex(of: "-site"), k + 1 < args.count else { return }
-                    game.begin(.named(args[k + 1]))
-                    guard args.contains("-skip") else { return }
-                    game.speed = .fast
-                    while !Task.isCancelled, !game.city.launchOpen {
-                        if !game.city.inbox.isEmpty { game.dismissStory(nil) }
-                        try? await Task.sleep(for: .milliseconds(300))
-                    }
+                    guard game.canResume, let k = args.firstIndex(of: "-resume"), k + 1 < args.count else { return }
+                    game.speed = .paused
+                    game.resume()
+                    game.view.hour = Double(args[k + 1]) ?? 0
+                    game.view.zoom = 8
                 }
                 #endif
                 .onChange(of: phase) { _, now in

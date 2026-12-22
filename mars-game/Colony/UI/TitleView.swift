@@ -74,7 +74,7 @@ struct TitleView: View {
             LinearGradient(colors: [Ink.deep, Ink.night, Color(rgb: 0x4B2A78), Color(rgb: 0xC2506A), Color(rgb: 0xFFB35C)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
             VStack(spacing: 0) {
                 Text("Colony").font(.poster(96)).textCase(.uppercase).tracking(2).foregroundStyle(Ink.cream).shadow(color: Ink.coral, radius: 0, x: 3, y: 3)
-                Text("One ship. One million people. No way back needed.").font(.subheadline.weight(.semibold)).multilineTextAlignment(.center).padding(.horizontal)
+                Text("One ship. One million people. No way back needed.").font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
                 SceneBox(scene: planet.scene, camera: planet.camera).background {
                     GeometryReader { g in       // air: a soft glow just past the edge of the globe
                         let r = min(g.size.width, g.size.height) * 0.391
@@ -99,6 +99,7 @@ struct TitleView: View {
                     if game.canResume { Button { game.resume() } label: { Text("Back to \(game.city.site.name), \(String(game.city.year))").frame(maxWidth: .infinity) }.buttonStyle(Slab(ink: Ink.cream, size: 18)) }
                 }
                 .padding(16).card(24)
+                .layoutPriority(1)      // on a short screen the globe gives way, not the words
             }
             .padding(14).frame(maxWidth: 520)
         }

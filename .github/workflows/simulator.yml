@@ -1,0 +1,23 @@
+name: Simulator copy
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/simulator.yml"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for the iPhone simulator
+        working-directory: mars-game
+        shell: bash -eo pipefail {0}
+        run: |
+          xcodebuild -project Colony.xcodeproj -target Colony -configuration Release -sdk iphonesimulator ARCHS=arm64 SYMROOT="$RUNNER_TEMP/out" build | tail -30
+          ditto -c -k --keepParent "$RUNNER_TEMP/out/Release-iphonesimulator/Colony.app" "$RUNNER_TEMP/Colony.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simulator-app
+          path: ${{ runner.temp }}/Colony.zip

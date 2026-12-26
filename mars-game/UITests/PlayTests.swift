@@ -19,6 +19,16 @@ final class PlayTests: XCTestCase {
         b.tap()
     }
 
+    // Use the visible center of a WebKit control, including on small screens
+    // where an accessibility activation point may sit against its edge.
+    private func pressCityControl(_ control: XCUIElement) {
+        XCTAssertTrue(control.waitForExistence(timeout: 30))
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in control.isHittable }, object: control)
+        wait(for: [ready], timeout: 15)
+        print("PLAY City \(control.label) at \(control.frame)")
+        control.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    }
+
     private func picture(_ name: String) {
         let shot = XCUIScreen.main.screenshot()
         if let folder = ProcessInfo.processInfo.environment["SHOTS"] { try? shot.pngRepresentation.write(to: URL(fileURLWithPath: "\(folder)/\(name).png")) }
@@ -42,15 +52,13 @@ final class PlayTests: XCTestCase {
         tap(command("Build a city"), "city mode")
         let bury = command("Bury Starship")
         XCTAssertTrue(bury.waitForExistence(timeout: 30))
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in bury.isHittable }, object: bury)
-        wait(for: [ready], timeout: 15)
         picture("city-landing")
-        bury.tap()
+        pressCityControl(bury)
         XCTAssertTrue(bury.waitForNonExistence(timeout: 10))
         XCTAssertTrue(command("Plan resupply").waitForExistence(timeout: 15))
         picture("city")
-        tap(command("City menu"), "city menu")
-        tap(command("Landing sites"), "exit to globe")
+        pressCityControl(command("City menu"))
+        pressCityControl(command("Landing sites"))
         tap(command("Build a city"), "resume city")
         XCTAssertTrue(command("Plan resupply").waitForExistence(timeout: 15))
         XCTAssertFalse(command("Bury Starship").exists)
@@ -60,23 +68,20 @@ final class PlayTests: XCTestCase {
         app.launch()
         tap(command("Build a city"), "city mode")
         let bury = command("Bury Starship")
-        XCTAssertTrue(bury.waitForExistence(timeout: 30))
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in bury.isHittable }, object: bury)
-        wait(for: [ready], timeout: 15)
-        bury.tap()
-        tap(command("Solar"), "solar array")
+        pressCityControl(bury)
+        XCTAssertTrue(bury.waitForNonExistence(timeout: 10))
+        pressCityControl(command("Solar"))
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.74, dy: 0.46)).tap()
         XCTAssertTrue(command("Power +18").waitForExistence(timeout: 10))
         picture("solar-array")
 
-        tap(command("5×"), "speed")
+        pressCityControl(command("5×"))
         let order = command("More Alloy")
-        XCTAssertTrue(order.waitForExistence(timeout: 30))
-        order.tap()
+        pressCityControl(order)
         let launch = command("Request · 100")
         XCTAssertTrue(launch.waitForExistence(timeout: 10))
         picture("resupply")
-        launch.tap()
+        pressCityControl(launch)
         XCTAssertTrue(launch.waitForNonExistence(timeout: 10))
         XCTAssertTrue(command("Plan resupply").waitForExistence(timeout: 10))
     }

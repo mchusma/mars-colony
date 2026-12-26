@@ -26,6 +26,14 @@ struct CityGame: UIViewRepresentable {
             } else if message.name == "closeCity" && body == "close" {
                 close()
             }
+            #if DEBUG && targetEnvironment(simulator)
+            if message.name == "traceCity" {
+                let url = URL.cachesDirectory.appendingPathComponent("city-touch.log")
+                let trace = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+                try? (String(trace.suffix(4096)) + String(body.prefix(180)) + "\n")
+                    .write(to: url, atomically: true, encoding: .utf8)
+            }
+            #endif
         }
     }
 
@@ -42,8 +50,30 @@ struct CityGame: UIViewRepresentable {
             let script = "Object.assign(window, \(String(decoding: data, as: UTF8.self)))"
             controller.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
+        #if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.environment["COLONY_TEST_ID"] != nil {
+            // Capture the actual WebKit hit target when a simulator tap fails.
+            controller.add(coordinator, name: "traceCity")
+            let trace = """
+            (() => {
+                const log = text => window.webkit.messageHandlers.traceCity.postMessage(text);
+                addEventListener('error', e => log('Error ' + e.lineno + ' ' + e.message));
+                addEventListener('load', () => log('City loaded ' + innerWidth + ' × ' + innerHeight));
+                for (const type of ['pointerdown','touchstart','pointerup','click']) {
+                    addEventListener(type, e => {
+                        const b = e.target.closest('button') || e.target;
+                        const p = e.touches?.[0] || e;
+                        log([type,b.id || b.dataset.tool || b.dataset.do || b.tagName,p.clientX,p.clientY].join(' '));
+                    }, {capture:true,passive:true});
+                }
+            })();
+            """
+            controller.addUserScript(WKUserScript(source: trace, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        #endif
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.scrollView.isScrollEnabled = false
+        view.scrollView.delaysContentTouches = false
         view.scrollView.contentInsetAdjustmentBehavior = .never
         view.isOpaque = false
         if let url = Bundle.main.url(forResource: "City", withExtension: "html") {

@@ -1,6 +1,6 @@
 # City checks
 
-[City](https://github.com/mchusma/mars-colony/actions/workflows/city.yml) opens the offline game in Chrome. [Colony](https://github.com/mchusma/mars-colony/actions/workflows/colony.yml) runs the same map inside iOS.
+[City](https://github.com/mchusma/mars-colony/actions/workflows/city.yml) opens the offline game in Chrome and WebKit. [Colony](https://github.com/mchusma/mars-colony/actions/workflows/colony.yml) runs the same map inside iOS.
 
 ## Flight rules
 
@@ -32,4 +32,4 @@ The chart omits support changes, broadcast selection and resuming a delivery aft
 
 ## Reading the motion report
 
-Chrome reports intervals between animation frames with 4× CPU throttling. The short pan stays within the cached ground. The long pan crosses its edges. The zoom test changes the visible area. Shared runners can stall, so the log includes both typical and slow frames. Physical phones still need device profiling.
+Chrome reports intervals between animation frames with 4× CPU throttling. The short pan stays within the cached ground. The long pan crosses its edges. The zoom test changes the visible area. A separate stress case places 397 structures on radial roads. Shared runners can stall, so the log includes typical and slow frames. Physical phones still need device profiling.

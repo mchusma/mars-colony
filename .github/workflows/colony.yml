@@ -70,6 +70,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/controls"
           TEST_RUNNER_SHOTS="$RUNNER_TEMP/controls" xcodebuild test-without-building -project Colony.xcodeproj -scheme Colony -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Play.xcresult" 2>&1 | tee "$RUNNER_TEMP/play.log" | grep -E "Test Case|error:|XCTAssert|TEST |PLAY|Executed [0-9]+ tests"
         shell: bash -eo pipefail {0}
+      - name: Check touch targets in the simulator
+        if: always() && env.PHONE != ''
+        run: |
+          home=$(xcrun simctl get_app_container "$PHONE" com.example.colony data)
+          trace="$home/Library/Caches/city-touch.log"
+          if test -f "$trace"; then cat "$trace" | tee -a "$RUNNER_TEMP/play.log"; fi
       - uses: actions/upload-artifact@v4
         if: always() && env.PHONE != ''
         with:

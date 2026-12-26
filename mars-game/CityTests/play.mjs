@@ -93,7 +93,7 @@ try{
   await p.mouse.down();await p.mouse.move(600,420,{steps:5});await p.mouse.up();
   assert(await p.evaluate(()=>cam.x!==0));
   await p.waitForFunction(()=>!moved&&!changed);
-  assert(await p.evaluate(()=>base.canvas.style.transform.includes('-100px')));
+  assert(await p.evaluate(()=>stage.style.transform.includes('-100px')));
   await p.mouse.wheel(0,-100);await p.waitForFunction(()=>cam.z>1);
   await p.locator('[data-cam=focus]').click();
   const xy=(x,y)=>p.evaluate(([x,y])=>project(x,y),[x,y]);
@@ -356,7 +356,7 @@ try{
     check(!c.due&&c.independent>=26&&c.visits===requests,'dependent');
     check(stats.filtersLocal&&stats.controlsLocal&&stats.healthy&&report(34).healthy,'local industry');
     check(c.shows.length>0&&c.sent.length>0,'Earth support');
-    hideSheet();
+    check(panel==='won','missing independence view');
     capture(3,'Independence',.94);
     return {album:album.toDataURL().split(',')[1],requests,history,months:c.month,residents:c.pop};
   });
@@ -364,11 +364,17 @@ try{
   delete run.album;
   console.log('Single ship to independence',JSON.stringify(run));
   await fresh.waitForFunction(()=>!popEffects.length&&performance.now()>Math.max(landing,departure)+2300);
+  await snap(fresh,'independence');
+  await fresh.getByRole('button',{name:'Keep building'}).click();
+  assert(await fresh.evaluate(()=>c.won&&!panel));
+  await fresh.evaluate(()=>openSheet('earth'));
+  await snap(fresh,'broadcasts');
+  await fresh.evaluate(()=>hideSheet());
   await fresh.evaluate(()=>{$('toast').hidden=true;recenter();update()});
   await snap(fresh,'settlement');
   for(const [width,height] of [[320,568],[375,667],[667,375],[844,390]]){
     await fresh.setViewportSize({width,height});
-    await fresh.evaluate(()=>{recenter();zoomBy(.62)});
+    await fresh.evaluate(()=>{recenter();frameCity()});
     await fresh.waitForFunction(()=>!zoomUntil);
     await snap(fresh,'compact-'+width);
     const collisions=await fresh.evaluate(()=>{
@@ -384,6 +390,10 @@ try{
       return issues;
     });
     assert.deepEqual(collisions,[]);
+    assert(await fresh.evaluate(()=>c.buildings.filter(Boolean).every(b=>{
+      const [x,y]=project(b.x,b.y);
+      return x>0&&x<W&&y-heightOf(b)*unit>0&&y<H;
+    })));
   }
   await fresh.setViewportSize({width:1200,height:820});
   await fresh.evaluate(()=>recenter());
@@ -393,14 +403,16 @@ try{
   // Diagnostic only. Shared virtual machines and physical mobile GPUs differ.
   const motion=await fresh.evaluate(async()=>{
     const results=[];
-    const paint=scenery;
-    let work=0,redraws=0;
-    scenery=(...args)=>{
+    const paint=paintMap;
+    let work=0,redraws=0,partial=0,peak=0;
+    paintMap=(...args)=>{
       const begin=performance.now();
+      if(args[0]!==base)partial++;
       paint(...args);redraws++;work+=performance.now()-begin;
     };
     async function measure(title,n,move){
       const times=[],paintTimes=[],stalls=[];
+      partial=0;peak=0;
       let lastFrame=performance.now();
       for(let i=0;i<n;i++){
         const old=redraws;
@@ -409,26 +421,61 @@ try{
         const t=performance.now(),interval=t-lastFrame;
         lastFrame=t;
         times.push(interval);
+        peak=Math.max(peak,patches.size);
         if(redraws>old)paintTimes.push(work);
         if(interval>45)stalls.push([i,Math.round(interval),Math.round(work)]);
       }
       times.sort((a,b)=>a-b);
       const ms=t=>Math.round(t*10)/10;
-      results.push({title,frames:n,median:ms(times[Math.floor(n*.5)]),p95:ms(times[Math.floor(n*.95)]),
+      results.push({title,frames:n,partial,peak,median:ms(times[Math.floor(n*.5)]),p95:ms(times[Math.floor(n*.95)]),
         max:ms(times.at(-1)),redraws:paintTimes.length,paintMax:ms(Math.max(0,...paintTimes)),slow:stalls.length,stalls:stalls.slice(0,6)});
     }
     await measure('Pan',72,i=>panTo(Math.sin(i/10),cam.y,W/2,H*.52));
     await measure('Across the valley',180,i=>panTo(5*Math.sin(i/28),2*Math.cos(i/28),W/2,H*.52));
-    recenter();await new Promise(resolve=>requestAnimationFrame(resolve));
+    await measure('Recenter',2,i=>{if(!i)recenter()});
     await measure('Zoom',48,i=>zoomBy(i<24?1.025:1/1.025));
-    scenery=paint;
+    // A separate stress fixture. The playthrough above has already completed
+    // and all gallery shots come from that unassisted city.
+    const previous=c;
+    c={...c,buildings:[c.buildings[0]],roads:[],pop:350,history:c.history.slice()};
+    const kinds=['home','home','market','garden','lab','core','air','pump','solar','park','works','fab'];
+    for(let i=0;i<30;i++){
+      const a=i*Math.PI/15;
+      c.roads.push({path:[point(0,0),point(13*Math.cos(a),13*Math.sin(a))],paid:0});
+    }
+    for(let r=1;r<=11;r++)for(let i=0;i<r*6;i++){
+      const a=i*Math.PI/(r*3)+r*.23;
+      const k=kinds[(i+r)%kinds.length];
+      c.buildings.push({k,x:r*1.13*Math.cos(a),y:r*1.13*Math.sin(a),t:k==='home'?3:1,age:0});
+    }
+    rebuild();recenter();
+    if(live.length!==397)throw Error('Invalid large settlement fixture');
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    await measure('397 buildings',120,i=>panTo(4.7*Math.sin(i/23),2*Math.sin(i/34),W/2,H*.52));
+    c=previous;rebuild();recenter();
+    paintMap=paint;
     return results;
   });
   console.log('4x CPU slowdown (ms). Stalls list frame, interval and scene paint');
   for(const result of motion)console.log('Motion',JSON.stringify(result));
+  assert(motion[1].partial>0&&motion[1].peak<50);
+  assert(motion[3].redraws<10);
+  const gaps=await fresh.evaluate(async()=>{
+    const holes=[];
+    for(const [a,b] of [[-4.8,.31],[2.73,-3.9],[-.9,5.23],[0,0]]){
+      panTo(a,b,W/2,H*.52);
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      const areas=[...stage.children].map(canvas=>canvas.getBoundingClientRect());
+      for(let y=0;y<H;y+=19)for(let x=0;x<W;x+=23){
+        if(!areas.some(r=>x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom))holes.push([a,b,x,y]);
+      }
+    }
+    return holes;
+  });
+  assert.deepEqual(gaps,[]);
   // Isolate rendering costs when the frame trace detects stalls. The browser
   // can defer rasterization until after the JavaScript drawing calls return.
-  if(motion.some(r=>r.max>50)){
+  if(motion.some(r=>r.title!=='Recenter'&&r.max>50)){
     const layers=await fresh.evaluate(async()=>{
       const result={},frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
       const terrain=sprite,road=lanes,ellipse=oval,vehicles=overlay;

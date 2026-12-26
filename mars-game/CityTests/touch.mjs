@@ -39,6 +39,15 @@ try{
   const placed=await page.evaluate(()=>c.buildings[1]);
   assert(Math.abs(placed.x+1.82)<.045);
   await tap('[data-tool=road]');
+  const before=await page.evaluate(()=>[c.alloy,c.roads.length,cam.rot]);
+  await page.mouse.move(...await screen(0,0));
+  await page.mouse.down();
+  await page.mouse.move(...await screen(-1,1.54),{steps:3});
+  await page.keyboard.press('e');
+  await page.evaluate(()=>window.dispatchEvent(new Event('blur')));
+  await page.mouse.up();
+  assert.deepEqual(await page.evaluate(()=>[c.alloy,c.roads.length,cam.rot]),before);
+  assert(await page.evaluate(()=>pointers.size===0&&!gesture));
   await page.mouse.move(...await screen(0,0));
   await page.mouse.down();
   await page.mouse.move(...await screen(.25,1.44),{steps:7});
@@ -65,6 +74,14 @@ try{
   await tap('#home');
   await tap('[data-do=exit]');
   assert.equal(await page.evaluate(()=>window.closedCity),'close');
+  await page.close();
+  page=await openCity('{"version":2,"buildings":');
+  await tap('#bury');
+  assert(await page.evaluate(()=>protectedSave&&!window.saved));
+  await tap('#home');
+  await tap('[data-do=reset]');
+  await tap('[data-do=erase]');
+  assert(await page.evaluate(()=>!protectedSave&&!JSON.parse(window.saved).founded));
   assert.deepEqual(errors,[]);
   console.log('WebKit touch, free placement, curved roads, reduced motion, save bridge, request and arrival passed');
 }finally{

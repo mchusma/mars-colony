@@ -202,6 +202,54 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
 .show:last-of-type{margin-bottom:12px}
 @media(max-height:530px){#game.celebrating #sheet{padding:0}#game.celebrating #sheet button{margin-top:5px;min-height:38px}}
 @media(max-width:360px){.show canvas{width:45px;height:35px}.show{font-size:12px;gap:6px}}
+#hint{display:grid;justify-items:center;gap:4px;padding:7px 12px;border-radius:13px}
+.tokens,.token,.token i,.inventory i,.build small,.build small i{display:inline-flex;align-items:center;justify-content:center}
+.tokens{gap:12px;line-height:1.15;flex-wrap:wrap;row-gap:4px}
+.token{gap:4px;font-size:14px;font-weight:760;font-variant-numeric:tabular-nums}
+.token svg{width:18px;height:18px}
+.build small{gap:2px;min-height:13px}
+.build small svg{width:13px;height:13px;stroke-width:2.1;margin:0}
+.build.active small{background:var(--deep);padding:1px 4px;border-radius:6px}
+.build.active small:empty{background:none}
+.build.active[data-tool=clear] small{color:var(--deep);background:none}
+.primary .token i{background:var(--deep);padding:2px;border-radius:5px}
+.inventory{display:grid;grid-template-columns:28px 1fr auto 78px;min-height:64px;padding:9px 0;gap:8px;align-items:center}
+.inventory+.inventory{border-top:1px solid var(--line)}
+.inventory p{font-size:11px}
+.inventory .balance{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.inventory .balance p{font-size:12px;font-weight:680}
+.inventory i svg{width:24px;height:24px}
+.inventory .chip{padding:6px 2px;min-height:36px}
+.manifest{display:flex;gap:5px;border-top:1px solid var(--line);padding-top:10px}
+.manifest button{display:flex;align-items:center;justify-content:center;gap:5px;font-weight:760;flex:1;border:1px solid var(--line);border-radius:10px;min-height:40px}
+.manifest svg{color:var(--hue)}
+.manifest button[aria-pressed=true]{border-color:var(--hue);background:#ffffff17;box-shadow:inset 0 -2px var(--hue)}
+#sheet .manifest+.entry{padding-bottom:0}
+.bins{align-items:end;height:18px;gap:2px}
+.bins i{width:4px;border-radius:2px}
+.metric.balance{flex:auto;gap:4px}
+@media(max-height:720px){
+ #sheet.modal{padding:12px}
+ #sheet.modal .entry{padding:5px 0}
+ #sheet.modal header,#sheet.modal .block{margin:5px 0}
+ #sheet.modal .primary,#sheet.modal .secondary{min-height:40px;margin-top:6px}
+}
+@media(max-width:800px){
+ #hint{left:44%;max-width:calc(100% - 92px)}
+ .build small svg{width:12px;height:12px}
+}
+@media(max-height:600px) and (min-width:530px){
+ #game:not(.start) #hint{left:51%;bottom:calc(var(--bottom) + 81px);max-width:45%;font-size:10px}
+ .token{font-size:12px}.token svg{height:15px;width:15px}
+ .build small svg{width:11px;height:11px}
+ .build small{min-height:12px}
+}
+@media(max-width:365px){
+ .inventory{grid-template-columns:22px 1fr auto 65px;gap:5px;font-size:13px}
+ .inventory .chip{font-size:11px}
+ .manifest button{gap:3px}
+ .tokens{gap:8px}
+}
 </style>
 </head>
 <body>
@@ -241,7 +289,12 @@ const iconPaths={
  filter:'M3 5h18v14H3zM7 9v6m5-6v6m5-6v6',
  chip:'M5 5h14v14H5zM9 9h6v6H9zM8 2v3m8-3v3M8 19v3m8-3v3M2 8h3m-3 8h3M19 8h3m-3 8h3',
  people:'M9 13c-4 0-7 2-7 6v2h14v-2c0-4-3-6-7-6ZM13 6a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 3q6 3 0 7m1 3q5 1 5 7',
- alloy:'M12 2 2 7v10l10 5 10-5V7ZM2 7l10 5 10-5M12 12v10M7 5l10 5',
+ blocks:'M2 5h20v14H2zM2 12h20M9 5v7m6 0v7',
+ glass:'M3 16 8 3h14l-5 13ZM3 20h16l3-8M9 11l4-4m1 5 2-2',
+ polymer:'M12 2C9 7 4 12 4 15a8 7 0 0 0 16 0c0-3-5-8-8-13ZM8 15q0 3 3 3',
+ rare:'M2 9l5-6h10l5 6-10 13ZM2 9h20M8 9l4 13 4-13-4-6Z',
+ stock:'M3 6l9-4 9 4v12l-9 4-9-4ZM3 6l9 4 9-4m-9 4v12M8 4l9 4v5',
+ alloy:'M2 10l5-5h11l4 5-5 5H6ZM2 10v5l4 4h11l5-5v-4M6 15v4m11-4v4',
  power:'M13 2 4 14h7l-1 8 10-13h-8Z',
  local:'M3 19 13 9M4 18C0 5 14 7 20 3c1 12-3 19-13 17M17 14h-8',
  earth:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M4 7h5l3 4-3 3 3 4-1 4M15 3l-1 4 4 2 2-2m1 7h-5l1 5',
@@ -255,37 +308,77 @@ const iconPaths={
  rocket:'M4 14 8 10Q15 1 22 2q0 7-8 14l-4 4-6-6Zm2-2H1l4-4h5m2 10v5l4-4v-5M2 22l4-4M17 7h.1'
 };
 const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+iconPaths[name]+'"/></svg>';
-const types={
- road:  {name:'Road',cost:1,tip:'Drag a curve · Tap to extend'},
- home:  {name:'Homes',cost:12,w:1,tip:'12 beds · Grows near jobs and shops.'},
- market:{name:'Market',cost:16,w:2,jobs:8,tip:'Shops attract new neighbors.'},
- works: {name:'Refinery',cost:24,w:4,jobs:15,tip:'Refine ore. +4 near mines.'},
- solar: {name:'Solar',cost:12,w:-14,tip:'14 power · Dust reduces output.'},
- pump:  {name:'Water',cost:16,w:2,jobs:4,tip:'Water for 12 · 32 on ice'},
- garden:{name:'Farm',cost:18,w:3,jobs:6,tip:'Food for 24 · Better near water.'},
- air:   {name:'Air',cost:14,w:2,jobs:4,tip:'Oxygen for 32.'},
- studio:{name:'Studio',cost:26,w:3,jobs:6,tip:'Broadcast Martian events to Earth.'},
- dig:   {name:'Survey',cost:14,w:2,jobs:3,tip:'Closer to gold · Faster survey'},
- park:  {name:'Park',cost:15,w:1,tip:'Sheltered gardens attract residents.'},
- clear: {name:'Clear',cost:0,tip:'Refunds half the alloy.'},
- pit:   {name:'Mine',cost:10,w:1,jobs:5,tip:'Dig ore. Deep mines yield more.'},
- lab:   {name:'Lab',cost:26,w:3,jobs:7,tip:'+1 research per month · Up to three labs.'},
- core:  {name:'Reactor',cost:42,w:0,jobs:5,tip:'40 power · Dustproof.'},
- shop:  {name:'Workshop',cost:22,w:3,jobs:6,tip:'One alloy a month makes filters.'},
- board: {name:'Circuits',cost:32,w:4,jobs:8,tip:'With a workshop, controls last 3×.'},
- fab:   {name:'Chip fab',cost:60,w:10,jobs:15,tip:'Local controllers · Uses 8 water.'},
- pad:   {name:'Starship',cost:0,w:0,jobs:8,tip:'12 bunks · 8 air · 4 power.'}
+// Construction, resupply and monthly production use the same stocks. Chips
+// are also spares for life support until a local fab can replace them.
+const materials={
+ alloy:   {name:'Alloy',icon:'alloy',color:'#ffcf71',source:'pit',hint:'Mine ore'},
+ blocks:  {name:'Blocks',icon:'blocks',color:'#ff9a73',source:'pit',hint:'Regolith · Ship + mines'},
+ glass:   {name:'Glass',icon:'glass',color:'#80e3ff',source:'kiln',hint:'Kiln · Near a mine'},
+ polymer: {name:'Polymers',icon:'polymer',color:'#ff9abd',source:'chem',hint:'Polymer plant · 2 water'},
+ rare:    {name:'Rare metals',icon:'rare',color:'#cdb0ff',source:'pit',hint:'Deep mining · On ore'},
+ controls:{name:'Chips',icon:'chip',color:'#80edba',source:'fab',hint:'Chip fab'}
 };
+const materialKeys=Object.keys(materials);
+const starterMaterials={blocks:48,glass:22,polymer:16,rare:4};
+const types={
+ tunnel:{name:'Tunnel',cost:{alloy:1,blocks:2},tip:'Drag to bore · Tap to extend'},
+ home:  {name:'Homes',cost:{alloy:12,blocks:6,polymer:2},w:1,tip:'12 beds · Grows near shops.'},
+ market:{name:'Market',cost:{alloy:16,blocks:4,glass:3},w:2,jobs:8,tip:'Shops attract new neighbors.'},
+ works: {name:'Refinery',cost:{alloy:24,blocks:6},w:4,jobs:15,tip:'Refine ore · +4 near mines.'},
+ kiln:  {name:'Kiln',cost:{alloy:14,blocks:5},w:2,jobs:4,tip:'2 glass · 4 near a mine.'},
+ chem:  {name:'Polymers',cost:{alloy:16,blocks:4,glass:2},w:2,jobs:4,tip:'2 spare water → 3 polymers.'},
+ solar: {name:'Solar',cost:{alloy:12,glass:3},w:-14,tip:'14 power · Less in dust.'},
+ pump:  {name:'Water',cost:{alloy:16,blocks:4},w:2,jobs:4,tip:'Water for 12 · 32 on ice'},
+ garden:{name:'Farm',cost:{alloy:18,glass:5,polymer:2},w:3,jobs:6,tip:'Food for 24 · +8 near water.'},
+ air:   {name:'Air',cost:{alloy:14,polymer:2},w:2,jobs:4,tip:'Oxygen for 32.'},
+ studio:{name:'Studio',cost:{alloy:26,blocks:3,controls:4},w:3,jobs:6,tip:'Broadcast events to Earth.'},
+ dig:   {name:'Survey',cost:{alloy:14,blocks:2},w:2,jobs:3,tip:'Faster near gold markers.'},
+ park:  {name:'Park',cost:{alloy:15,glass:4,polymer:2},w:1,tip:'Gardens attract new residents.'},
+ clear: {name:'Clear',cost:{},tip:'Recover half the base materials.'},
+ pit:   {name:'Mine',cost:{alloy:10,blocks:3},w:1,jobs:5,tip:'Deep mines on ore yield rare metals.'},
+ lab:   {name:'Lab',cost:{alloy:26,glass:4,rare:2},w:3,jobs:7,tip:'+1 research · Up to three labs.'},
+ core:  {name:'Reactor',cost:{alloy:42,blocks:8,rare:4},w:0,jobs:5,tip:'40 power · Dustproof.'},
+ shop:  {name:'Workshop',cost:{alloy:22,blocks:4},w:3,jobs:6,tip:'1 alloy a month → filters.'},
+ board: {name:'Circuits',cost:{alloy:32,polymer:4,rare:3},w:4,jobs:8,tip:'Chips last 3× with a workshop.'},
+ fab:   {name:'Chip fab',cost:{alloy:60,glass:10,rare:8,polymer:6},w:10,jobs:15,tip:'8 water + glass + rare metals → chips.'},
+ pad:   {name:'Starship',cost:{},w:0,jobs:8,tip:'12 beds · 8 air · 4 power · 2 blocks.'}
+};
+// A bill only lists required materials. Always check the whole bill before
+// debiting any stock, including the tunnel to a distant site.
+function addBill(base,extra){
+ const bill={...base};
+ for(const k in extra)bill[k]=(bill[k]||0)+extra[k];
+ return bill;
+}
+function scaleBill(bill,scale,round=Math.ceil){
+ const result={};
+ for(const k in bill){
+  const n=round(bill[k]*scale);
+  if(n)result[k]=n;
+ }
+ return result;
+}
+const salvage=bill=>scaleBill(bill,.5,Math.floor);
+function shortage(bill){
+ for(const k in bill)if(bill[k]>c[k])return k;
+}
+function need(bill){
+ const k=shortage(bill);
+ return k?'Need '+(bill[k]-c[k])+' '+materials[k].name.toLowerCase():'';
+}
+function pay(bill,sign=1){
+ for(const k in bill)c[k]-=bill[k]*sign;
+}
 // Each column grows downward. Later projects can draw from two fields.
 const tech=[
  ['Excavation',3,[],['pit'],'Open shallow mines.'],
  ['Ice drills',4,[],['pump'],'Pump buried ice.'],
  ['Pressure seals',4,[],['home'],'Build 12-bed habitats.'],
- ['Smelting',8,[0],['works'],'Refine alloy. Upgrade to level 2.'],
+ ['Smelting',8,[0],['works','kiln'],'Alloy, glass and level 2 upgrades.'],
  ['Hydroponics',7,[1],['garden'],'Grow food near wells.'],
  ['Public halls',7,[2],['market','park','studio'],'Open shops, parks and a studio.'],
- ['Deep mining',15,[3,1],[],'Mines yield 3 alloy, or 6 on ore.'],
- ['Electrolysis',10,[1],['air'],'Split ice for oxygen.'],
+ ['Deep mining',15,[3,1],[],'Mine rare metals on ore.'],
+ ['Electrolysis',10,[1],['air','chem'],'Oxygen and polymers from ice.'],
  ['Field science',9,[2],['lab'],'Labs accelerate research.'],
  ['Fission',22,[6,8],['core'],'Generate 40 power in any weather.'],
  ['Closed loops',18,[4,7],[],'Farms and wells yield 50% more.'],
@@ -335,10 +428,12 @@ const highlight={pit:'ore',works:'ore',pump:'ice',dig:'find'};
 const finds=['Meteorite','Opal vein','Lava tube crystal','Ice core','Basalt glass','Ancient river stone'];
 const cargo=[
  ['Settlers',8,20,'people'],['Alloy',40,20,'alloy'],['Supplies',420,10,'local'],
- ['Air filters',12,10,'filter'],['Controllers',72,20,'chip']
+ ['Air filters',12,10,'filter'],['Chips',72,20,'chip'],
+ ['Blocks',40,10,'blocks'],['Glass',24,10,'glass'],['Polymers',18,10,'polymer'],['Rare metals',8,20,'rare']
 ];
 // Deposits are a terrain layer. Buildings keep precise world coordinates, independent
 // of the terrain samples and the pixels currently on screen.
+const cargoStock=[null,'alloy','stock','filters','controls','blocks','glass','polymer','rare'];
 const N=26,mid=13,at=(x,y)=>(y+mid)*N+x+mid,px=i=>i%N-mid,py=i=>Math.floor(i/N)-mid;
 const center=0,maxTier=3;
 const sq=(x,y)=>x*x+y*y;
@@ -368,51 +463,60 @@ function start(site){
  for(const [x,y] of [[2,0],[3,2],[2,3],[3,3],[-3,-3],[-2,-4],[5,-2]])terrain[at(x,y)]='ore';
  for(const [x,y] of [[-5,-3],[4,-3],[5,-3],[-4,4],[0,5]])terrain[at(x,y)]='rock';
  [[-1,2],[4,0],[-4,-2],[1,-4],[4,5],[-7,3]].forEach(([x,y],i)=>terrain[at(x,y)]='find'+i);
- return {version:2,site,terrain,buildings:[{k:'pad',x:0,y:0,t:1,age:0}],roads:[],
+ return {version:3,site,terrain,...starterMaterials,buildings:[{k:'pad',x:0,y:0,t:1,age:0}],tunnels:[],
   pop:8,month:0,next:8,support:3,alloy:80,stock:480,filters:18,controls:120,
-  founded:false,known:[],target:0,science:0,freight:null,order:[1,1,2,2,0],
+  founded:false,known:[],target:0,science:0,freight:null,order:[1,1,2,2,0,0,0,0,0],
   due:false,auto:true,skip:false,bad:0,active:false,show:0,program:1,aired:[],samples:[],sent:[],
   independent:0,won:false,history:[],last:'Welcome to Mars',shortage:false,settled:0,shows:[],visits:0};
 }
-// Preserve legacy buildings, flight dates, drafts, stop state and stories. The old
-// road graph becomes continuous centerlines, including isolated cul-de-sacs.
+// Version 1 used square lots. Version 2 stored roads in world coordinates.
+// Existing routes become tunnels, retaining what was paid for each route.
 function restoreCity(old){
  if(old.site!==siteIndex||old.terrain?.length!==N*N)return null;
- if(old.version===2){
-  const validOrder=load=>Array.isArray(load)&&load.length===cargo.length&&load.every(n=>Number.isInteger(n)&&n>=0);
-  if(!validOrder(old.order)||old.freight&&!validOrder(old.freight.load))return null;
-  if(old.buildings?.[0]?.k!=='pad'||!old.buildings.every(b=>!b||validPoint(b)&&Object.hasOwn(types,b.k)))return null;
-  if(!old.roads?.every(r=>r.path?.length&&r.path.every(validPoint)))return null;
-  if(!['known','samples','sent','aired','shows','history'].every(k=>Array.isArray(old[k])))return null;
-  return old;
- }
- if(old.tiles?.length!==N*N||old.tiles[at(0,0)]?.k!=='pad')return null;
- const restored={...start(siteIndex),...old,version:2};
- restored.filters=52;restored.controls=156;
- if(old.won)restored.legacyIndustry=true;
- for(const [i,b] of old.tiles.entries()){
-  if(!b||b.k==='pad')continue;
-  const p=terrainPoint(i);
-  if(b.k!=='road'){
-   const building={...b,...p};
-   if(b.k==='dig'){building.sample=Number(old.terrain[i].slice(4));building.duration=4}
-   restored.buildings.push(building);continue;
+ const grid=old.version==null||old.version===1;
+ if(!grid&&old.version!==2&&old.version!==3)return null;
+ const legacy=old.version!==3;
+ const validOrder=load=>Array.isArray(load)&&(grid?load.length>=3&&load.length<=5:load.length===(legacy?5:cargo.length))&&load.every(n=>Number.isInteger(n)&&n>=0);
+ if(!validOrder(old.order)||old.freight&&!validOrder(old.freight.load))return null;
+ if(grid){
+  if(old.tiles?.length!==N*N||old.tiles[at(0,0)]?.k!=='pad')return null;
+  const restored={...start(siteIndex),...old,version:3,filters:52,controls:156};
+  for(const [i,b] of old.tiles.entries()){
+   if(!b||b.k==='pad')continue;
+   const p=terrainPoint(i);
+   if(b.k!=='road'){
+    const building={...b,...p};
+    if(b.k==='dig'){building.sample=Number(old.terrain[i].slice(4));building.duration=4}
+    restored.buildings.push(building);continue;
+   }
+   let joined=false;
+   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const x=p.x+dx,y=p.y+dy;
+    if(x< -mid||x>=mid||y< -mid||y>=mid)continue;
+    const next=old.tiles[at(x,y)]?.k;
+    if(next!=='road'&&next!=='pad')continue;
+    joined=true;
+    if(next==='pad'||dx+dy>0)restored.tunnels.push({path:[p,point(x,y)],paid:{}});
+   }
+   if(!joined)restored.tunnels.push({path:[p],paid:{}});
   }
-  let joined=false;
-  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
-   const x=p.x+dx,y=p.y+dy;
-   if(x< -mid||x>=mid||y< -mid||y>=mid)continue;
-   const next=old.tiles[at(x,y)]?.k;
-   if(next!=='road'&&next!=='pad')continue;
-   joined=true;
-   if(next==='pad'||dx+dy>0)restored.roads.push({path:[p,point(x,y)],paid:0});
-  }
-  if(!joined)restored.roads.push({path:[p],paid:0});
+  delete restored.tiles;
+  old=restored;
+ }else if(legacy){
+  if(!Array.isArray(old.roads))return null;
+  old={...old,version:3,...starterMaterials,tunnels:old.roads.map(({path,paid})=>({path,paid:{alloy:paid||0}}))};
+  delete old.roads;
  }
- while(restored.order.length<cargo.length)restored.order.push(0);
- if(restored.freight)while(restored.freight.load.length<cargo.length)restored.freight.load.push(0);
- delete restored.tiles;
- return restored;
+ if(legacy){
+  if(old.won)old.legacyIndustry=true;
+  while(old.order.length<cargo.length)old.order.push(0);
+  if(old.freight)while(old.freight.load.length<cargo.length)old.freight.load.push(0);
+ }
+ if(!materialKeys.every(k=>Number.isFinite(old[k])&&old[k]>=0))return null;
+ if(old.buildings?.[0]?.k!=='pad'||!old.buildings.every(b=>!b||validPoint(b)&&Object.hasOwn(types,b.k)))return null;
+ if(!old.tunnels?.every(r=>r.path?.length&&r.path.every(validPoint)&&r.paid&&typeof r.paid==='object'&&Object.entries(r.paid).every(([k,n])=>materialKeys.includes(k)&&Number.isInteger(n)&&n>=0)))return null;
+ if(!['known','samples','sent','aired','shows','history'].every(k=>Array.isArray(old[k])))return null;
+ return old;
 }
 // If a newer or damaged save cannot load, leave it untouched. Restart is
 // the only action that explicitly replaces an unreadable save.
@@ -459,7 +563,7 @@ function findSurvey(p){
  return sample===undefined?null:{sample,duration:4+Math.max(0,Math.ceil((best-.8)/1.7)),age:0};
 }
 // Smooth the drawn line without shifting its ends. These same curves drive
-// connectivity, picking, the price preview, lighting and moving rovers.
+// connectivity, picking, the price preview, lighting and transit pods.
 function soften(points){
  if(points.length<3)return points;
  const path=[points[0]];
@@ -481,29 +585,29 @@ function lengthOf(path){
  return total;
 }
 function closest(p,paths,includeShip=true){
- let dist2=includeShip?sq(p.x,p.y):Infinity,pointOnRoad=spaceport,index=-1;
- for(const road of paths){
-  const path=road.path;
+ let dist2=includeShip?sq(p.x,p.y):Infinity,onTube=spaceport,index=-1;
+ for(const tunnel of paths){
+  const path=tunnel.path;
   let prev=path[0];
   for(const end of path){
    const dx=end.x-prev.x,dy=end.y-prev.y;
    const t=clamp(((p.x-prev.x)*dx+(p.y-prev.y)*dy)/(dx*dx+dy*dy||1),0,1);
    const x=prev.x+t*dx,y=prev.y+t*dy,d=sq(p.x-x,p.y-y);
-   if(d<dist2){index=road.id;dist2=d;pointOnRoad=point(x,y)}
+   if(d<dist2){index=tunnel.id;dist2=d;onTube=point(x,y)}
    prev=end;
   }
  }
- return {index,p:pointOnRoad,d:Math.sqrt(dist2)};
+ return {index,p:onTube,d:Math.sqrt(dist2)};
 }
-let connected=new Set(),streets=[],roads=[],live=[],stats,spurs=[],connections=new Map();
+let connected=new Set(),activeTunnels=[],tunnels=[],live=[],stats,spurs=[],connections=new Map();
 const vicinity=new Map();
 const neighboring=p=>vicinity.get(Math.floor(p.x/3)*1048576+Math.floor(p.y/3))||[];
 const accessRange=1.47;
 function network(){
  // Sample each stroke once into small spatial buckets. Crossings link in
- // world space regardless of camera angle. Only paved roads carry through traffic.
- const cells=new Map(),links=c.roads.map(()=>new Set()),serviced=new Set();
- roads=c.roads.map(({path},id)=>{
+ // world space regardless of camera angle. Sealed branches run under buildings.
+ const cells=new Map(),links=c.tunnels.map(()=>new Set()),serviced=new Set();
+ tunnels=c.tunnels.map(({path},id)=>{
   const run=[path[0]];
   for(let n=1;n<path.length;n++){
    const a=path[n-1],b=path[n],steps=Math.max(1,Math.ceil(distance(a,b)/.22));
@@ -529,13 +633,13 @@ function network(){
   return {id,path,run,miles,length:miles.at(-1)};
  });
  for(const id of serviced)for(const other of links[id])serviced.add(other);
- streets=roads.filter(r=>serviced.has(r.id));
+ activeTunnels=tunnels.filter(r=>serviced.has(r.id));
  connected=new Set([center]);live=[center];spurs=[];connections=new Map();
  vicinity.clear();
  for(const [i,b] of c.buildings.entries()){
   if(!b)continue;
   // Cache a building in every neighboring sector. Pointer hit tests and
-  // rover occlusion then need only a single lookup, even far from the ship.
+  // pod occlusion then need only a single lookup, even far from the ship.
   const u=Math.floor(b.x/3),v=Math.floor(b.y/3);
   for(let x=u-1;x<=u+1;x++)for(let y=v-1;y<=v+1;y++){
    const key=x*1048576+y;
@@ -543,7 +647,7 @@ function network(){
    vicinity.get(key).push(i);
   }
   if(i===center)continue;
-  const entry=closest(b,streets);
+  const entry=closest(b,activeTunnels);
   if(entry.d>accessRange)continue;
   connected.add(i);live.push(i);
   if(entry.d>.03)spurs.push(shortcut(entry.p,b,.19));
@@ -563,7 +667,8 @@ function near(i,k,r=2){return connections.get(i)?.dist[k]<=r*r}
 function lotBonus(p,k){
  const ground=resource(p);
  if(k==='pump')return ground==='ice'?'Ice · full yield':'Brine · lower yield';
- if(k==='pit')return ground==='ore'?'Rich ore':'Surface ore';
+ if(k==='pit')return ground==='ore'?(has(6)?'Ore + rare metals':'Rich ore'):'Surface ore';
+ if(k==='kiln')return live.some(i=>c.buildings[i].k==='pit'&&distance(p,c.buildings[i])<=2)?'4 glass / mo':'2 glass / mo';
  if(k==='garden'&&live.some(i=>c.buildings[i].k==='pump'&&distance(p,c.buildings[i])<=2))return 'Water nearby · +8';
  if(k==='works'&&live.some(i=>c.buildings[i].k==='pit'&&distance(p,c.buildings[i])<=2))return 'Mine nearby · +4';
  if(k==='home'&&live.some(i=>c.buildings[i].k==='market'&&distance(p,c.buildings[i])<=2))return 'Walk to market';
@@ -577,7 +682,7 @@ const dust=m=>m%39>=34;
 // growth, automatic extra floors, dust and any shipment already in transit.
 function output(state=c){
  const [, ,water,iron,sun]=sites[state.site];
- const s={sun:0,dust:0,firm:0,used:0,beds:0,jobs:0,mining:0,water:0,air:0,food:0,counts:{},enjoy:0,expand:[],surveys:[]};
+ const s={sun:0,dust:0,firm:0,used:0,beds:0,jobs:0,mining:0,blocks:2,glass:0,rare:0,water:0,air:0,food:0,counts:{},enjoy:0,expand:[],surveys:[]};
  for(const i of live){
   const b=state.buildings[i],{k,t}=b,d=types[k],ore=connections.get(i).terrain==='ore';
   s.counts[k]=(s.counts[k]||0)+1;
@@ -589,6 +694,8 @@ function output(state=c){
   if(k==='pad'){s.firm+=4;s.beds+=12;s.air+=8}
   if(k==='core')s.firm+=40;
   if(k==='pit')s.mining+=iron*t*(ore?(has(6,state)?6:3):(has(6,state)?3:1));
+  if(k==='pit'){s.blocks+=t;if(ore&&has(6,state))s.rare+=2*t}
+  if(k==='kiln')s.glass+=near(i,'pit')?4:2;
   if(k==='works')s.mining+=iron*t*((ore?6:3)+(near(i,'pit')?4:0));
   if(k==='pump'){
    const ice=connections.get(i).terrain==='ice';
@@ -611,39 +718,43 @@ function capacity(s,pop,m){
  for(const k of ['water','air','food'])r[k]=Math.floor(s[k]*r.ratio);
  r.staff=Math.min(1,2*pop/Math.max(1,s.jobs-8));
  r.alloy=Math.floor(s.mining*r.ratio*r.staff);
- // A workshop consumes one unit of the month's output. The electronics line
- // stretches each imported tray threefold. A staffed fab closes the last loop.
- const staffed=pop>=36,powered=r.ratio===1;
- r.filtersLocal=Boolean(c.legacyIndustry||(powered&&s.counts.shop&&r.alloy>0));
- if(r.filtersLocal&&!c.legacyIndustry)r.alloy--;
- r.assembly=Boolean(r.filtersLocal&&s.counts.board);
- r.controlsLocal=Boolean(c.legacyIndustry||(r.assembly&&staffed&&s.counts.fab&&s.counts.works&&s.counts.lab&&r.water>=pop+8));
- if(r.controlsLocal&&!c.legacyIndustry)r.water-=8;
+ // Reserve drinking water before industry. Electronics take priority over
+ // polymers. These flows use current production, never the building reserve.
+ const powered=r.ratio===1,legacy=!!c.legacyIndustry;
+ r.blocks=2+Math.floor((s.blocks-2)*r.ratio);
+ r.glass=powered?s.glass:0;r.rare=powered?s.rare:0;
+ r.filtersLocal=legacy||!!(powered&&s.counts.shop&&r.alloy>0);
+ if(r.filtersLocal&&!legacy)r.alloy--;
+ r.assembly=!!(r.filtersLocal&&s.counts.board);
+ r.controlsLocal=legacy||!!(r.assembly&&pop>=36&&s.counts.fab&&s.counts.works&&s.counts.lab&&r.water>=pop+8&&r.rare&&r.glass);
+ if(r.controlsLocal&&!legacy){r.water-=8;r.rare--;r.glass--}
  r.controlUse=r.controlsLocal?0:r.assembly?1:3;
+ r.controls=r.controlsLocal?4:-r.controlUse;
+ const batches=powered?Math.min(s.counts.chem||0,Math.max(0,Math.floor((r.water-pop)/2))):0;
+ r.polymer=3*batches;r.water-=2*batches;
  r.deficit=['water','air','food'].reduce((n,k)=>n+Math.max(0,pop-r[k]),0);
  r.comfort=powered&&r.beds>=pop&&r.jobs>=pop&&r.deficit===0;
  const share=['water','air','food','jobs','beds'].reduce((n,k)=>n+Math.min(1,r[k]/pop),0);
- r.local=Math.floor(100*(share+r.ratio+Number(r.alloy>0)+Number(r.filtersLocal)+(r.controlsLocal?1:r.assembly?.67:0))/9);
+ const industry=legacy?1:(2*Number(r.alloy>0)+Number(r.glass>0)+Number(r.polymer>0)+Number(r.rare>0))/5;
+ r.local=Math.floor(100*(share+r.ratio+industry+Number(r.filtersLocal)+(r.controlsLocal?1:r.assembly?.67:0))/9);
  r.healthy=r.local===100;
  return r;
 }
 function report(m=c.month){return capacity(output(),c.pop,m)}
 function unpack(state,beds,load){
- const [people,alloy,supplies,filters,controls]=load;
- const seats=people*cargo[0][1],settled=Math.min(seats,Math.max(0,beds-state.pop));
- state.pop+=settled;state.stock+=supplies*cargo[2][1];state.alloy+=alloy*cargo[1][1];
- state.filters+=filters*cargo[3][1];state.controls+=controls*cargo[4][1];
+ const seats=load[0]*cargo[0][1],settled=Math.min(seats,Math.max(0,beds-state.pop));
+ state.pop+=settled;
+ for(let i=1;i<load.length;i++)state[cargoStock[i]]+=load[i]*cargo[i][1];
  return {settled,returned:seats-settled};
 }
 function consume(state,s){
  state.stock-=s.deficit;
  if(!s.filtersLocal)state.filters--;
- state.controls-=s.controlUse;
- state.alloy+=s.alloy;
+ for(const k of materialKeys)state[k]+=s[k];
  const missing=[];
  if(state.stock<0)missing.push('Supplies');
  if(state.filters<0)missing.push('Air filters');
- if(state.controls<0)missing.push('Controllers');
+ if(state.controls<0)missing.push('Chips');
  state.stock=Math.max(0,state.stock);
  state.filters=Math.max(0,state.filters);
  state.controls=Math.max(0,state.controls);
@@ -700,7 +811,7 @@ function advance(state,supply,load){
  return {supply,missing,learned,samples,floor,delivery};
 }
 function forecast(order=null){
- // Clone only the objects advance() can change. City layout and road access
+ // Clone only the objects advance() can change. City layout and tunnel access
  // stay fixed until the player makes another edit.
  const state={...c,known:c.known.slice(),buildings:c.buildings.map(b=>b&&(b.k==='dig'||b.k==='home')?{...b}:b)};
  const arrival=c.next+6;
@@ -722,6 +833,7 @@ function forecast(order=null){
  result.people=state.pop;
  result.filters=state.filters;
  result.controls=state.controls;
+ result.materials=materialKeys.map(k=>state[k]);
  return result;
 }
 function remaining(trip,key){
@@ -746,7 +858,7 @@ function news(msg){
 function support(n,reason){
  const last=c.support;c.support=clamp(last+n,1,5);
  // Drafts may survive a budget cut. Trim extra crates first.
- for(const id of [0,1,2,4,3])while(cost()>budget()&&c.order[id])c.order[id]--;
+ for(const id of [5,8,7,6,0,1,2,4,3])while(cost()>budget()&&c.order[id])c.order[id]--;
  news(reason+(c.support!==last?' · Earth '+(n>0?'+1':'−1'):''));
 }
 function readyShow(id){
@@ -807,7 +919,7 @@ function flightWindow(){
 }
 function upgradePrice(i){
  const b=c.buildings[i],base=types[b.k].cost;
- return Math.ceil(base*(b.t===1?1.3:2.4));
+ return scaleBill(base,b.t===1?1.3:2.4);
 }
 function tierLimit(state=c){return has(11,state)?maxTier:has(3,state)?2:1}
 function canGrow(b){return b&&b.t<tierLimit()&&['pit','home','market','works','solar','garden','pump','air'].includes(b.k)}
@@ -850,14 +962,15 @@ function month(){
 }
 let lastEdit=null;
 function rememberEdit(id,charged){
- lastEdit={id,before:c.buildings[id],roads:c.roads.slice(),charged,month:c.month};
+ lastEdit={id,before:c.buildings[id],tunnels:c.tunnels.slice(),charged,month:c.month};
 }
 function undoEdit(){
  if(!lastEdit||c.due||panel)return;
- const {id,before,roads,charged}=lastEdit;
+ const {id,before,tunnels,charged}=lastEdit;
+ if(Object.keys(charged).some(k=>c[k]+charged[k]<0)){tell('Salvage already used');return}
  const after=c.buildings[id];
  if(id!=null)c.buildings[id]=before||null;
- c.roads=roads;c.alloy+=charged;lastEdit=null;
+ c.tunnels=tunnels;pay(charged,-1);lastEdit=null;
  rebuild([before,after]);tell('Undone');
 }
 function footprint(p,k,id=-1){
@@ -868,38 +981,38 @@ function footprint(p,k,id=-1){
  });
 }
 function linkAt(p){
- const entry=closest(p,streets);
- if(entry.d<=accessRange)return {path:shortcut(entry.p,p),cost:0};
+ const entry=closest(p,activeTunnels);
+ if(entry.d<=accessRange)return {path:shortcut(entry.p,p),cost:{}};
  const end=between(entry.p,p,1-.54/entry.d);
- return {path:shortcut(entry.p,end),cost:Math.ceil((entry.d-1)*1.6)};
+ const span=entry.d-1;
+ return {path:shortcut(entry.p,end),cost:{alloy:Math.ceil(span*1.6),blocks:Math.ceil(span*2)}};
 }
 function quote(p,k,id=-1){
  if(!validPoint(p))return {fail:'Choose a site'};
  if(footprint(p,k,id))return {fail:'Occupied'};
- const link=linkAt(p),price=link.cost+(id>=0?0:types[k].cost);
+ const link=linkAt(p),price=addBill(link.cost,id>=0?{}:types[k].cost);
  if(k==='dig'&&id<0&&!findSurvey(p))return {fail:'No unclaimed finds'};
- if(price>c.alloy)return {fail:'Need '+(price-c.alloy)+' alloy',link};
- return {link,price};
+ return {link,price,fail:need(price)};
 }
 function rise(p){
  if(!reduced&&popEffects.length<18)popEffects.push({p,time:performance.now()});
  mark(p);
 }
 function rebuild(sites){
- const oldRoads=roads,oldStreets=streets,oldSpurs=spurs,oldService=connected;
+ const oldTunnels=tunnels,oldActive=activeTunnels,oldSpurs=spurs,oldService=connected;
  network();stats=report();
  if(!sites)changed=true;
  if(!changed){
   for(const p of sites)if(p)mark(p);
-  // A new road can reconnect an entire neighborhood. Check both the old
-  // and new junctions, including homes that now have a shorter driveway.
-  if(roads.length!==oldRoads.length){
+  // A new tunnel can reconnect an entire neighborhood. Check both the old
+  // and new junctions, including homes that now have a shorter airlock.
+  if(tunnels.length!==oldTunnels.length){
    const state=(all,active)=>{
     const paths=new Map(all.map(r=>[r.path,false]));
     for(const r of active)paths.set(r.path,true);
     return paths;
    };
-   const before=state(oldRoads,oldStreets),after=state(roads,streets);
+   const before=state(oldTunnels,oldActive),after=state(tunnels,activeTunnels);
    for(const [path,open] of before)if(open!==after.get(path))for(const p of path)mark(p,.55);
    for(const path of after.keys())if(!before.has(path))for(const p of path)mark(p,.55);
    const doors=new Map(oldSpurs.map(path=>[path.at(-1),path[0]]));
@@ -915,7 +1028,7 @@ function rebuild(sites){
  update();save();
 }
 function place(p,k=tool,id=-1){
- if(!c.founded||c.due||!types[k]||k==='road'||k==='clear'||k==='pad'||!unlocked(k))return false;
+ if(!c.founded||c.due||!types[k]||k==='tunnel'||k==='clear'||k==='pad'||!unlocked(k))return false;
  if(id>=0&&c.buildings[id]?.k!==k)return false;
  const {link,price,fail}=quote(p,k,id);
  if(fail){tell(fail);return false}
@@ -925,23 +1038,23 @@ function place(p,k=tool,id=-1){
  const b=id>=0?{...c.buildings[id]}:{k,t:1,age:0};
  if(k==='dig'&&id<0)Object.assign(b,findSurvey(p));
  Object.assign(b,{x:p.x,y:p.y});c.buildings[slot]=b;
- if(link.cost)c.roads.push({path:link.path,paid:link.cost});
- c.alloy-=price;rise(b);rebuild([lastEdit.before,b]);
+ if(link.cost.alloy)c.tunnels.push({path:link.path,paid:link.cost});
+ pay(price);rise(b);rebuild([lastEdit.before,b]);
  if(k==='dig'&&id<0)tell('Survey · '+b.duration+' months');
  else if(k==='studio'&&id<0)openSheet('earth');
  return true;
 }
-function demolish(id,road=false){
- if(c.due||id==null||id<0||(!road&&id===center))return false;
- if(road?!c.roads[id]:!c.buildings[id])return false;
- const refund=Math.floor((road?c.roads[id].paid:types[c.buildings[id].k].cost)/2);
- rememberEdit(road?null:id,-refund);
- if(road)c.roads.splice(id,1);else c.buildings[id]=null;
- c.alloy+=refund;rebuild([lastEdit.before]);return true;
+function demolish(id,tunnel=false){
+ if(c.due||id==null||id<0||(!tunnel&&id===center))return false;
+ if(tunnel?!c.tunnels[id]:!c.buildings[id])return false;
+ const refund=salvage(tunnel?c.tunnels[id].paid:types[c.buildings[id].k].cost);
+ rememberEdit(tunnel?null:id,scaleBill(refund,-1));
+ if(tunnel)c.tunnels.splice(id,1);else c.buildings[id]=null;
+ pay(refund,-1);rebuild([lastEdit.before]);return true;
 }
-function bidRoad(points){
+function tunnelQuote(points){
  if(!points.length||points.some(p=>!validPoint(p)))return {fail:'Choose a site'};
- const first=points[0],from=closest(first,streets);
+ const first=points[0],from=closest(first,activeTunnels);
  let path;
  if(points.length===1){
   if(from.d<.24)return {fail:'Drag to extend'};
@@ -967,21 +1080,21 @@ function bidRoad(points){
  }
  const length=lengthOf(path);
  if(length<.2)return {fail:'Drag to extend'};
- // Roads are cheaper per unit than private access. Crossing a built road
+ // Tunnels are cheaper per unit than private access. Crossing a built tunnel
  // connects both paths and a second finger can cancel the whole preview.
- const paid=Math.max(1,Math.ceil(length*.78));
- return {path,paid,fail:paid>c.alloy?'Need '+(paid-c.alloy)+' alloy':''};
+ const paid={alloy:Math.ceil(length*.65),blocks:Math.ceil(length*1.4)};
+ return {path,paid,fail:need(paid)};
 }
-function pave(points){
+function bore(points){
  if(c.due||!c.founded)return false;
- const {path,paid,fail}=bidRoad(points);
+ const {path,paid,fail}=tunnelQuote(points);
  if(fail){tell(fail);return false}
- rememberEdit(null,paid);c.roads.push({path,paid});c.alloy-=paid;rebuild([]);return true;
+ rememberEdit(null,paid);c.tunnels.push({path,paid});pay(paid);rebuild([]);return true;
 }
 function upgrade(i){
  const b=c.buildings[i];
- if(c.due||!canGrow(b)||c.alloy<upgradePrice(i))return;
- lastEdit=null;c.alloy-=upgradePrice(i);b.t++;rise(b);rebuild([b]);
+ if(c.due||!canGrow(b)||shortage(upgradePrice(i)))return;
+ lastEdit=null;pay(upgradePrice(i));b.t++;rise(b);rebuild([b]);
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 network();stats=report();
@@ -1019,9 +1132,9 @@ function pick(p){
   const s=d<.34?d*.6:.25+sq((x-u)/unit,Math.max(0,(v-y)/unit-height,(y-v)/unit)*2);
   if(s<.49&&s<score){id=i;score=s}
  }
- if(id!==-1)return {id,road:false,p};
- const near=closest(p,roads,false);
- return {id:near.d<.25?near.index:-1,road:near.d<.25,p};
+ if(id!==-1)return {id,tunnel:false,p};
+ const near=closest(p,tunnels,false);
+ return {id:near.d<.25?near.index:-1,tunnel:near.d<.25,p};
 }
 let paintedUnit=0,paintedRotation=0,zoomUntil=0;
 let paintedLastFrame=false,slowUntil=0,coarse=false;
@@ -1058,7 +1171,7 @@ function onMap(x,y){
  return [origin[0]+(u-v)*paintedUnit,origin[1]+(u+v)*paintedUnit*.5];
 }
 // Keep edits in the coordinates of the cached map, even during a pinch.
-// Include the roof, shadow and the longest possible free driveway.
+// Include the roof, shadow and the longest possible free airlock.
 let edits=null;
 function mark(p,r=2.5){
  if(changed)return;
@@ -1328,7 +1441,7 @@ function building(k,t=1,variant=0,buried=c.founded){
   for(const x of [-33,33])cyl(x,-2,2.5,3,brass);
   return;
  }
- // Rounded footings keep each structure legible on a winding road.
+ // Rounded footings keep each structure legible on a winding tunnel.
  cyl(0,1,k==='fab'?34:31,4,steel);
  if(k==='garden'||k==='park'){greenhouse(k==='park',t);return}
  if(k==='home'&&variant!==2){
@@ -1348,6 +1461,33 @@ function building(k,t=1,variant=0,buried=c.founded){
   box(0,12,11,9,enamel);box(0,13,6,6,glass);box(0,5,12,2,trim);
   tree(-23,5,.78);tree(-16,9,.53);
   return;
+ }
+ if(k==='kiln'){
+  // A glowing crucible and a rack of cooled panes.
+  cyl(-6,-6,22,15,steel);cyl(-6,-18,22,9,orange);
+  for(const x of [-22,-6,10])cyl(x,-14,3,19,enamel);
+  cyl(-6,-25,23,5,enamel);cyl(-6,-30,16,5,steel);
+  oval('#6d3132',-6,-35,13,6);oval('#ff762b',-6,-35,11,5);oval('#ffe28c',-6,-34,8,3);
+  glow(-6,-35,20,night?'#ffc246c2':'#ffb12d65');
+  for(let i=0;i<3;i++){
+   const x=6+i*5,y=11+i;
+   poly('#61cde2',x,y,x+11,y-6,x+11,y-25,x,y-19);
+   line('#d9ffff',1.6,x,y,x,y-19,x+11,y-25,x+11,y-6);
+   line('#8af2ff',1.4,x+2,y-8,x+9,y-17);
+  }
+  box(-12,9,8,6,brass);return;
+ }
+ if(k==='chem'){
+  const pink=['#ffd6d8','#ef7184','#a54b6d'];
+  line('#ffd6b4',5,-19,-12,-19,-49,5,-40,5,-6);
+  for(const [x,y,h] of [[-12,-4,39],[9,-6,27],[19,5,17]]){
+   cyl(x,y,10,h,enamel);
+   cyl(x,y-h*.72,10.2,5,pink);cyl(x,y-3,10.2,3,steel);
+   cyl(x,y-h,9.8,3,steel);cyl(x,y-h-3,7,3,pink);
+   oval('#fff3c9',x,y-h-6,3,1.5);
+  }
+  box(-9,9,12,9,steel);box(-9,0,12,3,pink);
+  line('#ffced0',2,-15,7,-9,10,-3,7);return;
  }
  if(k==='shop'){
   box(0,-3,29,17,enamel);strip(0,-13,29);box(0,-19,30,4,orange);
@@ -1505,13 +1645,19 @@ function sprite(key,draw){
  }
  g.drawImage(sprites.get(key),-x,-y,w,h);
 }
-function road(){
- for(const [w,col] of [[19,'#ffedbf'],[16,'#314660'],[1.6,'#ffc261']]){
-  g.beginPath();g.moveTo(-35,6);g.bezierCurveTo(-31,-51,26,35,36,-23);
-  if(w<2)g.setLineDash([5,6]);
-  g.strokeStyle=col;g.lineWidth=w;g.stroke();
- }
- g.setLineDash([]);
+// An insulated shell over a recessed, illuminated transit bore. Short airlocks
+// use the same skin, with a narrower opening than a shared tunnel.
+function shell(small=false,dim=night){
+ const f=small?.57:1;
+ return [[20*f,'#793e3a99'],[17*f,'#8b695d'],[15*f,'#f9d69c'],[12*f,'#506879'],
+  [9*f,dim?'#238ea8':'#5897aa'],[6*f,dim?'#81fbfa':'#abe9ea'],[2.8*f,dim?'#e8fffb':'#e3ffff'],
+  [15*f,'#415767bd','rib'],[13*f,'#fff4d8','inset']];
+}
+function tunnel(){
+ const path=[[-36,5],[-29,-11],[-18,-18],[-5,-17],[10,-9],[20,-9],[30,-13],[36,-23]].map(([x,y])=>point(x,y));
+ tubeLines([path],shell(false,false),(x,y)=>[x,y],48);
+ oval('#52687e',-36,5,10,9);oval('#fff1cd',-36,4,9,8);
+ oval('#28485f',-36,5,6,6);oval('#59ddf4',-37,5,3,3);
 }
 function boulder(x,y,w,h,p){
  g.save();g.translate(x,y);g.scale(w,h);
@@ -1593,15 +1739,20 @@ function trace(pts,position){
  }
  if(pts.length===1){const [x,y]=position(pts[0].x,pts[0].y);g.lineTo(x+.01,y)}
 }
-function lanes(lines,style,position=project,pitch=unit){
+function tubeLines(lines,style,position=project,pitch=unit){
  if(!lines.length)return;
  const z=pitch/48;
  g.lineCap=g.lineJoin='round';
  g.beginPath();for(const pts of lines)trace(pts,position);
- for(const [width,color,dots] of style){
-  if(dots)g.setLineDash([5*z,9*z]);
+ for(const [width,color,pattern] of style){
+  if(pattern){
+   g.lineCap='butt';
+   const band=pattern==='rib'?3.7:pattern==='inset'?2:5;
+   g.setLineDash([band*z,(14-band)*z]);
+   g.lineDashOffset=pattern==='inset'?-.85*z:0;
+  }
   g.strokeStyle=color;g.lineWidth=Math.max(width*z,.65);g.stroke();
-  if(dots)g.setLineDash([]);
+  if(pattern){g.setLineDash([]);g.lineDashOffset=0;g.lineCap='round'}
  }
 }
 const wrap=(a,b)=>((a%b)+b)%b;
@@ -1692,16 +1843,17 @@ function paintMap(ctx,area,targets=[],inset=0){
   }
   return false;
  }
- const drawRoads=(lines,style)=>lanes(lines.filter(touches),style,onMap,unit);
- const open=new Set(streets.map(r=>r.id));
- drawRoads(roads.filter(r=>!open.has(r.id)).map(r=>r.path),[[13,'#984e48'],[1.6,'#feaa87',true]]);
- drawRoads(spurs,[[10,'#913e38'],[7.5,'#ffddae'],[5,'#48536a'],[1.2,'#ffcc72']]);
- drawRoads(streets.map(r=>r.path),[[20,'#642c365c'],[17,'#ffe3b5'],[14,'#415169'],[10,'#313d53'],[1.4,'#ffcd73',true]]);
- for(const {run} of streets)for(let j=3;j<run.length;j+=8){
-  const [x,y]=onMap(run[j].x,run[j].y);
+ const drawTubes=(lines,style)=>tubeLines(lines.filter(touches),style,onMap,unit);
+ const open=new Set(activeTunnels.map(r=>r.id));
+ drawTubes(tunnels.filter(r=>!open.has(r.id)).map(r=>r.path),[[16,'#804744'],[12,'#b96355'],[11,'#ffa07b','rib']]);
+ drawTubes(spurs,shell(true));
+ drawTubes(activeTunnels.map(r=>r.path),shell());
+ for(const {path} of activeTunnels)for(const p of [path[0],path.at(-1)]){
+  const [x,y]=onMap(p.x,p.y);
   if(!inView(x,y))continue;
-  line('#4c4758',1.6*z,x,y+9*z,x,y+1*z);oval('#ffeba5',x,y+z,2*z,1.3*z);
-  if(night)glow(x,y,13*z,'#ffb85fce');
+  oval('#713f40',x,y+z,12*z,7*z);oval('#fde2b7',x,y-z,12*z,7*z);
+  oval('#426173',x,y-z,9*z,5*z);oval(night?'#affff9':'#89e5ef',x,y-z,6*z,3.2*z);
+  if(night)glow(x,y,15*z,'#7dfaffad');
  }
  const visible=[];
  for(const [i,b] of c.buildings.entries()){
@@ -1750,25 +1902,25 @@ function previewLot(){
  const [x,y]=project(hover.x,hover.y);
  const z=unit/48;
  let message,invalid=false;
- if(k==='road'){
-  const {fail,path,paid}=bidRoad(gesture?.points?.length?gesture.points:[hover]);
+ if(k==='tunnel'){
+  const {fail,path,paid}=tunnelQuote(gesture?.points?.length?gesture.points:[hover]);
   invalid=!!fail;
-  if(path)lanes([path],[[18,fail?'#ff906a':'#ffebac'],[13,'#223858'],[2,'#fff7d0',true]]);
-  message=fail||paid+' alloy';
+  if(path)tubeLines([path],fail?[[18,'#ff906a'],[12,'#8e4540','rib']]:shell(false,true));
+  message=fail||costText(paid);
  }else if(k==='clear'){
   const a=pick(hover);
-  if(a.id<0||a.id===center&&!a.road)return;
-  const b=a.road?c.roads[a.id]:c.buildings[a.id];
-  if(a.road)lanes([b.path],[[17,'#ff6a599e']]);
+  if(a.id<0||a.id===center&&!a.tunnel)return;
+  const b=a.tunnel?c.tunnels[a.id]:c.buildings[a.id];
+  if(a.tunnel)tubeLines([b.path],[[17,'#ff6a599e']]);
   else{
    const [u,v]=project(b.x,b.y);
    oval('#ff545682',u,v,unit*.78,unit*.39);
   }
-  message='+'+Math.floor((a.road?b.paid:types[b.k].cost)/2)+' alloy';
+  message=costText(salvage(a.tunnel?b.paid:types[b.k].cost),'+')||'Clear';
  }else{
   const {link,price,fail}=quote(hover,k,id);
   invalid=!!fail;
-  if(link)lanes([link.path],[[link.cost?16:9,'#ffda7a'],[link.cost?11:6,'#1f4352'],[1.2,'#ffeda1',true]]);
+  if(link)tubeLines([link.path],shell(!link.cost.alloy,true));
   g.save();g.translate(x,y);g.scale(z,z);
   oval(fail?'#ac3641c7':'#59efa697',0,1,37,19);
   g.lineWidth=2.8;g.strokeStyle=fail?'#ffb693':'#e3ffbc';g.stroke();
@@ -1777,33 +1929,35 @@ function previewLot(){
   sprite(k+t+'-'+variant+'b',()=>building(k,t,variant));
   g.restore();
   const bonus=lotBonus(hover,k);
-  message=fail||[price?price+' alloy':'Move',bonus].filter(Boolean).join(' · ');
+  // The selected tool already shows its recipe. Only the extension varies by site.
+  const extra=link?.cost.alloy?costText(link.cost,'+'):'';
+  message=fail||[extra,bonus].filter(Boolean).join(' · ')||(id>=0?'Move':types[k].name);
  }
  g.save();
  g.font='700 12px system-ui';g.textAlign='center';g.textBaseline='middle';
- const w=g.measureText(message).width+24;
+ const w=Math.min(W-12,g.measureText(message).width+24);
  const u=clamp(x,w*.5+6,W-w*.5-6),v=Math.max(26,y-Math.max(61,unit*1.5+18));
  g.fillStyle='#101a2cee';g.beginPath();g.roundRect(u-w/2,v-14,w,28,11);g.fill();
- g.fillStyle=invalid?'#ffa48d':'#fff2c1';g.fillText(message,u,v);g.restore();
+ g.fillStyle=invalid?'#ffa48d':'#fff2c1';g.fillText(message,u,v,w-24);g.restore();
 }
-function traffic(now){
+function transit(now){
  let index=0;
  const z=unit/48;
- for(const {run,miles,length} of streets){
+ for(const {run,miles,length} of activeTunnels){
   if(length<.6)continue;
-  const cars=Math.ceil(length/7);
-  for(let n=0;n<cars;n++){
+  const pods=Math.ceil(length/7);
+  for(let n=0;n<pods;n++){
    if(index>=14)return;
-   const car=index++;
+   const pod=index++;
    // Distance, rather than the number of points in the curve, sets speed.
-   const phase=(now*.0011/length+noise(car)*.7+2*n/cars)%2;
+   const phase=(now*.0011/length+noise(pod)*.7+2*n/pods)%2;
    const d=(1-Math.abs(1-phase))*length;
    let i=1,j=run.length-1;
    while(i<j){const mid=(i+j)>>1;if(miles[mid]<d)i=mid+1;else j=mid}
    const p=between(run[i-1],run[i],(d-miles[i-1])/(miles[i]-miles[i-1]||1));
    const [x,y]=project(p.x,p.y);
    if(x<0||x>W||y<0||y>H)continue;
-   // A vehicle behind a tower disappears into the street instead of climbing its facade.
+   // Transit lights stay inside the bore and pass behind structures.
    let covered=false;
    for(const id of neighboring(p)){
     const b=c.buildings[id];
@@ -1813,11 +1967,10 @@ function traffic(now){
    if(covered)continue;
    g.save();g.translate(x,y);g.scale(z,z);
    const [u,v]=rotate(run[i].x-run[i-1].x,run[i].y-run[i-1].y);
-   if((u-v)*(phase<1?1:-1)<0)g.scale(-1,1);
-   oval('#222740',0,1,8,3.8);
-   box(0,0,7,4,car%2?orange:enamel);box(0,-4,4,2,glass);
-   if(night)glow(5,-2,12,'#ffe488ab');
-   oval('#fff9ad',5,-2,1.4,1.4);g.restore();
+   g.rotate(Math.atan2((u+v)*.5,u-v));
+   if(night)glow(0,0,10,'#feee9fa0');
+   oval('#225977',0,0,6.2,2.7);oval('#ffbd56',0,0,5.2,1.9);
+   oval('#fffbea',phase<1?3:-3,0,2,1.4);g.restore();
   }
  }
 }
@@ -1840,7 +1993,7 @@ function overlay(now){
  showResources();
  const z=unit/48;
  if(!reduced){
-  traffic(now);
+  transit(now);
   for(const time of [landing,departure]){
    if(!time||now-time>2300)continue;
    const [x,y]=project(0,0),t=clamp((now-time)/2300,0,1),d=time===landing?1-t:t;
@@ -1870,9 +2023,30 @@ const label=t=>el('small','',t);
 const entry=(title,info,ctrl)=>el('div','entry row','<div><b>'+title+'</b>'+label(info)+'</div>'+ctrl);
 const check=(id,text,value)=>'<label class="toggle"><input type="checkbox" id="'+id+'" '+(value?'checked':'')+'>'+text+'</label>';
 const signed=x=>(x>0?'+':'')+x;
+const costText=(bill,prefix='')=>Object.entries(bill).map(([k,n])=>prefix+n+' '+materials[k].name.toLowerCase()).join(' · ');
+function tokens(bill,check=false){
+ return '<span class="tokens">'+Object.entries(bill).map(([k,n])=>{
+  const m=materials[k],warn=check&&n>c[k];
+  return '<span class="token'+(warn?' bad':'')+'" title="'+m.name+'" aria-label="'+n+' '+m.name+'"><i style="color:'+m.color+'">'+icon(m.icon)+'</i>'+n+'</span>';
+ }).join('')+'</span>';
+}
+function rateText(k){
+ return signed(stats[k])+' / mo';
+}
+function suppliesPanel(){
+ return header('','Materials')+materialKeys.map(k=>{
+  const m=materials[k],source=k==='rare'&&!has(6)?'deep':m.source;
+  const name=source==='deep'?names[6]:unlocked(source)?types[source].name:names[needs[source]];
+  const why=k==='controls'&&!stats.controlsLocal?remaining(forecast(),'Chips')+' · spares':m.hint;
+  return '<div class="inventory"><i style="color:'+m.color+'">'+icon(m.icon)+'</i><div><b>'+m.name+'</b><p>'+why+'</p></div>'+
+   '<div class="balance"><b>'+c[k]+'</b><p class="'+(stats[k]>0?'mint':stats[k]<0?'gold':'')+'">'+rateText(k)+'</p></div>'+
+   (k==='blocks'?'':btn('source'+source,name,'chip'))+'</div>';
+ }).join('')+btn('flight',icon('earth')+' Plan resupply');
+}
 const supportBar=()=>el('div','bar',[1,2,3,4,5].map(n=>el('i',n<=c.support?'lit':'','')).join(''));
 function priority(){
  if(!c.founded)return ['Shelter 8 settlers'];
+ if(c.won&&stats.healthy)return ['Independent','city'];
  if(c.samples.length)return ['Send '+finds[c.samples[0]].toLowerCase(),'earth'];
  if(stats.made<stats.used)return ['Add power',has(9)?'core':'solar'];
  if(stats.beds<c.pop)return ['Build homes','home'];
@@ -1885,7 +2059,11 @@ function priority(){
  if(!stats.counts.market)return ['Open a market','market'];
  if(!stats.filtersLocal)return ['Make filters','shop'];
  if(!stats.counts.works)return ['Refine ore','works'];
+ if(!stats.glass)return ['Make glass','kiln'];
+ if(!stats.polymer)return stats.counts.chem?['Water for polymers','pump']:['Make polymers','chem'];
  if(!stats.counts.lab)return ['Open a lab','lab'];
+ if(!has(6))return ['Deep mining','deep'];
+ if(!stats.rare)return ['Mine on ore','pit'];
  if(!stats.assembly)return ['Assemble controls','board'];
  if(stats.jobs<=c.pop)return ['Create jobs','market'];
  if(c.pop>=36&&!stats.controlsLocal)return stats.water<c.pop+8?['Water for chips','pump']:['Make chips','fab'];
@@ -1896,6 +2074,7 @@ function priority(){
  return [c.independent+' / 26 months local','city'];
 }
 function offer(k){
+ if(k==='deep'){openSheet('tech');preview=6;renderSheet();return}
  if(!unlocked(k)){
   openSheet('tech');preview=needs[k];renderSheet();
   sheet.querySelector('.chosen')?.scrollIntoView({block:'nearest'});return;
@@ -1907,20 +2086,40 @@ function dock(){
  const v=c.known.join('-')+night;
  if(v!==dockVersion){
   dockVersion=v;
-  const tools=['road','solar','pit','pump','home','works','garden','air','market','park','studio','lab','shop','board','fab','core','dig','clear'].filter(unlocked);
+  const tools=['tunnel','solar','pit','pump','home','works','kiln','garden','air','chem','market','park','studio','lab','shop','board','fab','core','dig','clear'].filter(unlocked);
   $('dock').innerHTML=tools.map(k=>'<button class="build" data-tool="'+k+'" aria-label="'+types[k].name+'">'+
-  (k==='clear'?icon('clear'):'<canvas width="124" height="92"></canvas>')+'<span>'+types[k].name+'</span>'+label(types[k].cost||'½ back')+'</button>').join('');
+  (k==='clear'?icon('clear'):'<canvas width="124" height="92"></canvas>')+'<span>'+types[k].name+'</span>'+'<small>'+(k==='clear'?'½':Object.keys(types[k].cost).map(key=>'<i style="color:'+materials[key].color+'">'+icon(materials[key].icon)+'</i>').join(''))+'</small>'+'</button>').join('');
   for(const b of $('dock').children){
    const k=b.dataset.tool;if(k==='clear')continue;
    g=b.firstChild.getContext('2d');g.translate(62,64);g.scale(1.2,1.2);g.lineJoin=g.lineCap='round';
-   if(k==='road')road();else building(k);
+   if(k==='tunnel')tunnel();else building(k);
   }
  }
  for(const b of $('dock').children){
   const k=b.dataset.tool;
-  b.classList.toggle('active',k===tool);b.classList.toggle('poor',types[k].cost>c.alloy);
+  b.classList.toggle('active',k===tool);b.classList.toggle('poor',!!shortage(types[k].cost));
   b.setAttribute('aria-pressed',String(k===tool));
  }
+}
+function statusBar(){
+ const vital=(key,name,value,color)=>'<button class="metric" title="'+name+'" aria-label="'+name+' '+value+'">'+el('span',color,icon(key))+'<strong>'+value+'</strong></button>';
+ const people=vital('people','People',c.pop,c.pop>stats.beds?'bad':'blue');
+ const power=vital('power','Power',signed(stats.made-stats.used),stats.made<stats.used?'bad':'gold');
+ const local=vital('local','Local',stats.local+'%',c.shortage?'bad':'mint');
+ const bill=types[tool]?.cost||{},keys=Object.keys(bill);
+ // With a tool selected, show the stocks needed for this particular build.
+ if(keys.length){
+  const available=keys.map(k=>{
+   const m=materials[k],n=c[k],value=n<10000?n:Math.floor(n/1000)+'k';
+   return '<button class="metric balance" data-kind="stock" title="'+m.name+'" aria-label="'+m.name+' '+n+'"><span style="color:'+m.color+'">'+icon(m.icon)+'</span><strong class="'+(n<bill[k]?'bad':'')+'">'+value+'</strong></button>';
+  }).join('');
+  return available+power;
+ }
+ const bins=materialKeys.map((k,i)=>{
+  const capacity=[80,48,22,16,8,120][i];
+  return '<i style="height:'+clamp(c[k]/capacity*100,9,100)+'%;background:'+materials[k].color+'"></i>';
+ }).join('');
+ return people+'<button class="metric" data-kind="stock" aria-label="Materials" title="Materials">'+el('span','gold',icon('stock'))+el('span','bins',bins)+'</button>'+power+local;
 }
 function update(){
  $('game').classList.toggle('start',!c.founded);
@@ -1934,10 +2133,7 @@ function update(){
  $('science').innerHTML=label(c.known.length===tech.length?'Research':'Research · '+c.science)+'<b class="mint">'+
   (current!=null?names[current]:c.known.length===tech.length?'Complete':'Choose tech')+'</b>'+
   (current!=null?track(c.science,tech[current][1]):'');
- $('metrics').innerHTML=[['people','People',c.pop,c.pop>stats.beds?'bad':'blue'],['alloy','Alloy',c.alloy,'gold'],
-  ['power','Power',signed(stats.made-stats.used),stats.made<stats.used?'bad':'gold'],
-  ['local','Local',stats.local+'%',c.shortage?'bad':'mint']].map(([key,name,value,color])=>
-  '<button class="metric" title="'+name+'" aria-label="'+name+' '+value+'">'+el('span',color,icon(key))+'<strong>'+value+'</strong></button>').join('');
+ $('metrics').innerHTML=statusBar();
  const flight=c.due?'Request now':c.freight?'Arrival · '+(c.freight.at-c.month)+' mo':(localWindow()?'Auto':'Launch')+' · '+(c.next-c.month)+' mo';
  const earth=$('earth');
  earth.innerHTML=icon('earth')+'<b>'+flight+'</b>'+icon('arrow');
@@ -1948,7 +2144,11 @@ function update(){
  $('camera').querySelector('[data-cam=undo]').disabled=!lastEdit;
  $('hint').hidden=!tool;
  $('action').classList.toggle('tool',!!tool);
- if(tool)$('hint').textContent=types[tool].tip.replace(/\.$/,'')+(types[tool].w>0?' · −'+types[tool].w+' power':'');
+ if(tool){
+  const {tip,cost}=types[tool],miss=shortage(cost);
+  const msg=miss?need(cost):tip.replace(/\.$/,'');
+  $('hint').innerHTML=(tool==='clear'?'':tokens(cost,true))+'<span class="'+(miss?'bad':'')+'">'+msg+'</span>';
+ }
  dock();if(panel)renderSheet();
 }
 function setTool(k){
@@ -1975,6 +2175,7 @@ function openSheet(name){
  panel=name;sheet.hidden=$('scrim').hidden=false;
  $('game').classList.toggle('celebrating',panel==='won');
  if(name==='won'){tool='';setPhoto(false)}
+ if(name==='flight')cargoChoice=1;
  if(name==='tech')preview=c.target??tech.findIndex((_,i)=>!has(i));
  if(preview===-1)preview=0;
  for(const id of ['hud','below','dock','camera','bury','science','action'])$(id).inert=true;
@@ -1986,21 +2187,34 @@ function header(tag,title){
  return '<header class="row spread"><div>'+label(tag)+'<h2>'+title+'</h2></div>'+
   (c.due?icon('rocket'):btn('close',icon('close'),'round'))+'</header>';
 }
+let cargoChoice=1;
+const industrialCargo=[1,5,6,7,8];
 function plan(){
- const load=c.order.map((n,i)=>n*cargo[i][1]);
+
  const trip=forecast(c.order),now=forecast(),arrival=c.next+6;
  const first=Object.keys(trip.losses).filter(n=>trip.losses[n]===trip.at).join(' + ');
  const covered=trip.problem?first+' low · '+dateText(trip.at):'Covered through '+dateText(trip.through);
  const tags=[Math.max(0,stats.beds-c.pop)+' beds free',c.alloy+' here',remaining(now,'Supplies'),
   stats.filtersLocal&&!now.losses['Air filters']?'Local':remaining(now,'Air filters'),
-  stats.controlsLocal&&!now.losses.Controllers?'Local':remaining(now,'Controllers')];
+  stats.controlsLocal&&!now.losses.Chips?'Local':remaining(now,'Chips')];
+ for(const i of industrialCargo)tags[i]=c[cargoStock[i]]+' here';
+ const lineItem=i=>{
+  const [name,amount,price,ic]=cargo[i],m=materials[cargoStock[i]];
+  const symbol=m?'<i style="color:'+m.color+'">'+icon(ic)+'</i>':icon(ic);
+  return entry(symbol+' '+name+' × '+amount,price+' cr · '+tags[i],
+   '<button class="step" aria-label="Less '+name+'" data-do="dec'+i+'" '+(!c.order[i]?'disabled':'')+'>−</button><b class="qty">'+c.order[i]+'</b>'+
+   '<button class="step" aria-label="More '+name+'" data-do="inc'+i+'" '+(cost()+price>budget()?'disabled':'')+'>+</button>');
+ };
+ const kinds=industrialCargo.map(i=>{
+  const m=materials[cargoStock[i]];
+  return '<button data-do="cargo'+i+'" title="'+m.name+'" aria-label="Choose '+m.name+'" aria-pressed="'+(i===cargoChoice)+'" style="--hue:'+m.color+'">'+icon(m.icon)+(c.order[i]||'')+'</button>';
+ });
+ const packed=industrialCargo.reduce((n,i)=>n+c.order[i],0);
  return header((c.due?'Paused · ':'Launch · ')+dateText(c.next),c.due?'Request resupply':'Plan resupply')+
   (c.freight?card(pair('Inbound · '+dateText(c.freight.at),c.freight.load.map((n,i)=>n*cargo[i][1]+' '+cargo[i][0].toLowerCase()).filter((_,i)=>c.freight.load[i]).join(' · '))):'')+
   pair('<span class="blue">Earth · Level '+c.support+'</span>',cost()+' / '+budget()+' credits')+track(cost(),budget())+
-  cargo.map(([name,amount,price,ic],i)=>entry(icon(ic)+' '+name+' × '+amount,price+' cr · '+tags[i],
-   '<button class="step" aria-label="Less '+name+'" data-do="dec'+i+'" '+(!c.order[i]?'disabled':'')+'>−</button><b class="qty">'+c.order[i]+'</b>'+
-   '<button class="step" aria-label="More '+name+'" data-do="inc'+i+'" '+(cost()+price>budget()?'disabled':'')+'>+</button>')).join('')+
-  card(pair('Arrival · '+dateText(arrival),'+'+trip.settled+' people · +'+load[1]+' alloy')+
+  [0,2,3,4].map(lineItem).join('')+el('div','manifest',kinds.join(''))+lineItem(cargoChoice)+
+  card(pair('Arrival · '+dateText(arrival),'+'+trip.settled+' people · '+packed+(packed===1?' crate':' crates'))+
    (trip.returned?el('p','bad',trip.returned+' need beds or return to Earth'):'')+
    el('p',trip.problem?'bad':'mint',covered))+
   (c.due?btn('request',icon('rocket')+' Request · '+cost(),'primary',!cost()||cost()>budget())+btn('pass','Pass this window'):
@@ -2054,6 +2268,8 @@ function dependencies(){
  const s=stats;
  if(!s.filtersLocal)return !s.counts.shop?'shop':s.ratio<1?'solar':'pit';
  if(!s.assembly)return 'board';
+ if(!s.glass)return 'kiln';
+ if(!s.rare)return 'pit';
  if(!s.counts.fab)return 'fab';
  if(!s.counts.works)return 'works';
  if(!s.counts.lab)return 'lab';
@@ -2070,15 +2286,15 @@ function cityPanel(){
   [['Beds',s.beds,c.pop,'home'],['Jobs',s.jobs,c.pop,'market'],['Power',s.made,s.used,has(9)?'core':'solar'],['Water',s.water,c.pop,'pump'],['Food',s.food,c.pop,'garden'],['Air',s.air,c.pop,'air'],['Alloy / mo',s.alloy,1,'pit']].map(([n,value,need,k])=>
    row(n,value+' / '+need,k,value>=need)).join('')+
   row('Air filters',s.filtersLocal?'Local':remaining(now,'Air filters'),s.filtersLocal?'shop':fallback,s.filtersLocal)+
-  row('Controllers',s.controlsLocal?'Local':remaining(now,'Controllers')+(s.assembly?' · 3×':''),fallback,s.controlsLocal)+
+  row('Chips',s.controlsLocal?'Local':remaining(now,'Chips')+(s.assembly?' · 3×':''),fallback,s.controlsLocal)+
   card(pair('Supplies · '+c.stock,remaining(now,'Supplies'))+
    (s.staff<1?note('Industry staffed · '+Math.floor(s.staff*100)+'%'):'')+
    note((dust(c.month)?'Dust front':'Dust in '+(34-c.month%39)+' mo')+' · '+signed(storm.made-s.used)+' power')+
-   (!s.controlsLocal&&s.counts.fab?note('Fab needs 36 people, a refinery, a lab and 8 spare water.'):'')+
+   (!s.controlsLocal&&s.counts.fab?note('Fab · 36 people, refinery, lab, glass, rare metals and 8 spare water.'):'')+
    note('Meet all needs through dust. Go 26 months without imports.'))+
-  btn('earth','Earth projects')+btn('tech','Research');
+  btn('materials','Materials')+btn('earth','Earth projects')+btn('tech','Research');
 }
-const examples=[['pit'],['pump'],['home'],['works'],['garden'],['market','park','studio'],['pit'],['air'],['lab'],['core'],['pump','garden'],['home'],['shop'],['board'],['fab']];
+const examples=[['pit'],['pump'],['home'],['works','kiln'],['garden'],['market','park','studio'],['pit'],['air','chem'],['lab'],['core'],['pump','garden'],['home'],['shop'],['board'],['fab']];
 function drawExamples(i,x,y,scale){
  const list=examples[i];
  for(let j=0;j<list.length;j++){
@@ -2101,35 +2317,35 @@ function treePanel(){
   (active.length?btn('bank','Bank points'):'')+btn('guide','Illustrated guide');
 }
 function inspect(){
- const {p,id,road}=selection;
- if(road){
-  const name=streets.some(r=>r.id===id)?'Connected':'Offline';
-  return header(name,'Road')+btn('remove','Clear · +'+Math.floor(c.roads[id].paid/2)+' alloy','secondary warning');
+ const {p,id,tunnel}=selection;
+ if(tunnel){
+  const name=activeTunnels.some(r=>r.id===id)?'Connected':'Offline';
+  return header(name,'Tunnel')+btn('remove','Clear '+tokens(salvage(c.tunnels[id].paid)),'secondary warning');
  }
  const b=c.buildings[id],k=b?.k,t=resource(p);
  if(!b){
-  const key=t==='ice'?'pump':t==='ore'?'pit':t.startsWith('find')?'dig':'road';
-  const price=key==='road'?bidRoad([p]).paid:quote(p,key).price;
+  const key=t==='ice'?'pump':t==='ore'?'pit':t.startsWith('find')?'dig':'tunnel';
+  const price=key==='tunnel'?tunnelQuote([p]).paid:quote(p,key).price;
   return header('Terrain',t.startsWith('find')?'Gold marker':({sand:'Open ground',ore:'Iron ore',ice:'Buried ice',rock:'Rock face'})[t])+
-   (unlocked(key)?btn('here'+key,types[key].name+(price?' · '+price+' alloy':''),'primary'):btn('build'+key,names[needs[key]],'primary'))+
-   (key!=='road'?btn('hereroad','Extend road'):'');
+   (unlocked(key)?btn('here'+key,types[key].name+(price?' '+tokens(price,true):''),'primary'):btn('build'+key,names[needs[key]],'primary'))+
+   (key!=='tunnel'?btn('heretunnel','Extend tunnel'):'');
  }
  const d=types[k],level=b.t,bonus=lotBonus(b,k);
- return header(connected.has(id)?'Connected':'Offline · Needs road',d.name+(level>1?' · '+level:''))+
+ return header(connected.has(id)?'Connected':'Offline · Needs tunnel',d.name+(level>1?' · '+level:''))+
   note(d.tip)+(bonus?el('p','mint',bonus):'')+
   (d.jobs?card(pair('Jobs',d.jobs*level)+pair('Power',signed(k==='core'?40:k==='pad'?4:-d.w*level))):'')+
   (k==='dig'?note(finds[b.sample]+' · '+b.age+' / '+b.duration):'')+
   (k==='pad'?btn('flight','Plan resupply','primary'):'')+
   (k==='fab'&&!stats.controlsLocal?btn('city','Check production'):'')+
   (['dig','studio'].includes(k)?btn('earth','Earth projects'):'')+
-  (canGrow(b)?btn('upgrade','Upgrade · '+upgradePrice(id)+' alloy','primary',c.alloy<upgradePrice(id)):'')+
-  (k!=='pad'?btn('remove','Clear · +'+Math.floor(d.cost/2)+' alloy','secondary warning')+note('Drag to move'):'');
+  (canGrow(b)?btn('upgrade','Upgrade '+tokens(upgradePrice(id),true),'primary',!!shortage(upgradePrice(id))):'')+
+  (k!=='pad'?btn('remove','Clear '+tokens(salvage(d.cost)),'secondary warning')+note('Drag to move'):'');
 }
 function menu(){
  return header(storageOK?'Autosave':'Saving unavailable',siteName)+
   (protectedSave?note('This save could not open. Restart to replace it.'):'')+btn('guide','Illustrated guide')+
   (c.founded?btn('tech','Research')+btn('earth','Earth projects'):'')+
-  card(note('Drag land to pan · Pinch to zoom')+note('Drag buildings to move · Draw curved roads'))+
+  card(note('Drag land to pan · Pinch to zoom')+note('Drag buildings to move · Draw curved tunnels'))+
   c.history.map(([date,text])=>entry(text,date,'')).join('')+
   (window.webkit?.messageHandlers?.closeCity?btn('exit','Landing sites'):sites.map(([id,n],i)=>i===siteIndex?'':btn('site'+i,n)).join(''))+
   (c.founded||protectedSave?btn('reset','Restart '+siteName,'secondary warning'):'');
@@ -2137,7 +2353,7 @@ function menu(){
 function renderSheet(){
  const top=sheet.scrollTop,prior=sheet.contains(document.activeElement)?document.activeElement.dataset.do:null;
  sheet.classList.toggle('modal',c.due);
- sheet.innerHTML=({flight:plan,tech:treePanel,city:cityPanel,earth:earthPanel,menu,tile:inspect,
+ sheet.innerHTML=({materials:suppliesPanel,flight:plan,tech:treePanel,city:cityPanel,earth:earthPanel,menu,tile:inspect,
   won:()=>label(siteName+' · 26 months without imports')+'<h2>Independent</h2>'+btn('close','Keep building','primary'),
   reset:()=>header(siteName,'Erase this city?')+btn('menu','Cancel')+btn('erase','Restart','secondary warning')})[panel]()
   .replace('data-do="close"><svg','aria-label="Close" data-do="close"><svg');
@@ -2162,6 +2378,7 @@ sheet.addEventListener('click',e=>{
  const a=e.target.closest('button')?.dataset.do;
  if(!a)return;
  if(a==='pass'||a==='request'){request(a==='pass');return}
+ if(a.startsWith('cargo')){cargoChoice=Number(a.slice(5));renderSheet();return}
  if(a.startsWith('inc')||a.startsWith('dec')){
   const i=Number(a.slice(3));
   if(a.startsWith('inc')&&cost()+cargo[i][2]<=budget())c.order[i]++;
@@ -2172,6 +2389,7 @@ sheet.addEventListener('click',e=>{
  if(c.due)return;
  if(a==='guide'){fieldGuide(0);return}
  if(a==='close')hideSheet();
+ else if(a.startsWith('source'))offer(a.slice(6));
  else if(a.startsWith('preview')){preview=Number(a.slice(7));renderSheet()}
  else if(a==='study'||a==='bank'){
   c.target=a==='bank'?null:preview;research();hideSheet();save();update();
@@ -2179,12 +2397,12 @@ sheet.addEventListener('click',e=>{
   offer(a.slice(5));
  }else if(a.startsWith('here')){
   const k=a.slice(4),p=selection.p;
-  hideSheet();if(k==='road')pave([p]);else place(p,k);
+  hideSheet();if(k==='tunnel')bore([p]);else place(p,k);
  }else if(a==='send')sendFind();
  else if(a.startsWith('show')){
   const id=Number(a.slice(4));if(id!==c.program){c.program=id;c.show=0;save();update()}
  }else if(a==='remove'){
-  hideSheet();demolish(selection.id,selection.road);choose('');
+  hideSheet();demolish(selection.id,selection.tunnel);choose('');
  }else if(a==='upgrade'){upgrade(selection.id);hideSheet()}
  else if(a==='exit'){save();window.webkit.messageHandlers.closeCity.postMessage('close')}
  else if(a.startsWith('site')){save();location.hash=sites[+a.slice(4)][0];location.reload()}
@@ -2256,9 +2474,9 @@ $('bury').onclick=settle;
 $('home').onclick=()=>openSheet('menu');
 $('mission').onclick=()=>{
  if(!c.founded){recenter();return}
- const [,k]=priority();if(types[k])offer(k);else openSheet(k);
+ const [,k]=priority();if(types[k]||k==='deep')offer(k);else openSheet(k);
 };
-$('metrics').onclick=()=>openSheet('city');
+$('metrics').onclick=e=>openSheet(e.target.closest('[data-kind]')?.dataset.kind==='stock'?'materials':'city');
 $('science').onclick=()=>openSheet('tech');
 $('earth').onclick=()=>openSheet('flight');
 $('scrim').onclick=hideSheet;
@@ -2277,10 +2495,10 @@ function cancelGesture(){
 function tapLot(p){
  if(photo||c.due||panel)return;
  const item=pick(p);
- if(!c.founded){if(item.id===center&&!item.road)settle();else tell('Bury Starship to settle');return}
- if(tool==='road'){pave([p]);return}
+ if(!c.founded){if(item.id===center&&!item.tunnel)settle();else tell('Bury Starship to settle');return}
+ if(tool==='tunnel'){bore([p]);return}
  if(tool==='clear'){
-  if(!demolish(item.id,item.road))tell(item.id===center?'Home base':'Select a road or building');
+  if(!demolish(item.id,item.tunnel))tell(item.id===center?'Home base':'Select a tunnel or building');
   return;
  }
  if(tool){place(p);return}
@@ -2301,7 +2519,7 @@ action.onpointerdown=e=>{
  pointers.set(e.pointerId,[x,y]);
  if(pointers.size===1){
   const p=hit(x,y),item=pick(p),pan=e.button!==0||e.shiftKey||photo;
-  const move=!tool&&!pan&&!item.road&&item.id>center;
+  const move=!tool&&!pan&&!item.tunnel&&item.id>center;
   gesture={x,y,anchor:[p.x,p.y],drag:false,pan,start:p,candidate:move?item.id:-1};
   hover=p;
  }else if(pointers.size===2)startPinch();
@@ -2326,7 +2544,7 @@ action.onpointermove=e=>{
  }
  if(!gesture.drag&&Math.hypot(x-gesture.x,y-gesture.y)<6)return;
  if(!gesture.drag&&gesture.candidate>=0)gesture.moving=gesture.candidate;
- if(tool==='road'&&!gesture.pan){
+ if(tool==='tunnel'&&!gesture.pan){
   if(!gesture.drag)gesture.points=[gesture.start];
   hover=hit(x,y);
   if(distance(gesture.points.at(-1),hover)>.13)gesture.points.push(hover);
@@ -2348,7 +2566,7 @@ function release(e){
  if(!pending.drag){tapLot(p);return}
  if(pending.points){
   if(distance(pending.points.at(-1),p)>.015)pending.points.push(p);
-  pave(pending.points);
+  bore(pending.points);
  }else if(pending.moving!=null)place(p,c.buildings[pending.moving]?.k,pending.moving);
  else if(tool&&tool!=='clear')place(p);
 }
@@ -2392,7 +2610,7 @@ function animate(now){
   if(coarse||unit>paintedUnit*1.14||unit<paintedUnit*.8)sharpen();
   else zoomUntil=0;
  }
- if(guide.hidden&&(changed||moved||preparing||lastHover!==hover||(!reduced&&!c.due&&c.founded&&(popEffects.length||streets.length||now<Math.max(landing,departure)+2400)&&now-lastPaint>=32))){
+ if(guide.hidden&&(changed||moved||preparing||lastHover!==hover||(!reduced&&!c.due&&c.founded&&(popEffects.length||activeTunnels.length||now<Math.max(landing,departure)+2400)&&now-lastPaint>=32))){
   if((moved||preparing)&&!changed)shiftTerrain();
   if(changed)scenery();
   if(edits){
@@ -2423,7 +2641,7 @@ function fieldGuide(page){
  if(c.due)return;cancelGesture();
  const prev=g,lighting=night;
  night=false;
- atlas.width=1320;atlas.height=page===0?1980:1930;
+ atlas.width=1320;atlas.height=page===0?1980:2130;
  g=atlas.getContext('2d');
  g.lineCap=g.lineJoin='round';g.textBaseline='middle';
  const white='#fff7e7',sky='#7ad8ff',mint='#7ee4b4',amber='#ffbf71',muted='#b2c6d7',navy='#101d30';
@@ -2439,7 +2657,7 @@ function fieldGuide(page){
  function model(k,x,y,z,t=1,buried=true){
   g.save();g.translate(x,y);g.scale(z,z);
   oval('#050b18a8',6,5,44,16);
-  if(k==='road')road();else building(k,t,0,buried);
+  if(k==='tunnel')tunnel();else building(k,t,0,buried);
   g.restore();
  }
  function plate(k,x,y,z,t=1,buried=true){
@@ -2454,13 +2672,13 @@ function fieldGuide(page){
   g.save();g.translate(x,y);g.scale(z,z);
   oval('#923f39',0,9,229,110);
   oval('#e58655',0,0,230,109);
-  for(const [color,width] of [['#fff0c4',18],['#314764',14],['#ffd883',1.6]]){
-   if(width<2)g.setLineDash([6,7]);
+  for(const [width,color,band] of shell(false,false)){
+   g.lineCap=band?'butt':'round';g.setLineDash(band?[2,12]:[]);
    g.beginPath();g.moveTo(-178,29);g.bezierCurveTo(-160,-64,-99,-58,13,-18);
    g.bezierCurveTo(73,6,110,-80,174,-15);g.bezierCurveTo(217,37,20,94,-50,49);
    g.bezierCurveTo(-105,13,-123,45,-178,29);g.strokeStyle=color;g.lineWidth=width;g.stroke();
   }
-  g.setLineDash([]);
+  g.setLineDash([]);g.lineCap='round';
   for(const [k,u,v,t] of [['solar',-142,-48],['pump',-74,-61],['home',-13,-57,2],['fab',85,-61],['core',148,-42],
     ['garden',-178,-9],['studio',-96,-8],['pad',-16,23],['home',51,12,3],['park',125,19],
     ['garden',-150,47],['market',-73,64],['home',-6,79],['lab',85,68]])model(k,u,v,.9,t);
@@ -2484,7 +2702,7 @@ function fieldGuide(page){
   text('Bury the hull',391,356,23,white,750,'center');
   line('#ffffff20',2,536,208,536,357);
   text('8 SETTLERS    /    12 BUNKS    /    4 POWER',589,220,20,amber,800);
-  for(const [i,k] of ['road','solar','dig'].entries()){
+  for(const [i,k] of ['tunnel','solar','dig'].entries()){
    const x=682+i*212;model(k,x,295,1.3);
    text(types[k].name,x,352,22,white,700,'center');
   }
@@ -2517,7 +2735,7 @@ function fieldGuide(page){
    const [x,y]=pos(id);
    arrow(x+211,y+87,mint);
   }
-  const captions=['Shallow mines','Ice pumps','Pressurized homes','Refineries  ·  Level 2','Greenhouse farms','Markets  ·  Parks  ·  Studios','Twice the yield on ore','Oxygen plants','Research labs','Dustproof reactors','+50% water and food','Level 3  ·  Faster growth','Workshop  ·  Air filters','Circuits  ·  3× tray life','Chip fab  ·  Local controls'];
+  const captions=['Shallow mines','Ice pumps','Pressurized homes','Refineries  ·  Kilns  ·  Level 2','Greenhouse farms','Markets  ·  Parks  ·  Studios','Rare metals on ore','Oxygen  ·  Polymers','Research labs','Dustproof reactors','+50% water and food','Level 3  ·  Faster growth','Workshop  ·  Air filters','Circuits  ·  3× tray life','Chip fab  ·  Local controls'];
   for(let i=0;i<tech.length;i++){
    const [x,y]=pos(i),color=colors[i%3];
    panelBox(x-184,y,368,181,22,grad(0,y,0,y+181,'#263d55','#1a2d43'),color+'70');
@@ -2533,6 +2751,16 @@ function fieldGuide(page){
   text('Local food, water, air, power, industry and jobs. Even in dust.',92,1886,23,muted,500);
   village(1054,1847,.62);
  }else{
+  function amounts(bill,x,y){
+   const items=Object.entries(bill);
+   const w=items.length===4?51:60;
+   for(const [i,[k,n]] of items.entries()){
+    const a=x+w*(i-(items.length-1)/2);
+    g.save();g.translate(a-23,y-10);g.scale(.86,.86);g.strokeStyle=materials[k].color;g.lineWidth=2.5;
+    g.stroke(new Path2D(iconPaths[materials[k].icon]));g.restore();
+    text(n,a+2,y+1,19,white,700);
+   }
+  }
   const cols=[560,837,1114];
   const rows=[
    ['pit','Mine','Excavation','1 alloy  /  3 on ore'],
@@ -2545,6 +2773,13 @@ function fieldGuide(page){
    ['market','Market','Public halls','8 jobs']
   ];
   text('ARCADIA    /    BASE YIELDS',62,214,20,muted,750);
+  for(const [i,k] of materialKeys.entries()){
+   const m=materials[k];
+   g.save();g.translate(63+i*205,2054);g.scale(1.2,1.2);
+   g.strokeStyle=m.color;g.lineWidth=2;
+   g.stroke(new Path2D(iconPaths[m.icon]));g.restore();
+   text(m.name,102+i*205,2070,23,m.color,700);
+  }
   ['Level 1','Level 2','Level 3'].forEach((t,i)=>{
    text(t,cols[i],193,26,colors[i],750,'center');
    text(['Build','Smelting','3D printing'][i],cols[i],228,20,muted,600,'center');
@@ -2556,18 +2791,18 @@ function fieldGuide(page){
    for(let j=0;j<3;j++){
     const x=cols[j];
     model(k,x,y+76,1.12,j+1);
-    text((j?'+':'')+Math.ceil(price*[1,1.3,2.4][j])+' alloy',x,y+114,19,colors[j],700,'center');
+    amounts(scaleBill(price,[1,1.3,2.4][j]),x,y+114);
     if(j<2)arrow(x+137,y+66,'#58809a');
    }
   }
   text('SINGLE LEVEL',60,1475,22,amber,800);
-  ['road','dig','park','studio','lab','core','shop','board','fab'].forEach((k,i)=>{
-   const x=166+i%5*247,y=1510+Math.floor(i/5)*182;
+  ['tunnel','dig','park','studio','lab','core','shop','kiln','chem','board','fab'].forEach((k,i)=>{
+   const x=i===10?660:166+i%5*247,y=1510+Math.floor(i/5)*175;
    panelBox(x-112,y,224,171,18,'#20364b');
    model(k,x,y+77,1.13);text(types[k].name,x,y+115,23,white,700,'center');
-   text((i?'':'From ')+types[k].cost+' alloy',x,y+148,20,amber,700,'center');
+   amounts(types[k].cost,x,y+148);
   });
-  text('Homes grow near parks and markets. Roads curve as you drag.',60,1890,23,muted,500);
+
  }
  g=prev;night=lighting;
  guide.hidden=false;$('game').inert=true;

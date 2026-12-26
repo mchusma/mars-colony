@@ -1,0 +1,36 @@
+name: Browser preview
+on:
+  workflow_dispatch:
+  push:
+    paths: &preview ["mars-game/Web/**", "mars-game/Colony/Engine/**", ".github/workflows/web.yml"]
+  pull_request:
+    paths: *preview
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: mars-game
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the opening from the Swift engine
+        run: |
+          swiftc Colony/Engine/*.swift Web/main.swift -o "$RUNNER_TEMP/preview"
+          "$RUNNER_TEMP/preview" > first-landing.html
+      - name: Prepare browser controls
+        run: |
+          cp Web/check.mjs "$RUNNER_TEMP/check.mjs"
+          npm install --prefix "$RUNNER_TEMP" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+      - name: Play all opening routes in Chrome
+        run: node "$RUNNER_TEMP/check.mjs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: first-landing
+          path: |
+            mars-game/first-landing.html
+            mars-game/arrival-deck.png
+            mars-game/first-flight.png

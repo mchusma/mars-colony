@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Colony · First landing</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0; background:#0b0e24; color:#fff6de; font:16px/1.45 system-ui,sans-serif}
+main {max-width:640px; margin:auto; padding:20px clamp(16px,4vw,28px) 32px}
+header,aside,footer {display:flex; align-items:center; justify-content:space-between; gap:12px}
+header {margin-bottom:16px}
+strong {letter-spacing:.16em; text-transform:uppercase; font-size:17px}
+small,footer,aside {font-size:13px; color:#babed7}
+svg {display:block; width:100%; border-radius:20px; background:#242245}
+aside {padding:14px 0; border-bottom:1px solid #323651; gap:5px}
+aside b {display:block; color:#ffd675; font-size:18px; font-variant-numeric:tabular-nums}
+h1 {font-size:clamp(24px,5vw,32px); line-height:1.08; letter-spacing:-.035em; margin:18px 0 8px}
+p {margin:0 0 16px; color:#ddd9e9}
+button {text-align:left; font:inherit; background:#1b2041; border:1px solid #373d62; border-radius:14px; color:inherit; cursor:pointer; touch-action:manipulation}
+nav button {display:block; width:100%; margin:8px 0; padding:11px 16px; font-weight:650}
+button small {display:block; font-weight:400; margin-top:1px}
+button:hover,button:focus-visible {border-color:#ffcb65; background:#272953}
+button:focus-visible {outline:2px solid #ffcb65}
+header button,footer button {padding:6px 12px; border-radius:24px; font-size:14px}
+footer {margin-top:16px; flex-wrap:wrap}
+[hidden] {display:none}
+#flight {animation:land .65s ease-out}
+@keyframes land {from {transform:translateY(-185px)}}
+@media(prefers-reduced-motion:reduce) {#flight {animation:none}}
+</style>
+<main>
+<header><strong>Colony</strong><button id="reset">Start over</button></header>
+<svg viewBox="0 0 600 212" role="img" aria-label="A ship on Mars at sunrise">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#191a43"/><stop offset=".57" stop-color="#754784"/><stop offset="1" stop-color="#ff9765"/></linearGradient>
+ <g id="ship">
+  <path d="M-8 -59 L-19 -43 L-19 -30 L-8 -35 M8 -59 L19 -43 L19 -30 L8 -35 M-10 -24 L-20 -7 L-20 3 L-7 -1 H7 L20 3 L20 -7 L10 -24" fill="#f3d6bb"/>
+  <path d="M-11 0 V-62 Q-8 -79 0 -89 Q8 -79 11 -62 V0Z" fill="#fff5db"/>
+  <circle cy="-55" r="6" fill="#111531"/>
+ </g>
+ <g id="panel"><path d="M0 0V18" stroke="#eed3bd" stroke-width="3"/><path d="M-20 -2L18 -11L22 -1L-16 8Z" fill="#68d2ff" stroke="#234773" stroke-width="2"/></g>
+</defs>
+<rect width="600" height="212" fill="url(#sky)"/>
+<path d="M28 49h2m97 -26h3m9 40h2m90 -24h2m20 31h2m56 -49h3m48 39h2m112 -35h2m61 21h3m-36 38h2m55 -19h2m-520 14h2m130 -51h2m110 20h2m130 6h2" stroke="#fff5dd" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="430" cy="116" r="75" fill="#ffbd6e" opacity=".15"/><circle cx="430" cy="116" r="61" fill="#ffcc58"/>
+<path fill="#fa8b64" d="M0 155L116 125L155 137L308 99L363 110L396 102L423 115L445 108L515 132L565 119L600 134V212H0Z"/>
+<path fill="#95516f" d="M0 137L69 149L125 130L158 138L201 122L280 153L359 143L412 156L511 131L565 146L600 143V212H0Z"/>
+<path fill="#191836" d="M0 165L56 145L95 151L122 160L205 171L301 162L391 168L453 152L498 156L524 146L600 164V212H0Z"/>
+<path d="M42 195H568" stroke="#ffcb65" stroke-width="4" stroke-dasharray="1 32" stroke-linecap="round"/>
+<use href="#ship" x="128" y="177"/>
+<g id="solar" hidden><use href="#panel" x="355" y="159"/><use href="#panel" x="408" y="159"/><use href="#panel" x="461" y="159"/></g>
+<path id="corridor" hidden d="M146 177H333" stroke="#9896b8" stroke-width="6"/>
+<g id="deck" hidden>
+ <path d="M225 177V149H280V177" stroke="#e6c3af" fill="none" stroke-width="6"/>
+ <rect x="208" y="126" width="89" height="26" rx="12" fill="#ffdb95"/>
+ <rect x="212" y="130" width="81" height="13" rx="6" fill="#456091"/>
+ <path d="M248 130V113M248 113L260 117L248 121" stroke="#ffd565" fill="#ffd565"/>
+</g>
+<g id="flight" hidden><use href="#ship" x="535" y="178"/></g>
+</svg>
+<aside hidden>
+  <span>Local date<b id="date"></b></span><span>Materials<b id="materials"></b></span>
+  <span>Supplies<b id="supplies"></b></span><span>Knowledge<b id="knowledge"></b></span>
+</aside>
+<section aria-live="polite"><h1></h1><p></p></section>
+<nav aria-label="Mission choices"></nav>
+<footer><small>First landing · Browser preview</small><button id="back" hidden>Back</button></footer>
+</main>
+<script>
+const sites = /*TURNS*/;
+const find = selector => document.querySelector(selector);
+const path = [];
+function render() {
+  const turn = path.at(-1);
+  const landed = turn && !turn.choices.length;
+  for (const part of ["solar","corridor","deck","flight"])
+    find("#"+part).toggleAttribute("hidden", !(part === "flight" ? landed : turn?.[part]));
+  find("aside").hidden = find("#back").hidden = find("#reset").hidden = !turn;
+  if (turn) for (const key of ["date","materials","supplies","knowledge"])
+    find("#"+key).textContent = turn[key].toLocaleString("en-US");
+  find("h1").textContent = turn?.title ?? "Where shall we land?";
+  find("p").textContent = turn?.story ?? "November 2031. Pick a site for the first pad, build an arrival deck and bring the next ship down.";
+  const choices = find("nav");
+  choices.replaceChildren();
+  for (const option of turn?.choices ?? sites) {
+    const button = document.createElement("button");
+    button.textContent = option.label;
+    const detail = document.createElement("small");
+    detail.textContent = option.detail;
+    button.append(detail);
+    button.onclick = () => { path.push(option); render(); };
+    choices.append(button);
+  }
+  if (landed) {
+    const replay = document.createElement("button");
+    replay.textContent = "Try another landing";
+    replay.onclick = reset;
+    choices.append(replay);
+  }
+}
+function reset() { path.length = 0; render(); }
+find("#back").onclick = () => { path.pop(); render(); };
+find("#reset").onclick = reset;
+render();
+</script>
+</html>

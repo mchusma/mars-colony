@@ -652,5 +652,46 @@ try{
   console.log('Verified phone viewport and backing pixels',expected);
   for(const result of compact)console.log('Phone motion',JSON.stringify(result));
   assert(compact.every(r=>r.peak<50));
+  // Isolate zoom release costs in one browser on one host, keeping the
+  // viewport, city, camera and zoom identical across repeated redraws.
+  const layers=await retina.evaluate(async()=>{
+    const paint=paintMap,art=sprite,lines=tubeLines,terrain=deposits,attach=stage.after;
+    const frame=()=>new Promise(r=>requestAnimationFrame(r));
+    const buffer=document.createElement('canvas');
+    const tile=buffer.getContext('2d',{alpha:false});
+    const out={};
+    speed=0;
+    for(const mode of ['normal','detached','strip','strip-detached','no tunnels','no buildings','no deposits','normal again']){
+      recenter();scenery();await frame();await frame();
+      stage.after=mode.endsWith('detached')?()=>{}:attach;
+      tubeLines=mode==='no tunnels'?()=>{}:lines;
+      sprite=mode==='no buildings'?(k,...args)=>{if(k.startsWith('ground'))art(k,...args)}:art;
+      deposits=mode==='no deposits'?()=>{}:terrain;
+      paintMap=mode.startsWith('strip')?(ctx,area,...args)=>{
+        if(ctx!==detail?.ctx)return paint(ctx,area,...args);
+        const {a,d,e,f}=ctx.getTransform(),row=detail.row;
+        if(buffer.width!==ctx.canvas.width)buffer.width=ctx.canvas.width;
+        const step=Math.ceil(100000/buffer.width);
+        if(buffer.height!==step)buffer.height=step;
+        tile.setTransform(a,0,0,d,e,f-row);
+        paint(tile,area,...args);
+        ctx.save();ctx.resetTransform();ctx.drawImage(buffer,0,row);ctx.restore();
+      }:paint;
+      zoomBy(1.032**8);
+      await frame();await frame();
+      zoomUntil=1;
+      const ms=[];
+      let t=performance.now();
+      do{
+        await frame();
+        const now=performance.now();ms.push(Math.round(now-t));t=now;
+      }while(zoomUntil&&ms.length<36);
+      await frame();ms.push(Math.round(performance.now()-t));
+      out[mode]=ms;
+      paintMap=paint;deposits=terrain;sprite=art;tubeLines=lines;stage.after=attach;
+    }
+    return out;
+  });
+  console.log('Zoom by layer',JSON.stringify(layers));
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}

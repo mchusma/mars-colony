@@ -10,6 +10,24 @@ Open the downloaded [City.html](Colony/City.html) offline or choose **Build a ci
 
 [City tests](https://github.com/mchusma/mars-colony/actions/workflows/city.yml) play a complete city in Chrome and exercise the touch controls in WebKit. The camera reuses scenery while you move. Rovers animate at up to 30 fps and respect Reduce Motion. [Motion checks](CityTests/README.md) use CPU throttling. Frame rates on older physical devices still need measurement.
 
+<details>
+<summary>Small phone performance in Chrome</summary>
+
+[This run](https://github.com/mchusma/mars-colony/actions/runs/52004569183) used a 375 × 667 viewport, 750 × 1334 canvas and 4× CPU slowdown. Times between animation frames are in milliseconds. Lower is faster.
+
+| Action | Frames | Median | 95th percentile | Slowest |
+| --- | ---: | ---: | ---: | ---: |
+| Pan across the valley | 180 | 16.6 | 17.8 | 21.6 |
+| Zoom | 48 | 16.7 | 17.3 | 17.5 |
+| Finish zooming | 38 | 16.7 | 25.9 | 29.4 |
+| Fit and rotate | 65 | 16.8 | 30.1 | 32.3 |
+| Place and undo | 36 | 16.6 | 19.1 | 21.9 |
+| Pan past 397 buildings | 120 | 16.7 | 23.0 | 25.3 |
+
+The first five rows use the [city after independence](Docs/city-phone.png). The last uses a larger test city. Runner load, GPU and screen size affect the results.
+
+</details>
+
 ## Land here
 
 The separate iPhone and iPad campaign is set in the *After the Singularity* timeline. It opens with the first Starship landing in November 2031. You win with a million residents, every need made on Mars, and 26 months with the port to Earth closed. After that, the ships leave from Mars.

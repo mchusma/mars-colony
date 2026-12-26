@@ -6,7 +6,9 @@ Choose **Build a city** on the iOS globe or open the downloaded `City.html`. Tap
 
 ![Four stages of a single Arcadia settlement](journey.png)
 
-Try layouts without a budget in the [interactive design study](Proposals.html). Explore [daylight on desktop](Proposals.png) or [the phone layout](Proposals-phone.png). The study resets when you reload.
+Try layouts without a budget in the [interactive design study](Proposals.html). Reload to start fresh.
+
+[Desktop](Proposals.png) · [Portrait](Proposals-phone.png) · [Landscape](Proposals-landscape.png)
 
 ## Your first street
 
@@ -59,3 +61,7 @@ Pair mines with refineries and farms with pumps. Give homes a market, a park and
 A chip fab needs a workshop, circuits, a refinery, a lab, 36 people and eight spare water. Reach 120 residents and cover every need locally through dust for 26 consecutive months without a shipment. Keep building after independence.
 
 In [one playthrough](../CityTests/play.mjs), eight settlers opened a mine in month three. Three shipments and 15 technologies later, 132 residents celebrated independence in month 287.
+
+![Independence in Arcadia](independence.png)
+
+[The same city on a phone](city-phone.png)

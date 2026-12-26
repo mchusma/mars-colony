@@ -32,6 +32,15 @@ try{
   await tap('#guideClose');
   await doTap('close');
   await tap('#bury');
+  await phone.getByRole('button',{name:'People 8',exact:true}).tap();
+  assert.deepEqual(await phone.locator('.rates strong').allInnerTexts(),['0','+2','0','0','0','-3']);
+  assert.match(await phone.locator('.outputs').innerText(),/1 \/ 6/);
+  await snap(phone,'first-production');
+  await tap('.outputs');
+  assert.equal(await phone.locator('.inventory').count(),6);
+  await doTap('sourcekiln');
+  assert(await phone.evaluate(()=>panel==='tech'&&names[preview]==='Smelting'));
+  await doTap('close');
   await tap('[data-tool=solar]');
   await lot(1.27,.31);
   const solar=await phone.evaluate(()=>c.buildings[1]);
@@ -173,6 +182,7 @@ try{
     zoomBy(1.28);await tick();
     zoomUntil=1;await tick();
     if(!detail)throw Error('Expected sharper map to be in progress');
+    if(detail.ctx.canvas.isConnected)throw Error('Incomplete zoom layer is visible');
     panTo(.28,.17,W/2,H*.52);await tick();
     if(detail)throw Error('Pan failed to interrupt zoom refresh');
     zoomUntil=1;
@@ -507,6 +517,14 @@ try{
     await fresh.setViewportSize({width,height});
     await fresh.waitForFunction(([w,h])=>W===w&&H===h&&!changed&&!moved&&!zoomUntil,[width,height]);
     await snap(fresh,'compact-'+width);
+    if(width<400){
+      await fresh.locator('#metrics .metric').first().tap();
+      assert.match(await fresh.locator('.outputs').innerText(),/6 \/ 6/);
+      assert.equal(await fresh.locator('.rates .mint').count(),6);
+      assert(await fresh.evaluate(()=>sheet.scrollWidth<=sheet.clientWidth+1&&sheet.scrollHeight<=sheet.clientHeight+1));
+      await snap(fresh,'local-'+width);
+      await fresh.locator('[data-do=close]').tap();
+    }
     const collisions=await fresh.evaluate(()=>{
       const areas=['home','metrics','earth','clock','mission','dock','camera','science'].map(id=>[id,$(id).getBoundingClientRect()]);
       const issues=[];
@@ -652,46 +670,5 @@ try{
   console.log('Verified phone viewport and backing pixels',expected);
   for(const result of compact)console.log('Phone motion',JSON.stringify(result));
   assert(compact.every(r=>r.peak<50));
-  // Isolate zoom release costs in one browser on one host, keeping the
-  // viewport, city, camera and zoom identical across repeated redraws.
-  const layers=await retina.evaluate(async()=>{
-    const paint=paintMap,art=sprite,lines=tubeLines,terrain=deposits,attach=stage.after;
-    const frame=()=>new Promise(r=>requestAnimationFrame(r));
-    const buffer=document.createElement('canvas');
-    const tile=buffer.getContext('2d',{alpha:false});
-    const out={};
-    speed=0;
-    for(const mode of ['normal','detached','strip','strip-detached','no tunnels','no buildings','no deposits','normal again']){
-      recenter();scenery();await frame();await frame();
-      stage.after=mode.endsWith('detached')?()=>{}:attach;
-      tubeLines=mode==='no tunnels'?()=>{}:lines;
-      sprite=mode==='no buildings'?(k,...args)=>{if(k.startsWith('ground'))art(k,...args)}:art;
-      deposits=mode==='no deposits'?()=>{}:terrain;
-      paintMap=mode.startsWith('strip')?(ctx,area,...args)=>{
-        if(ctx!==detail?.ctx)return paint(ctx,area,...args);
-        const {a,d,e,f}=ctx.getTransform(),row=detail.row;
-        if(buffer.width!==ctx.canvas.width)buffer.width=ctx.canvas.width;
-        const step=Math.ceil(100000/buffer.width);
-        if(buffer.height!==step)buffer.height=step;
-        tile.setTransform(a,0,0,d,e,f-row);
-        paint(tile,area,...args);
-        ctx.save();ctx.resetTransform();ctx.drawImage(buffer,0,row);ctx.restore();
-      }:paint;
-      zoomBy(1.032**8);
-      await frame();await frame();
-      zoomUntil=1;
-      const ms=[];
-      let t=performance.now();
-      do{
-        await frame();
-        const now=performance.now();ms.push(Math.round(now-t));t=now;
-      }while(zoomUntil&&ms.length<36);
-      await frame();ms.push(Math.round(performance.now()-t));
-      out[mode]=ms;
-      paintMap=paint;deposits=terrain;sprite=art;tubeLines=lines;stage.after=attach;
-    }
-    return out;
-  });
-  console.log('Zoom by layer',JSON.stringify(layers));
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}

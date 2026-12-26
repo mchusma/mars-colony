@@ -220,6 +220,38 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
 .inventory .balance p{font-size:12px;font-weight:680}
 .inventory i svg{width:24px;height:24px}
 .inventory .chip{padding:6px 2px;min-height:36px}
+.needs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:13px 0 8px}
+.needs button,.outputs{border:1px solid var(--line);border-radius:12px;background:#ffffff09;min-height:52px;padding:8px 2px;font-weight:720}
+.needs button span,.rates{display:flex;align-items:center;justify-content:center;gap:4px}
+.needs button span{font-size:12px;color:#d7e5f3}
+.needs svg{width:16px;height:16px}
+.needs strong{display:block;margin-top:3px;font-size:15px;letter-spacing:-.035em}
+.needs .bad{background:#fe846412;border-color:#ff906954}
+.outputs{width:100%;padding:10px 8px 9px;font-size:13px}
+.outputs .spread{padding:0 4px 8px}
+.outputs .spread svg{width:16px;height:16px}
+.rates>span{display:grid;justify-items:center;gap:4px;flex:1;min-width:0}
+.rates>span+span{border-left:1px solid var(--line)}
+.reserve{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:6px 0;font-size:13px;min-height:45px}
+.reserve+.reserve{border-top:1px solid var(--line)}
+.reserve .chip{min-height:34px}
+.outlook{background:var(--line);border-radius:10px;font-size:12px;padding:9px 10px}
+.outlook p{margin-top:5px;font-size:12px}
+.cityLinks{gap:8px}.cityLinks button{font-size:13px;padding:6px}
+.residents{display:inline-flex;align-items:center;gap:5px}
+@media(max-width:360px){
+ .reserve,.reserve .chip,.outlook{font-size:11px}
+ .needs strong{font-size:13px}
+ .needs button span{gap:3px;font-size:11px}
+ .trial{font-size:12px}
+}
+@media(max-height:620px){
+ #sheet:has(.needs){padding:12px}
+ #sheet:has(.needs) header{margin-bottom:8px}
+ .needs{margin-top:8px}.needs button,.outputs{padding:5px 2px}
+ .reserve{padding:3px 0;min-height:41px}
+ .cityLinks button{min-height:40px;margin-top:7px}
+}
 .manifest{display:flex;gap:5px;border-top:1px solid var(--line);padding-top:10px}
 .manifest button{display:flex;align-items:center;justify-content:center;gap:5px;font-weight:760;flex:1;border:1px solid var(--line);border-radius:10px;min-height:40px}
 .manifest svg{color:var(--hue)}
@@ -285,6 +317,11 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
 const $=id=>document.getElementById(id);
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 const iconPaths={
+ bed:'M3 4v16m18 0V9a2 2 0 0 0-2-2h-7v7M3 14h18M9 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ jobs:'M3 7h18v13H3zM8 7V4h8v3M3 12q9 3 18 0M12 12v3',
+ water:'M12 2C10 7 5 10 5 15a7 7 0 0 0 14 0c0-5-5-8-7-13ZM8 15q0 3 3 3',
+ food:'M12 22v-12M12 9Q7 5 12 2Q17 5 12 9ZM12 14Q5 14 5 8Q12 9 12 14ZM12 14Q19 14 19 8Q12 9 12 14ZM12 20Q5 20 5 15Q12 15 12 20ZM12 20Q19 20 19 15Q12 15 12 20Z',
+ air:'M3 9h10a3 3 0 1 0-3-3M2 13h17a2.5 2.5 0 1 0-2.5-2.5M5 17h9a2.5 2.5 0 1 1-2.5 2.5',
  undo:'M8 5L3 10l5 5M3 10h12a6 6 0 0 1 0 12h-5',
  filter:'M3 5h18v14H3zM7 9v6m5-6v6m5-6v6',
  chip:'M5 5h14v14H5zM9 9h6v6H9zM8 2v3m8-3v3M8 19v3m8-3v3M2 8h3m-3 8h3M19 8h3m-3 8h3',
@@ -1263,8 +1300,9 @@ function scenery(){
  if(coarse)zoomUntil=performance.now()+140;
 }
 // While a pinch is in progress the whole scene follows a single transform.
-// Once it stops, replace that scaled image a strip at a time. Keep the
-// original intact so the very next touch can interrupt a refresh safely.
+// Build the sharper image offscreen, one strip per frame. Showing each
+// strip immediately makes mobile browsers composite both maps on every
+// frame. Keep only the original visible until the replacement is ready.
 let detail=null;
 function discardDetail(){
  if(!detail)return;
@@ -1278,8 +1316,6 @@ function sharpen(){
   const ctx=layer.getContext('2d',{alpha:false});
   if(!ctx){layer.width=layer.height=0;changed=true;return}
   sizeLayer(ctx,margin,pixel);
-  layer.style.position='absolute';layer.style.pointerEvents='none';
-  stage.after(layer);
   detail={ctx,row:0,targets:[]};
  }
  const {ctx,row,targets}=detail,layer=ctx.canvas;
@@ -1292,11 +1328,7 @@ function sharpen(){
  paintMap(ctx,area,targets);ctx.restore();
  paintedLastFrame=true;
  origin=oldOrigin;paintedUnit=oldUnit;
- if(end<layer.height){
-  detail.row=end;
-  layer.style.clipPath='inset(0 0 '+(100-end/layer.height*100)+'% 0)';
-  return;
- }
+ if(end<layer.height){detail.row=end;return}
  const old=base.canvas;
  layer.style.cssText=old.style.cssText;
  old.replaceWith(layer);old.width=old.height=0;
@@ -2300,20 +2332,44 @@ function dependencies(){
 }
 function cityPanel(){
  const storm=report(34),s=stats,now=forecast();
- const fallback=dependencies();
- const row=(n,value,k,ok)=>entry(n,value,btn('build'+k,unlocked(k)?types[k].name:names[needs[k]],'chip '+(ok?'mint':'bad')));
+ const chipSource=s.controlsLocal?'fab':s.counts.board?dependencies():'board';
+ const source=k=>unlocked(k)?types[k].name:names[needs[k]];
+ const basics=[
+  ['Beds','bed',s.beds,c.pop,'home'],['Jobs','jobs',s.jobs,c.pop,'market'],['Power','power',s.made,s.used,has(9)?'core':'solar'],
+  ['Water','water',s.water,c.pop,'pump'],['Food','food',s.food,c.pop,'garden'],['Air','air',s.air,c.pop,'air']
+ ].map(([name,symbol,value,demand,k])=>{
+  const amount=demand?value+' / '+demand:signed(value);
+  return '<button data-do="build'+k+'" class="'+(value<demand?'bad':'mint')+'" title="'+source(k)+'" aria-label="'+name+' '+amount+' · '+source(k)+'">'+
+   '<span>'+icon(symbol)+name+'</span><strong>'+amount+'</strong></button>';
+ }).join('');
+ // Use net production. Imported stocks can hide a missing factory.
+ const count=materialKeys.filter(k=>s[k]>0).length;
+ const rates=materialKeys.map(k=>{
+  const m=materials[k],v=s[k],label=m.name+' '+signed(v)+' / mo';
+  return '<span title="'+label+'" role="img" aria-label="'+label+'"><span style="color:'+m.color+'">'+icon(m.icon)+'</span>'+
+   '<strong class="'+(v>0?'mint':v<0?'bad':'gold')+'">'+signed(v)+'</strong></span>';
+ }).join('');
+ const reserve=(name,madeHere,k)=>{
+  const local=madeHere&&!now.losses[name];
+  const title=name==='Supplies'?name+' · '+c.stock:name;
+  const value=local?'Local':remaining(now,name)+(name==='Chips'&&s.assembly&&!s.controlsLocal?' · 3×':'');
+  return el('div','reserve','<b>'+title+'</b>'+el('span',local?'mint':'gold',value)+
+   (k?btn('build'+k,source(k),'chip'):btn('flight','Launch','chip')));
+ };
+ const balance=storm.made-s.used;
  return header('Local · '+s.local+'%',siteName)+track(s.local,100)+
-  pair(c.won?'Independent':c.pop+' / 120 people',c.independent+' / 26 months')+
-  [['Beds',s.beds,c.pop,'home'],['Jobs',s.jobs,c.pop,'market'],['Power',s.made,s.used,has(9)?'core':'solar'],['Water',s.water,c.pop,'pump'],['Food',s.food,c.pop,'garden'],['Air',s.air,c.pop,'air'],['Alloy / mo',s.alloy,1,'pit']].map(([n,value,need,k])=>
-   row(n,value+' / '+need,k,value>=need)).join('')+
-  row('Air filters',s.filtersLocal?'Local':remaining(now,'Air filters'),s.filtersLocal?'shop':fallback,s.filtersLocal)+
-  row('Chips',s.controlsLocal?'Local':remaining(now,'Chips')+(s.assembly?' · 3×':''),fallback,s.controlsLocal)+
-  card(pair('Supplies · '+c.stock,remaining(now,'Supplies'))+
+  el('div','trial',pair(el('b','residents',icon('people')+c.pop+(c.won?'':' / 120')),
+    c.won?el('span','mint','Independent'):c.independent+' / 26 mo without imports'))+
+  el('div','needs',basics)+
+  btn('materials',el('span','row spread','Materials / mo<b>'+count+' / 6 '+icon('arrow')+'</b>')+el('span','rates',rates),'outputs')+
+  reserve('Supplies',!s.deficit&&!storm.deficit)+
+  reserve('Air filters',s.filtersLocal,s.filtersLocal?'shop':dependencies())+
+  reserve('Chips',s.controlsLocal,chipSource)+
+  el('div','outlook',pair(dust(c.month)?'Dust front':'Dust in '+(34-c.month%39)+' mo',el('span',balance<0?'bad':'mint',signed(balance)+' power'))+
    (s.staff<1?note('Industry staffed · '+Math.floor(s.staff*100)+'%'):'')+
-   note((dust(c.month)?'Dust front':'Dust in '+(34-c.month%39)+' mo')+' · '+signed(storm.made-s.used)+' power')+
    (!s.controlsLocal&&s.counts.fab?note('Fab · 36 people, refinery, lab, glass, rare metals and 8 spare water.'):'')+
-   note('Meet all needs through dust. Go 26 months without imports.'))+
-  btn('materials','Materials')+btn('earth','Earth projects')+btn('tech','Research');
+   (c.freight&&!c.won?note('Trial starts after delivery.'):''))+
+  el('div','row cityLinks',btn('earth','Earth projects')+btn('tech','Research'));
 }
 const examples=[['pit'],['pump'],['home'],['works','kiln'],['garden'],['market','park','studio'],['pit'],['air','chem'],['lab'],['core'],['pump','garden'],['home'],['shop'],['board'],['fab']];
 function drawExamples(i,x,y,scale){

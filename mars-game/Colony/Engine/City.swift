@@ -513,44 +513,44 @@ struct City: Codable {
 
     func advice(using r: Report) -> String {
         func has(_ k: Kind) -> Bool { tiles.contains { $0?.kind == k } }
-        if let q = quiet, wonYear == nil {
-            if !r.selfSufficient || population > r.housing { return "Restore power, beds and all six supplies before the next month to keep the port closed." }
-            return "Port closed · \(Self.window - q) months left in the trial."
+        if quiet != nil, wonYear == nil {
+            if !r.selfSufficient || population > r.housing { return "Restore power, housing and supplies this month." }
+            return ""
         }
-        if population > r.housing { return "Short \((population - r.housing).formatted()) beds. Connect more housing before next month." }
-        if population > 0 && r.powerRatio < 1 { return "Power shortfall · add \(Int(ceil(r.powerUsed - r.powerMade)).formatted()) power to restore full output." }
+        if population > r.housing { return "Connect \((population - r.housing).formatted()) more beds this month." }
+        if population > 0 && r.powerRatio < 1 { return "Need \(Int(ceil(r.powerUsed - r.powerMade)).formatted()) more power." }
         let need = monthlyImports(r)
         if need > 0, supplies / need < Double(min(monthsToShip, 12)) {
-            return "Supplies run out in \(Int(supplies / need)) months. Expand local production or send more."
+            return "Supplies left · \(Int(supplies / need)) months"
         }
         if wonYear != nil {
-            if let b = nextBeyond { return "Next departure for \(b.name) in \(monthsToLaunch) months. Save \(Int(b.cost).formatted()) materials." }
-            return "All six expeditions are away. The town is yours to keep building."
+            if let b = nextBeyond { return "Save \(Int(b.cost).formatted()) materials for \(b.name)." }
+            return ""
         }
-        if canClosePort(using: r) { return "Everything here is made here. Close the port when you are ready." }
-        if tiles.contains(where: { $0 != nil && !$0!.online }) { return "Some buildings are cut off. Run a corridor to them from a landing pad." }
-        if r.powerMade == 0 { return "Start with a solar field beside the landing pad." }
-        if r.powerRatio < 1 { return storm > 0 ? "Dust storm. Solar is down to a third and everything is running slow." : "Not enough power. Everything is running slow." }
-        if let t = Tech.allCases.first(where: { checkLearn($0) == nil }) { return "You can learn something new: \(t.info.name)." }
-        if !has(.refinery), !known.contains(.iron) { return "Learn Iron from sand to build a refinery." }
-        if !has(.refinery) { return "Run a corridor to the dark ground and build a refinery on the \(site.oreGround)." }
-        if !has(.well) { return "Run a corridor to the pale ground and sink a well into the \(site.waterGround)." }
-        if !has(.airplant), known.contains(.oxygen) { return "Build an air plant. The sky is full of oxygen, once you split it." }
-        if !has(.lab) { return "A lab will teach Mars faster than waiting on Earth." }
+        if canClosePort(using: r) { return "" }
+        if tiles.contains(where: { $0 != nil && !$0!.online }) { return "Reconnect buildings to a pad." }
+        if r.powerMade == 0 { return "" }
+        if r.powerRatio < 1 { return storm > 0 ? "Dust storm · ⅓ solar power" : "Add power." }
+        if let t = Tech.allCases.first(where: { checkLearn($0) == nil }) { return "Learn \(t.info.name)." }
+        if !has(.refinery), !known.contains(.iron) { return "Refineries need Iron from sand." }
+        if !has(.refinery) { return "Build a refinery on \(site.oreGround)." }
+        if !has(.well) { return "Build a well on \(site.waterGround)." }
+        if !has(.airplant), known.contains(.oxygen) { return "Build an air plant." }
+        if !has(.lab) { return "Build a lab for faster research." }
         if !has(.greenhouse) { return known.contains(.soil) ? "Build a greenhouse near a well for extra food." : "Learn Soil washing to grow food here." }
-        if !has(.habitat) { return "Build habitats before the crew arrives. Each one sleeps ten." }
+        if !has(.habitat) { return "Build a habitat for 10." }
         if population == 0 {
-            if year < Self.firstCrewYear && !crewCanFly { return "Crew flights land from 2038. Speed up when you’re ready." }
-            return "Beds are ready. Reserve seats for settlers at the launch window."
+            if year < Self.firstCrewYear && !crewCanFly { return "First crew · 2038" }
+            return "Book seats next launch."
         }
-        if morale < 45 { return "People are thinking about going home. Build a commons." }
-        if population >= r.housing * 9 / 10 { return "The beds are full. Build or upgrade habitats." }
+        if morale < 45 { return "Low morale. Build a commons." }
+        if population >= r.housing * 9 / 10 { return "Add beds." }
         if let g = Good.allCases.first(where: { g in
             r.coverage[g]! < 1 && Kind.allCases.contains { $0.good == g && ($0.tech.map(known.contains) ?? true) }
         }) {
-            return "\(g.name): \(Int(r.coverage[g]! * 100))% made on Mars. The rest is flown in."
+            return "\(g.name): \(Int(r.coverage[g]! * 100))% local"
         }
-        if r.morale < 1 { return "Another commons would give people a reason to stay." }
-        return "The colony is steady. Room to grow."
+        if r.morale < 1 { return "Add a commons for morale." }
+        return ""
     }
 }

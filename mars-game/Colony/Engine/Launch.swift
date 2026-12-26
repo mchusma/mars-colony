@@ -32,14 +32,14 @@ enum Special: String, Codable, CaseIterable, Identifiable {
     }
     var effect: String {
         switch self {
-        case .scholars: "A year of research, all at once"
+        case .scholars: "+1 year of research"
         case .orchestra: "+25 morale"
-        case .machines: "Adds half a hold of materials"
-        case .village: "The next 4 new buildings are free"
-        case .seeds: "Adds a full hold of supplies"
-        case .families: "Half again as many settlers, if there are beds"
-        case .flywheels: "Storms do nothing to solar power for 26 months"
-        case .telescope: "Labs work half again as fast for 26 months"
+        case .machines: "+½ hold of materials"
+        case .village: "4 free buildings"
+        case .seeds: "+1 hold of supplies"
+        case .families: "+50% settlers if housed"
+        case .flywheels: "Stormproof solar · 26 months"
+        case .telescope: "+50% lab output · 26 months"
         }
     }
 }
@@ -98,31 +98,31 @@ struct Goal: Identifiable {
     private static func grown(_ tier: Int, _ n: Int) -> (City, Report) -> Double { { c, _ in Double(c.tiles.filter { ($0?.tier ?? 0) >= tier }.count) / Double(n) } }
 
     static let all: [Goal] = [
-        Goal(id: "power", text: "Lay out a solar field", reward: 3, progress: have(.solar)),
-        Goal(id: "iron", text: "Smelt the first iron", reward: 4, progress: have(.refinery)),
+        Goal(id: "power", text: "Build solar by the pad", reward: 3, progress: have(.solar)),
+        Goal(id: "iron", text: "Smelt iron", reward: 4, progress: have(.refinery)),
         Goal(id: "water", text: "Strike water", reward: 4, progress: have(.well)),
-        Goal(id: "air", text: "Make something to breathe", reward: 5, progress: have(.airplant)),
+        Goal(id: "air", text: "Make oxygen", reward: 5, progress: have(.airplant)),
         Goal(id: "lab", text: "Open a lab", reward: 5, progress: have(.lab)),
-        Goal(id: "beds", text: "Have 10 beds ready", reward: 6, progress: { _, r in Double(r.housing) / 10 }),
-        Goal(id: "crew", text: "Welcome the first crew", reward: 10, progress: people(1)),
-        Goal(id: "garden", text: "Grow all your own food", reward: 12, progress: made(.food)),
-        Goal(id: "breath", text: "Make all your own water and air", reward: 14, progress: { c, r in min(made(.water)(c, r), made(.air)(c, r)) }),
+        Goal(id: "beds", text: "Prepare 10 beds", reward: 6, progress: { _, r in Double(r.housing) / 10 }),
+        Goal(id: "crew", text: "Welcome the crew", reward: 10, progress: people(1)),
+        Goal(id: "garden", text: "Grow all food", reward: 12, progress: made(.food)),
+        Goal(id: "breath", text: "Supply all water and air", reward: 14, progress: { c, r in min(made(.water)(c, r), made(.air)(c, r)) }),
         Goal(id: "party", text: "Open a commons", reward: 14, progress: have(.commons)),
         Goal(id: "sixty", text: "Reach 60 residents", reward: 20, progress: people(60)),
         Goal(id: "town", text: "Grow 5 buildings to town size", reward: 25, progress: grown(1, 5)),
         Goal(id: "atom", text: "Light a reactor", reward: 30, progress: have(.reactor)),
-        Goal(id: "tools", text: "Make all your own parts", reward: 45, progress: made(.parts)),
-        Goal(id: "clinic", text: "Make all your own medicine", reward: 60, progress: made(.medicine)),
+        Goal(id: "tools", text: "Make all parts", reward: 45, progress: made(.parts)),
+        Goal(id: "clinic", text: "Make all medicine", reward: 60, progress: made(.medicine)),
         Goal(id: "born", text: "Celebrate the first birth", reward: 70, progress: { c, _ in Double(c.births) }),
         Goal(id: "thousand", text: "Reach 1,200 residents", reward: 90, progress: people(1_200)),
         Goal(id: "district", text: "Grow 8 buildings to district size", reward: 120, progress: grown(2, 8)),
-        Goal(id: "machines", text: "Learn to build machine tools", reward: 150, progress: learned(.machines)),
-        Goal(id: "chips", text: "Make all your own electronics", reward: 200, progress: made(.electronics)),
+        Goal(id: "machines", text: "Learn machine tools", reward: 150, progress: learned(.machines)),
+        Goal(id: "chips", text: "Make all electronics", reward: 200, progress: made(.electronics)),
         Goal(id: "twenty", text: "Reach 20,000 residents", reward: 200, progress: people(20_000)),
         Goal(id: "city", text: "Grow 12 buildings to city size", reward: 200, progress: grown(3, 12)),
         Goal(id: "quarter", text: "Reach 250,000 residents", reward: 200, progress: people(250_000)),
-        Goal(id: "million", text: "Reach one million residents", reward: 200, progress: people(1_000_000)),
-        Goal(id: "alone", text: "Close the port and last 26 months", reward: 0, progress: { c, _ in c.wonYear != nil ? 1 : Double(c.quiet ?? 0) / 26 }),
+        Goal(id: "million", text: "Reach 1M residents", reward: 200, progress: people(1_000_000)),
+        Goal(id: "alone", text: "Close port for 26 months", reward: 0, progress: { c, _ in c.wonYear != nil ? 1 : Double(c.quiet ?? 0) / 26 }),
     ]
 }
 

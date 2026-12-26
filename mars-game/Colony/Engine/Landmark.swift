@@ -21,22 +21,22 @@ enum Landmark: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .lookout:
             Plan(name: "Arrival deck", symbol: "binoculars.fill", neighbors: [.pad, .solar], residents: 0, cost: 8,
-                 memory: "The survey rover sent back a panorama. In the bottom corner, just visible, is a row of empty seats facing the landing pad.")
+                 memory: "The rover sent a panorama. A row of empty seats faces the pad.")
         case .kitchen:
             Plan(name: "Night market", symbol: "storefront.fill", neighbors: [.habitat, .greenhouse], residents: 1, cost: 30,
-                 memory: "The first menu offered radishes three ways. Someone saved a seed packet and framed it beside the till.")
+                 memory: "Radishes three ways. The first seed packet hangs beside the till.")
         case .grove:
             Plan(name: "Rain garden", symbol: "cloud.rain.fill", neighbors: [.greenhouse, .airplant], residents: 60, cost: 180,
-                 memory: "The sprinklers come on at four. A small crowd gathers at five to four, just for the smell.")
+                 memory: "Sprinklers at four. A crowd at five to four, just for the smell.")
         case .observatory:
             Plan(name: "Public telescope", symbol: "moon.stars.fill", neighbors: [.lab, .workshop], residents: 1_200, cost: 1_800,
-                 memory: "The children keep steering the telescope back to Earth. They're trying to see if anyone has turned the lights on yet.")
+                 memory: "Kids point it at Earth to see who left the lights on.")
         case .carousel:
             Plan(name: "Orbit fair", symbol: "ferriswheel", neighbors: [.commons, .habitat], residents: 20_000, cost: 14_000,
-                 memory: "Each cabin is named after a moon. The line for tiny Deimos goes twice around the block.")
+                 memory: "Every cabin has a moon’s name. The queue for Deimos circles the block.")
         case .beacon:
             Plan(name: "The blue thread", symbol: "sparkles", neighbors: [.fab, .pad], residents: 1_000_000, cost: 120_000,
-                 memory: "A ribbon of blue light curls above the port. The pattern comes from a school scarf that flew on the very first ship.")
+                 memory: "The port lights trace the scarf from the first ship.")
         }
     }
 }

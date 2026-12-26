@@ -9,9 +9,9 @@ final class PlayTests: XCTestCase {
         app.launchEnvironment["COLONY_TEST_ID"] = UUID().uuidString
     }
 
-    override func tearDown() { if (testRun?.failureCount ?? 0) > 0 { picture("failed") } }
+    override func tearDown() { if (testRun?.failureCount ?? 0) > 0 { picture("failed-\(name)") } }
 
-    private func button(_ text: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch }
+    private func button(_ text: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", text)).firstMatch }
     private func command(_ text: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label ==[c] %@", text)).firstMatch }
 
     private func tap(_ b: XCUIElement, _ what: String) {
@@ -51,17 +51,22 @@ final class PlayTests: XCTestCase {
 
         let start = materials
         XCTAssertEqual(start, 220)
-        tap(button("Solar field"), "the solar tool")
+        tap(app.buttons["tool-Solar field"], "the solar tool")
         ground(1, 0).tap()
         XCTAssertLessThan(materials, start, "a tap beside the pad should build")
 
         let afterSolar = materials
-        tap(button("Corridor"), "the corridor tool")
+        tap(app.buttons["tool-Corridor"], "the corridor tool")
         ground(0, 1).press(forDuration: 0.05, thenDragTo: ground(0, 3), withVelocity: .slow, thenHoldForDuration: 0.1)
-        XCTAssertLessThanOrEqual(materials, afterSolar - 2, "a drag should lay several corridors")
+        let paved = NSPredicate { _, _ in
+            let remaining = self.materials
+            return remaining >= 0 && remaining <= afterSolar - 3
+        }
+        let stroke = XCTNSPredicateExpectation(predicate: paved, object: app)
+        XCTAssertEqual(XCTWaiter.wait(for: [stroke], timeout: 10), .completed, "a drag should lay all three corridors")
         picture("3-built")
 
-        tap(button("Learn now"), "the knowledge button")
+        tap(app.buttons["research"], "the knowledge button")
         let learn = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Learn ·")).firstMatch
         XCTAssertTrue(learn.waitForExistence(timeout: 15))
         picture("4-tech")
@@ -89,7 +94,7 @@ final class PlayTests: XCTestCase {
         XCTAssertTrue(command("Continue").waitForNonExistence(timeout: 10))
         tap(command("Pause"), "pause")
         XCTAssertTrue(command("Pause").isSelected, "the clock should be paused")
-        tap(button("Look"), "the look tool")
+        tap(app.buttons["tool-Look"], "the look tool")
         XCTAssertGreaterThan(materials, 220, "the cargo should be unloaded")
 
         app.windows.firstMatch.pinch(withScale: 0.5, velocity: -1)
@@ -114,9 +119,9 @@ final class PlayTests: XCTestCase {
         tap(command("Land here"), "landing")
         tap(command("Continue"), "first story")
         tap(command("Pause"), "pause")
-        tap(button("Solar field"), "solar tool")
+        tap(app.buttons["tool-Solar field"], "solar tool")
         ground(1, 0).tap()
-        tap(button("Corridor"), "corridor tool")
+        tap(app.buttons["tool-Corridor"], "corridor tool")
         ground(0, 1).tap()
         tap(button("Town book"), "book")
         tap(button("Choose a site"), "arrival deck")
@@ -133,7 +138,10 @@ final class PlayTests: XCTestCase {
         tap(command("Visit"), "visit the deck")
         tap(command("Scenic view"), "camera")
         tap(command("Dusk"), "sunset")
+        tap(command("Hide controls"), "hide controls")
+        XCTAssertTrue(command("Show controls").waitForExistence(timeout: 10))
         picture("sunset")
+        tap(command("Show controls"), "show controls")
         tap(command("Done"), "return")
         XCTAssertTrue(command("Pause").isSelected)
     }
@@ -142,7 +150,7 @@ final class PlayTests: XCTestCase {
     func testTheTapsAllCount() {
         var missed: [String: Int] = [:]
         for busy in [true, false] {
-            app.launchArguments = busy ? ["-busy"] : []
+            app.launchArguments = busy ? ["-busy", "-holdDate"] : ["-holdDate"]
             app.launch()
             let back = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Back to")).firstMatch
             if back.waitForExistence(timeout: 20) { back.tap() } else { tap(command("Land here"), "the landing button") }
@@ -158,7 +166,7 @@ final class PlayTests: XCTestCase {
             missed["map, busy \(busy)"] = n
             command("Pause").tap()
 
-            tap(button("nowledge").exists ? button("nowledge") : button("Learn now"), "the knowledge button")
+            tap(app.buttons["research"], "the knowledge button")
             XCTAssertTrue(command("Close").waitForExistence(timeout: 15))
             n = 0
             for k in 0..<12 {

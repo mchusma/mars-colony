@@ -79,7 +79,10 @@ struct TechView: View {
                     .foregroundStyle(Ink.deep).background(t.info.status == .unknown ? Ink.coral : Ink.leaf, in: .capsule)
             }
             Text(t.info.effect).font(.headline).foregroundStyle(Ink.sun)
-            Text(t.info.basis).font(.subheadline).opacity(0.88).fixedSize(horizontal: false, vertical: true)
+            DisclosureGroup("How it works") {
+                Text(t.info.basis).font(.subheadline).opacity(0.88).fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.subheadline).tint(Ink.sky).id(t)
             if e == .known {
                 Label("Known", systemImage: "checkmark.seal.fill").font(.headline).foregroundStyle(Ink.teal)
             } else {

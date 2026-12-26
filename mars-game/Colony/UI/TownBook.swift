@@ -203,7 +203,7 @@ struct TownBook: View {
                         }
                         ForEach(c.beyond) { b in page(b.name, b.sendoff) }
                     } else {
-                        Text("Build above a connected corridor beside both neighbors. Corners count. Each open landmark adds 2 points to the town’s morale target.")
+                        Text("Build on a connected corridor touching both. Corners count. +2 morale target each.")
                             .font(.subheadline).lineSpacing(2)
                         ForEach(Landmark.allCases) { place in project(place, in: c) }
                     }
@@ -232,7 +232,7 @@ struct TownBook: View {
                 }
             }
             if let i = site {
-                Text(c.tiles[i]?.online == true ? p.memory : "Reconnect this corridor to reopen the landmark.")
+                Text(c.tiles[i]?.online == true ? p.memory : "Reconnect to reopen.")
                     .font(.system(.subheadline, design: .serif)).lineSpacing(3)
             }
             if site != nil || fits {
@@ -243,8 +243,8 @@ struct TownBook: View {
                     Text(site == nil ? "Choose a site · \(p.cost.short) materials" : "Visit").frame(maxWidth: .infinity)
                 }.buttonStyle(Slab(ink: ink))
             } else {
-                Label(!unlocked ? "Opens at \(p.residents.formatted()) residents" :
-                        !ready ? "Needs \(p.cost.formatted()) materials" : "Connect both to a surface corridor · \(p.cost.short) materials",
+                Label(!unlocked ? (p.residents == 1 ? "1 resident" : "\(p.residents.formatted()) residents") :
+                        !ready ? "Needs \(p.cost.formatted()) materials" : "Needs a junction · \(p.cost.short) materials",
                       systemImage: unlocked ? "hammer.fill" : "lock.fill")
                     .font(.footnote).opacity(0.85)
             }
@@ -265,7 +265,11 @@ struct TownBook: View {
 struct ScenicView: View {
     let game: Game
     @State private var original = 0.0
+    #if DEBUG
+    @State private var hidden = CommandLine.arguments.contains("-scenic")
+    #else
     @State private var hidden = false
+    #endif
 
     var body: some View {
         VStack {

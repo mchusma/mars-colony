@@ -92,7 +92,6 @@ struct TitleView: View {
                     .foregroundStyle(LinearGradient(colors: [.white, Ink.cream, Color(rgb: 0xFFCB90)], startPoint: .top, endPoint: .bottom))
                     .shadow(color: Color(rgb: 0xD94537), radius: 0, x: 0, y: 3)
                     .lineLimit(1).minimumScaleFactor(0.7)
-                Text("From one landing pad to a city of a million.").font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
                 SceneBox(scene: planet.scene, camera: planet.camera).background {
                     GeometryReader { g in       // air: a soft glow just past the edge of the globe
                         let r = min(g.size.width, g.size.height) * 0.391
@@ -112,8 +111,7 @@ struct TitleView: View {
                         .frame(maxWidth: .infinity)
                         arrow("chevron.right", "Next site", 1)
                     }
-                    Text(site.summary).font(.subheadline).fixedSize(horizontal: false, vertical: true)
-                    Text(site.tradeoff).font(.subheadline.weight(.bold)).foregroundStyle(Ink.sun).fixedSize(horizontal: false, vertical: true)
+                    Text(site.tradeoff).font(.subheadline.weight(.semibold)).foregroundStyle(Ink.sun).frame(maxWidth: .infinity).multilineTextAlignment(.center).accessibilityHint(site.summary)
                     HStack { gauge("drop.fill", "Water", site.water / 1.4, Ink.sky); gauge("cube.fill", "Iron", site.iron / 1.6, Ink.coral); gauge("sun.max.fill", "Sun", (site.sunlight - 0.7) / 0.62, Ink.sun) }
                     Button { if game.canResume { confirm = true } else { game.begin(site) } } label: { Text("Land here").frame(maxWidth: .infinity) }.buttonStyle(Slab(ink: Ink.coral, size: 26))
                     if game.canResume { Button { game.resume() } label: { Text("Back to \(game.city.site.name), \(String(game.city.year))").frame(maxWidth: .infinity) }.buttonStyle(Slab(ink: Ink.cream, size: 18)) }
@@ -126,7 +124,7 @@ struct TitleView: View {
             .padding(14).frame(maxWidth: 520)
         }
         .foregroundStyle(Ink.cream)
-        .confirmationDialog("Landing here replaces your colony at \(game.city.site.name).", isPresented: $confirm, titleVisibility: .visible) {
+        .confirmationDialog("Replace your colony at \(game.city.site.name)?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Start a new colony", role: .destructive) { game.begin(site) }
         }
         .onAppear { planet.show(site, animated: false) }

@@ -51,7 +51,7 @@ struct LaunchView: View {
                 VStack(spacing: 14) {
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 0) {
-                            Text("Launch window \(String(c.year))").font(.label(13)).textCase(.uppercase).tracking(1.4).foregroundStyle(Ink.sun)
+                            Text("Launch · \(String(c.year))").font(.label(13)).textCase(.uppercase).tracking(1.4).foregroundStyle(Ink.sun)
                             Text(mission.name).font(.poster(50)).textCase(.uppercase).lineLimit(2).minimumScaleFactor(0.6)
                             Text("\(Int(game.report.landings).formatted()) × \(c.starship.rawValue) · \(Int(game.report.tonnes).short) tonnes").font(.subheadline.weight(.semibold)).opacity(0.85)
                         }
@@ -60,7 +60,6 @@ struct LaunchView: View {
                     }
                     Orbits(months: climb * 6, number: c.flights, flight: climb).frame(height: 168)
                     manifest(m, cargo)
-                    Text("Pick one special load").font(.poster(22)).textCase(.uppercase).frame(maxWidth: .infinity, alignment: .leading)
                     ForEach(c.offers) { o in offer(o) }
                 }
                 .padding(18)
@@ -108,24 +107,24 @@ struct LaunchView: View {
                     game.setManifest(Manifest(settlers: $0, materials: min(m.materials, 1 - $0)))
                 }
             } else {
-                HStack { Label("Settlers", systemImage: "figure.2").foregroundStyle(Ink.coral); Spacer(); Text("Robots only until \(String(City.firstCrewYear))").opacity(0.85) }.font(.subheadline.weight(.semibold))
+                HStack { Label("Settlers", systemImage: "figure.2").foregroundStyle(Ink.coral); Spacer(); Text("Crew from \(String(City.firstCrewYear))").opacity(0.85) }.font(.subheadline.weight(.semibold))
             }
             slider("shippingbox.fill", "Materials", "+\(Int(load.materials).short)", m.materials, Ink.sun) {
                 game.setManifest(Manifest(settlers: min(m.settlers, 1 - $0), materials: $0))
             }
             HStack {
-                Label("After landing", systemImage: "cross.vial.fill").foregroundStyle(Ink.teal)
+                Label("Supplies", systemImage: "cross.vial.fill").foregroundStyle(Ink.teal)
                 Spacer()
-                Text(months.map { "≈ \($0.short) mo of supplies" } ?? (c.population + load.people == 0 ? "+\(Int(load.supplies).short) supplies" : "Self-sufficient"))
+                Text(months.map { "≈ \($0.short) mo" } ?? (c.population + load.people == 0 ? "+\(Int(load.supplies).short)" : "Self-sufficient"))
                     .foregroundStyle((months ?? City.window) < City.window ? Ink.sun : Ink.cream)
             }
             .font(.subheadline.weight(.semibold))
             if crewed && load.seats > 0 && c.morale < 40 {
-                Text("Morale must reach 40 by landing for people to stay.").font(.caption).foregroundStyle(Ink.sun)
+                Text("Crew needs 40 morale at landing.").font(.caption).foregroundStyle(Ink.sun)
             } else if crewed && load.seats > beds {
-                Text("Room for \(beds) arrivals. Empty seats carry supplies.").font(.caption).foregroundStyle(Ink.sun)
+                Text("Spare seats carry supplies.").font(.caption).foregroundStyle(Ink.sun)
             } else if let months, months < City.window {
-                Text("Next delivery in 26 months. Pack more supplies or expand local production.").font(.caption).foregroundStyle(Ink.sun)
+                Text("Pack enough for 26 months.").font(.caption).foregroundStyle(Ink.sun)
             }
         }
         .padding(14).card()
@@ -205,7 +204,7 @@ struct BeyondView: View {
             World(goal: goal).ignoresSafeArea()
             VStack(spacing: 16) {
                 Spacer()
-                Text("Leaving from Mars").font(.label(14)).textCase(.uppercase).tracking(1.6).foregroundStyle(Ink.sun)
+                Text("From Mars").font(.label(14)).textCase(.uppercase).tracking(1.6).foregroundStyle(Ink.sun)
                 Text(goal.name).font(.poster(66)).textCase(.uppercase).minimumScaleFactor(0.5).lineLimit(1)
                 HStack(spacing: 10) {
                     ForEach(Beyond.allCases) { b in
@@ -215,7 +214,7 @@ struct BeyondView: View {
                 Text(goal.pitch).font(.title3).multilineTextAlignment(.center).lineSpacing(4)
                 Text("\(Int(goal.cost).short) materials. You have \(Int(game.city.materials).short).").font(.subheadline.weight(.semibold)).foregroundStyle(Ink.sun)
                 Button { Sound.play(.launch); game.reachBeyond(true) } label: { Text("Send them").frame(maxWidth: .infinity) }.buttonStyle(Slab(ink: Ink.coral, size: 26)).disabled(!ready)
-                Button { game.reachBeyond(false) } label: { Text("Not this time").frame(maxWidth: .infinity) }.buttonStyle(Slab(ink: Ink.cream, size: 18))
+                Button { game.reachBeyond(false) } label: { Text("Skip").frame(maxWidth: .infinity) }.buttonStyle(Slab(ink: Ink.cream, size: 18))
             }
             .padding(26).frame(maxWidth: 480)
         }

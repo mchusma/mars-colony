@@ -73,10 +73,10 @@ footer {margin-top:16px; flex-wrap:wrap}
 </aside>
 <section aria-live="polite"><h1></h1><p></p></section>
 <nav aria-label="Mission choices"></nav>
-<details hidden><summary>Look ahead to a million residents</summary>
+<details hidden><summary>One million residents</summary>
 <img alt="A city of towers, gardens under glass and a golden train around the first landing pad" src="data:image/jpeg;base64,/*million*/">
 </details>
-<footer><small>First landing · Browser preview</small><button id="back" hidden>Back</button></footer>
+<footer><small>First landing</small><button id="back" hidden>Back</button></footer>
 </main>
 <script>
 const sites = /*TURNS*/;
@@ -87,7 +87,7 @@ function render() {
   const landed = turn && !turn.choices.length;
   find("#cover").hidden = !!turn;
   find("svg").toggleAttribute("hidden", !turn);
-  find("#site").textContent = path[0]?.label ?? "Mars  /  2031";
+  find("#site").textContent = path[0]?.label ?? "Mars · 2031";
   find("details").open = false;
   find("details").hidden = !landed;
   for (const part of ["solar","corridor","deck","flight"])
@@ -95,8 +95,8 @@ function render() {
   find("aside").hidden = find("#back").hidden = find("#reset").hidden = !turn;
   if (turn) for (const key of ["date","materials","supplies","knowledge"])
     find("#"+key).textContent = turn[key].toLocaleString("en-US");
-  find("h1").textContent = turn?.title ?? "Where shall we land?";
-  find("p").textContent = turn?.story ?? "November 2031. Pick a site for the first pad, build an arrival deck and bring the next ship down.";
+  find("h1").textContent = turn?.title ?? "Choose a site";
+  find("p").textContent = turn?.story ?? "";
   const choices = find("nav");
   choices.replaceChildren();
   for (const option of turn?.choices ?? sites) {
@@ -110,7 +110,7 @@ function render() {
   }
   if (landed) {
     const replay = document.createElement("button");
-    replay.textContent = "Try another landing";
+    replay.textContent = "New landing";
     replay.onclick = reset;
     choices.append(replay);
   }

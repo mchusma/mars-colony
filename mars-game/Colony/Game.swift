@@ -98,6 +98,10 @@ final class Game {
 
     private func run() {
         clock = Task { [weak self] in
+            #if DEBUG
+            let holdDate = ProcessInfo.processInfo.environment["COLONY_TEST_ID"] != nil
+                && CommandLine.arguments.contains("-holdDate")
+            #endif
             var elapsed = 0.0, last = ContinuousClock.now
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(self?.isCovered == false ? 50 : 200))
@@ -106,6 +110,11 @@ final class Game {
                 last = now
                 guard isAwake, !onTitle else { elapsed = 0; continue }
                 if !isCovered && !sightseeing && speed != .paused { view.hour += dt / Self.day }
+                #if DEBUG
+                // The tap stress test changes speed repeatedly. Keep drawing the live scene
+                // but keep a launch window from covering the controls during that test.
+                if holdDate { continue }
+                #endif
                 guard speed != .paused, isFree else { elapsed = 0; continue }
                 elapsed += dt
                 if elapsed >= speed.secondsPerMonth { elapsed = min(elapsed - speed.secondsPerMonth, speed.secondsPerMonth); step() }

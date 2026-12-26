@@ -39,7 +39,7 @@ try {
         assert.equal(new Set(await buttons.allTextContents()).size, 3);
         for (let load = 0; load < 3; load++) {
           await choose(load);
-          assert.equal(await heading(), "Another ship on the plain");
+          assert.equal(await heading(), "Touchdown");
           assert.equal(await read("date"), "Jan 2034");
           assert(Number(await read("materials")) > 199);
           assert(await page.locator("#flight").isVisible());

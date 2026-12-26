@@ -43,7 +43,7 @@ jobs:
   simulator:
     concurrency:
       group: colony-simulator-${{ github.ref }}
-      cancel-in-progress: false
+      cancel-in-progress: true
     runs-on: macos-26
     timeout-minutes: 45
     defaults:
@@ -67,24 +67,20 @@ jobs:
       - name: Play it with real touches
         run: |
           xcrun simctl bootstatus "$PHONE" -b
-          xcodebuild test-without-building -project Colony.xcodeproj -scheme Colony -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Play.xcresult" 2>&1 | tee "$RUNNER_TEMP/play.log" | grep -E "Test Case|error:|XCTAssert|TEST |PLAY|Executed [0-9]+ tests"
+          mkdir -p "$RUNNER_TEMP/controls"
+          TEST_RUNNER_SHOTS="$RUNNER_TEMP/controls" xcodebuild test-without-building -project Colony.xcodeproj -scheme Colony -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Play.xcresult" 2>&1 | tee "$RUNNER_TEMP/play.log" | grep -E "Test Case|error:|XCTAssert|TEST |PLAY|Executed [0-9]+ tests"
         shell: bash -eo pipefail {0}
       - uses: actions/upload-artifact@v4
         if: always() && env.PHONE != ''
         with:
           name: simulator-log
           path: ${{ runner.temp }}/play.log
-      - name: Collect touch test screenshots
-        if: always() && env.PHONE != ''
-        run: |
-          if test -d "$RUNNER_TEMP/Play.xcresult"; then
-            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Play.xcresult" --output-path "$RUNNER_TEMP/attachments"
-          fi
       - uses: actions/upload-artifact@v4
         if: always() && env.PHONE != ''
         with:
           name: touch-screenshots
-          path: ${{ runner.temp }}/attachments
+          path: ${{ runner.temp }}/controls/*.png
+          if-no-files-found: error
       - name: Pictures of grown colonies, on a phone and an iPad
         if: ${{ !cancelled() && env.PHONE != '' }}
         run: |
@@ -99,17 +95,17 @@ jobs:
             home=$(xcrun simctl get_app_container "$1" com.example.colony data)
             mkdir -p "$home/Library/Application Support"
             cp "$RUNNER_TEMP/$3.json" "$home/Library/Application Support/colony.json"
-            pid=$(xcrun simctl launch --terminate-running-process "$1" com.example.colony -resume "$4" | awk '{print $2}')
+            pid=$(xcrun simctl launch --terminate-running-process "$1" com.example.colony -resume "$4" "${5:--hud}" | awk '{print $2}')
             sleep 25
             xcrun simctl io "$1" screenshot "shots/$2.png"
             kill -0 "$pid" || { echo "The app stopped during $2"; exit 1; }
             echo "$2 uses $(($(ps -o rss= -p "$pid") / 1024)) MB of memory" | tee -a "$GITHUB_STEP_SUMMARY"
           }
           shoot "$PHONE" town EM-16,2046 0
-          shoot "$PHONE" city AP-9,2085 0.5
-          shoot "$PHONE" million PM-1,2100 0.27
+          shoot "$PHONE" city AP-9,2085 0.5 -scenic
+          shoot "$PHONE" million PM-1,2100 0.27 -scenic
           xcrun simctl bootstatus "$pad" -b
-          shoot "$pad" ipad AP-9,2085 0
+          shoot "$pad" ipad AP-9,2085 0 -scenic
       - uses: actions/upload-artifact@v4
         if: always()
         with:

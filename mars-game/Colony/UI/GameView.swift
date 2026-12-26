@@ -76,17 +76,19 @@ struct GameView: View {
             Spacer(minLength: 0)
             if let f = game.arrival { Arrival(fleet: f, note: game.arrivalNote).transition(.move(edge: .bottom).combined(with: .opacity)) }
             if game.city.canClosePort(using: game.report) {
-                Button("Close the port to Earth") { panel = .port }.buttonStyle(Slab(ink: Ink.coral, size: 22))
+                Button("Close port") { panel = .port }.buttonStyle(Slab(ink: Ink.coral, size: 22))
             }
-            Text(game.toast ?? hint).font(.footnote.weight(.semibold)).multilineTextAlignment(.center)
-                .foregroundStyle(game.toast == nil ? Ink.cream : Ink.deep)
-                .padding(.horizontal, 14).padding(.vertical, 8)
-                .background(game.toast == nil ? Ink.night.opacity(0.88) : Ink.sun, in: .rect(cornerRadius: 17))
+            if let message = game.toast ?? overlayHint {
+                Text(message).font(.footnote.weight(.semibold)).multilineTextAlignment(.center)
+                    .foregroundStyle(game.toast == nil ? Ink.cream : Ink.deep)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(game.toast == nil ? Ink.night.opacity(0.88) : Ink.sun, in: .rect(cornerRadius: 17))
+            }
             if case .project(let place) = game.tool {
                 HStack {
                     VStack(alignment: .leading) {
                         Text(place.plan.name).font(.poster(22))
-                        Text(place.plan.recipe).font(.caption)
+                        Text("Tap green · \(place.plan.cost.short) materials").font(.caption)
                     }
                     Spacer()
                     Button("Cancel") { game.tool = .look }.buttonStyle(Slab(ink: Ink.cream))
@@ -94,7 +96,7 @@ struct GameView: View {
             } else {
                 if !short || game.arrival == nil {
                     if let i = game.selected { Inspector(game: game, tile: i) }
-                    else if case .build(let k) = game.tool { Blueprint(game: game, kind: k) }
+                    else if case .build(let k) = game.tool { Blueprint(game: game, kind: k, hint: buildHint(k)) }
                 }
                 Toolbar(game: game)
             }
@@ -103,29 +105,36 @@ struct GameView: View {
         .frame(maxWidth: 760)
     }
 
-    private var hint: String {
-        if game.readyLandmark == .lookout, !game.city.seen.contains("place-lookout"),
-           game.city.population == 0, game.city.arrivals == 0, game.report.powerRatio == 1,
-           [.look, .build(.corridor), .build(.solar)].contains(game.tool) {
-            return "The arrival deck is ready to build. Open the town book to pick its spot."
-        }
+    private var deckReady: Bool {
+        game.readyLandmark == .lookout && !game.city.seen.contains("place-lookout")
+        && game.city.arrivals == 0 && game.report.powerRatio == 1
+    }
+
+    // Show one instruction at a time. Building guidance lives inside its tool.
+    private var overlayHint: String? {
         switch game.tool {
-        case .project(let place): return "Tap a green diamond to build for \(place.plan.cost.short) materials."
-        case .build(let k):
-            if let t = k.tech, !game.city.known.contains(t) { return "Open the flask to learn \(t.info.name)." }
-            if k == .corridor { return "Drag from a pad or corridor. Two fingers move the map." }
-            if k == .pad { return "Pads start a new route on any open ground." }
-            if k == .solar && game.report.powerMade > 0 && !game.city.seen.contains("place-lookout") {
-                return "Add a corridor by the pad and solar field, then open the book for an arrival deck."
-            }
-            if k == .solar && game.report.powerMade == 0 { return "Tap a green diamond beside the landing pad." }
-            if game.report.powerRatio < 1 { return "Short on power. Add a solar field or grow a generator." }
-            return k.requiredTerrain == nil ? "Green diamonds connect immediately." : "Green is connected. Amber needs a corridor."
-        case .demolish: return "Clear returns half the base cost. Landmarks come off first."
-        case .upgrade: return "Tap or drag across buildings to grow them."
-        case .look: return game.advice
+        case .demolish: return "Half refund · Landmarks first"
+        case .upgrade: return "Tap or drag to grow."
+        case .look:
+            if deckReady { return "Open the book for the arrival deck." }
+            guard game.selected == nil, !game.advice.isEmpty else { return nil }
+            return game.advice
+        case .project, .build: return nil
         }
     }
+
+    private func buildHint(_ k: Kind) -> String {
+        if let t = k.tech, !game.city.known.contains(t) { return "Learn \(t.info.name) first." }
+        if deckReady && (k == .corridor || k == .solar) { return "Arrival deck ready. Open the book." }
+        if k == .corridor { return "Drag from a pad or corridor." }
+        if k == .solar {
+            if game.report.powerMade == 0 { return "Tap green beside the pad." }
+            if !game.city.seen.contains("place-lookout") { return "Connect pad and solar field." }
+        }
+        if k.requiredTerrain != nil { return "Green connects. Amber needs a corridor." }
+        return k.blurb
+    }
+
 }
 
 private struct Header: View {
@@ -157,6 +166,7 @@ private struct Header: View {
                 stat("person.2.fill", c.population.short, "People", Ink.coral) { panel = .colony }
                 stat("shippingbox.fill", Int(c.materials).short, "Materials", Ink.sun) { panel = .colony }
                 stat("flask.fill", Int(c.knowledge).short, learn ? "Learn now" : "Knowledge", Ink.violet, alert: learn) { panel = .tech }
+                    .accessibilityIdentifier("research")
                 stat("globe.europe.africa.fill", "\(Int(game.report.independence * 100))%", "Made here", Ink.teal) { panel = .colony }
             }
             window
@@ -171,10 +181,10 @@ private struct Header: View {
             if c.wonYear != nil, let next = c.nextBeyond {
                 ("\(next.name) · launch in \(c.monthsToLaunch) mo", 1 - Double(c.monthsToLaunch) / Double(City.window), Ink.teal)
             }
-            else if c.wonYear != nil { ("All six expeditions launched", 1, Ink.teal) }
-            else if let q = c.quiet { ("Port closed. \(City.window - q) months to go", Double(q) / Double(City.window), Ink.coral) }
+            else if c.wonYear != nil { ("6 expeditions away", 1, Ink.teal) }
+            else if let q = c.quiet { ("Port closed · \(City.window - q) months to go", Double(q) / Double(City.window), Ink.coral) }
             else if let f = c.fleet { ("\(Mission(number: f.number).name) lands in \(c.monthsToShip) mo", 1 - Double(c.monthsToShip) / Double(City.transit), Ink.coral) }
-            else { ("Next launch window in \(c.monthsToLaunch) mo", 1 - Double(c.monthsToLaunch) / Double(City.window - City.transit), Ink.sky) }
+            else { ("Launch in \(c.monthsToLaunch) mo", 1 - Double(c.monthsToLaunch) / Double(City.window - City.transit), Ink.sky) }
         return VStack(spacing: 4) {
             if short { Bar(value: v, ink: ink, height: 3) }
             else {
@@ -287,6 +297,7 @@ private struct Toolbar: View {
             .overlay { RoundedRectangle(cornerRadius: 13).strokeBorder(on ? ink : .clear, lineWidth: 2) }
         }
         .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("tool-" + name)
     }
 }
 
@@ -294,6 +305,7 @@ private struct Toolbar: View {
 private struct Blueprint: View {
     let game: Game
     let kind: Kind
+    let hint: String
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: kind.symbol).font(.title2).foregroundStyle(kind.ink).frame(width: 30)
@@ -304,8 +316,8 @@ private struct Blueprint: View {
                     Label(balance < 0 ? "\(Int(ceil(-balance)).short) short" : "\(Int(balance).short) spare", systemImage: "bolt.fill").font(.label(12))
                         .foregroundStyle(balance < 0 ? Ink.coral : Ink.sun)
                 }
-                Text(kind.tech.flatMap { game.city.known.contains($0) ? nil : "First learn: \($0.info.name)." } ?? kind.blurb).font(.caption).opacity(0.9)
-                if let f = kind.friend { Label("Works 15% better beside \(f.withArticle)", systemImage: "link").font(.caption.weight(.bold)).foregroundStyle(Ink.sun) }
+                Text(hint).font(.caption).opacity(0.9)
+                if let f = kind.friend { Label("+15% beside \(f.withArticle)", systemImage: "link").font(.caption.weight(.bold)).foregroundStyle(Ink.sun) }
             }
             Spacer(minLength: 0)
             if let t = kind.requiredTerrain {
@@ -329,7 +341,7 @@ private struct Inspector: View {
                 Image(systemName: b.kind.symbol).font(.title2).foregroundStyle(b.kind.ink).frame(width: 30)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(b.landmark?.plan.name ?? (b.kind == .corridor ? b.kind.name : "\(Tier.names[b.tier]) \(b.kind.name)")).font(.poster(21)).textCase(.uppercase).lineLimit(1).minimumScaleFactor(0.6)
-                    Text(b.online ? effect(b) : "Not connected to a landing pad").font(.caption).opacity(0.9)
+                    Text(b.online ? effect(b) : "Disconnected").font(.caption).opacity(0.9)
                     let bonus = city.neighborly(b.kind, at: tile)
                     if bonus > 1, let f = b.kind.friend { Label("+\(Int(((bonus - 1) * 100).rounded()))% beside \(f.withArticle)", systemImage: "link").font(.caption.weight(.bold)).foregroundStyle(Ink.sun) }
                 }
@@ -435,12 +447,12 @@ private struct PortReview: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text("The quiet window").font(.poster(34)).textCase(.uppercase)
-                Text("Keep a million people housed and every need supplied here for \(City.window) months. The port reopens if anything runs short.")
+                Text("House and supply 1M residents for \(City.window) months. Shortages reopen the port.")
                 if let warning = city.trialWarning(using: game.report) {
                     Label(warning, systemImage: "leaf.fill").foregroundStyle(Ink.sun)
                 }
                 if city.fleet != nil {
-                    Label("The fleet already in flight will turn back. Its cargo and passengers won’t land.", systemImage: "arrow.uturn.left")
+                    Label("Incoming crew and cargo will turn back.", systemImage: "arrow.uturn.left")
                         .foregroundStyle(Ink.sun)
                 }
                 Button {
@@ -479,27 +491,27 @@ private struct ColonyPanel: View {
                 .padding(14).card()
                 VStack(spacing: 9) {
                     row("People", "\(c.population.formatted()) in \(r.housing.formatted()) beds")
-                    row("Arrived from Earth", c.arrivals.formatted()); row("Born on Mars", c.births.formatted())
-                    row("Landmarks open", "\(r.landmarks) of \(Landmark.allCases.count)")
+                    row("From Earth", c.arrivals.formatted()); row("Born on Mars", c.births.formatted())
+                    row("Landmarks", "\(r.landmarks) of \(Landmark.allCases.count)")
                     meter("Morale", c.morale / 100); meter("Evenings out", r.morale)
                 }
                 .padding(14).card()
                 VStack(spacing: 9) {
-                    row("Materials each month", "+\(Int(r.materials).formatted())")
+                    row("Materials / month", "+\(Int(r.materials).formatted())")
                     let need = c.monthlyImports(r)
-                    row("Earth supplies last", need < 1 ? "Not needed" : "\(Int(c.supplies / need).formatted()) months")
-                    row("The fleet", "\(Int(r.landings).formatted()) × \(c.starship.rawValue)"); row("Payload", "\(Int(r.tonnes).formatted()) tonnes a window")
+                    row("Reserves", need < 1 ? "Not needed" : "\(Int(c.supplies / need).formatted()) months")
+                    row("Fleet", "\(Int(r.landings).formatted()) × \(c.starship.rawValue)"); row("Payload", "\(Int(r.tonnes).formatted()) tonnes a window")
                     if let n = Starship.allCases.first(where: { $0.firstYear > c.year }) { row(n.rawValue, "Arrives \(String(n.firstYear))") }
                 }
                 .padding(14).card()
                 Toggle("Sound", isOn: Binding(get: { !game.muted }, set: { game.muted = !$0 })).tint(Ink.teal).padding(14).card()
-                Button { confirm = true } label: { Text("Choose a new site").frame(maxWidth: .infinity) }.buttonStyle(Slab(ink: Ink.cream))
+                Button { confirm = true } label: { Text("Change site").frame(maxWidth: .infinity) }.buttonStyle(Slab(ink: Ink.cream))
             }
             .padding(18)
         }
         .foregroundStyle(Ink.cream).background(Ink.deep)
-        .confirmationDialog("Your colony stays saved until you land somewhere new.", isPresented: $confirm, titleVisibility: .visible) {
-            Button("See the landing sites") { dismiss(); game.toTitle() }
+        .confirmationDialog("Landing elsewhere replaces this save.", isPresented: $confirm, titleVisibility: .visible) {
+            Button("View sites") { dismiss(); game.toTitle() }
         }
     }
 

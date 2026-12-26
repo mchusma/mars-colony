@@ -108,12 +108,22 @@ struct CityMap: UIViewRepresentable {
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         private let game: Game
         private var last: Int?
+        private var panOrigin: CGPoint?
+
+        // UIKit can deliver the entire swipe in the first pan callback under load.
+        // Remember touch-down before the recognizer crosses its movement threshold.
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            if let pan = gestureRecognizer as? UIPanGestureRecognizer, pan.maximumNumberOfTouches == 1 {
+                panOrigin = touch.location(in: pan.view)
+            }
+            return true
+        }
 
         init(_ game: Game) { self.game = game }
 
-        private func tile(_ g: UIGestureRecognizer) -> Int? {
+        private func tile(_ g: UIGestureRecognizer, at point: CGPoint? = nil) -> Int? {
             guard let v = g.view as? SCNView else { return nil }
-            let p = g.location(in: v)
+            let p = point ?? g.location(in: v)
             return game.view.tile(from: v.unprojectPoint(SCNVector3(Float(p.x), Float(p.y), 0)),
                                   to: v.unprojectPoint(SCNVector3(Float(p.x), Float(p.y), 1)))
         }
@@ -130,7 +140,13 @@ struct CityMap: UIViewRepresentable {
         @objc func one(_ g: UIPanGestureRecognizer) {
             if game.tool == .look { return move(g) }
             if case .project = game.tool { return move(g) }
-            if g.state == .began { last = nil }
+            if g.state == .began {
+                last = nil
+                if game.tool == .build(.corridor), let panOrigin, let first = tile(g, at: panOrigin) {
+                    game.touch(first, dragging: true)
+                    last = first
+                }
+            }
             guard g.state == .began || g.state == .changed || g.state == .ended,
                   let i = tile(g), i != last else { return }
             if let last, game.tool == .build(.corridor) {

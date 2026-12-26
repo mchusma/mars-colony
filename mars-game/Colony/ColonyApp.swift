@@ -16,6 +16,7 @@ struct ColonyApp: App {
                     game.resume()
                     game.view.hour = Double(args[k + 1]) ?? 0
                     game.view.zoom = 8
+                    game.sightseeing = args.contains("-scenic")
                 }
                 #endif
                 .onChange(of: phase) { _, now in

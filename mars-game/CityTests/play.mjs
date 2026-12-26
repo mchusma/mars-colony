@@ -31,7 +31,7 @@ try{
   await tap('#earth');
   await phone.waitForFunction(()=>c.month>=1);
   assert.equal(await phone.evaluate(()=>panel),'flight');
-  await doTap('close');
+  await phone.getByRole('button',{name:'Save plan'}).tap();
   await phone.evaluate(()=>{while(c.month<3)month()});
   await tap('[data-tool=pit]');
   await lot(2,0);

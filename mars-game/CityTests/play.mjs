@@ -438,6 +438,18 @@ try{
     await measure('Across the valley',180,i=>panTo(5*Math.sin(i/28),2*Math.cos(i/28),W/2,H*.52));
     await measure('Recenter',2,i=>{if(!i)recenter()});
     await measure('Zoom',48,i=>zoomBy(i<24?1.025:1/1.025));
+    // Also time the release, after the camera stops at a different scale.
+    await measure('Stop after zoom',30,i=>{if(i<8)zoomBy(.975)});
+    await measure('Fit and turn',36,i=>{
+      if(!i)camera('focus');
+      else if(i%8===0)camera('turn');
+    });
+    await measure('Plan and build',36,i=>{
+      if(i===0)choose('solar');
+      if(i===8&&!place(point(6.18,.83)))throw Error('Expected free ground');
+      if(i===16)undoEdit();
+      if(i===24)choose('');
+    });
     // A separate stress fixture. The playthrough above has already completed
     // and all gallery shots come from that unassisted city.
     const previous=c;
@@ -479,13 +491,17 @@ try{
   assert.deepEqual(gaps,[]);
   // Isolate rendering costs when the frame trace detects stalls. The browser
   // can defer rasterization until after the JavaScript drawing calls return.
-  if(motion.some(r=>r.title!=='Recenter'&&r.max>50)){
+  if(motion.some(r=>r.max>50)){
     const layers=await fresh.evaluate(async()=>{
       const result={},frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
       const terrain=sprite,road=lanes,ellipse=oval,vehicles=overlay;
-      for(const mode of ['all','no lanes','no dashes','no sprites','no ellipses','no motion','sky only']){
+      const depositsLayer=deposits;
+      for(const mode of ['all','no lanes','no dashes','no sprites','no ellipses','no deposits','no sand','no smoothing','no motion','sky only']){
         const blank=()=>{};
-        sprite=mode==='no sprites'||mode==='sky only'?blank:terrain;
+        sprite=mode==='no sprites'||mode==='sky only'?blank:mode==='no sand'?
+          (key,draw)=>{if(!key.startsWith('groundsand'))terrain(key,draw)}:terrain;
+        deposits=mode==='no deposits'?blank:depositsLayer;
+        base.imageSmoothingEnabled=mode!=='no smoothing';
         lanes=mode==='no lanes'||mode==='sky only'?blank:mode==='no dashes'?
           (lines,style)=>road(lines,style.filter(s=>!s[2])):road;
         oval=mode==='no ellipses'||mode==='sky only'?blank:ellipse;
@@ -497,7 +513,8 @@ try{
           result[mode].push(Math.round(performance.now()-begin));
         }
       }
-      sprite=terrain;lanes=road;oval=ellipse;overlay=vehicles;
+      sprite=terrain;lanes=road;oval=ellipse;overlay=vehicles;deposits=depositsLayer;
+      base.imageSmoothingEnabled=true;
       return result;
     });
     console.log('Map layers, repaint and hold one frame (ms)',JSON.stringify(layers));

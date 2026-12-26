@@ -2,27 +2,27 @@
 
 ## Build a city
 
-[City guide](Docs/City.md) · [Tech tree](Docs/progression.png) · [Building upgrades](Docs/buildings.png)
+[City guide](Docs/City.md) · [Tech tree](Docs/progression.png) · [Building costs](Docs/buildings.png) · [Materials](Docs/City.md#materials)
 
-Open the downloaded [City.html](Colony/City.html) offline or choose **Build a city** on iOS. Place buildings on open ground, draw curved roads and drag buildings to move them. Broadcasts and returned samples earn a bigger launch budget. Time runs until a supply request needs your decision. Each site has its own save.
+Open the downloaded [City.html](Colony/City.html) offline or choose **Build a city** on iOS. Build on open ground, drag buildings to move them and bore tunnels beneath the settlement. Tap the crate to see all six materials. Broadcasts and samples earn a bigger launch budget. Time runs until a supply request needs your decision. Each site has its own save.
 
 ![A playthrough from a buried Starship to an independent settlement](Docs/journey.png)
 
-[City tests](https://github.com/mchusma/mars-colony/actions/workflows/city.yml) play a complete city in Chrome and exercise the touch controls in WebKit. The camera reuses scenery while you move. Rovers animate at up to 30 fps and respect Reduce Motion. [Motion checks](CityTests/README.md) use CPU throttling. Frame rates on older physical devices still need measurement.
+[City tests](https://github.com/mchusma/mars-colony/actions/workflows/city.yml) play a complete city in Chrome and exercise the touch controls in WebKit. The camera reuses scenery while you move. Transit lights animate at up to 30 fps and respect Reduce Motion. [Motion checks](CityTests/README.md) use CPU throttling. Frame rates on older physical devices still need measurement.
 
 <details>
 <summary>Small phone performance in Chrome</summary>
 
-[This run](https://github.com/mchusma/mars-colony/actions/runs/52004569183) used a 375 × 667 viewport, 750 × 1334 canvas and 4× CPU slowdown. Times between animation frames are in milliseconds. Lower is faster.
+[This run](https://github.com/mchusma/mars-colony/actions/runs/52018669413) used a 375 × 667 viewport, 750 × 1334 canvas and 4× CPU slowdown. Times between animation frames are in milliseconds. Lower is faster.
 
 | Action | Frames | Median | 95th percentile | Slowest |
 | --- | ---: | ---: | ---: | ---: |
-| Pan across the valley | 180 | 16.6 | 17.8 | 21.6 |
-| Zoom | 48 | 16.7 | 17.3 | 17.5 |
-| Finish zooming | 38 | 16.7 | 25.9 | 29.4 |
-| Fit and rotate | 65 | 16.8 | 30.1 | 32.3 |
-| Place and undo | 36 | 16.6 | 19.1 | 21.9 |
-| Pan past 397 buildings | 120 | 16.7 | 23.0 | 25.3 |
+| Pan across the valley | 180 | 21.0 | 29.5 | 34.1 |
+| Zoom | 48 | 16.6 | 17.5 | 29.9 |
+| Finish zooming | 38 | 18.4 | 31.8 | 34.0 |
+| Fit and rotate | 65 | 16.8 | 31.4 | 41.2 |
+| Place and undo | 36 | 16.8 | 32.5 | 35.6 |
+| Pan past 397 buildings | 120 | 17.3 | 30.7 | 33.9 |
 
 The first five rows use the [city after independence](Docs/city-phone.png). The last uses a larger test city. Runner load, GPU and screen size affect the results.
 
@@ -43,8 +43,8 @@ The game works offline. A single colony is saved locally. Starting a new one rep
 - **The launch is your turn.** The planets line up every 26 months. The clock stops while you choose what the Starships carry, plus one special load out of three. The fleet lands six months later and the city keeps running in between.
 - **Five real landing sites.** Four are candidate Starship sites in the north, and Meridiani Planum is the hard one. Water, iron, sunlight and terrain differ.
 - **Learn your way to independence.** There are 18 technologies, each marked by how proven it is today.
-- **Corridors are the roads.** Build next to a pad or run a corridor out from it. Green diamonds connect immediately. Amber deposits still need a corridor. Use the scope on a well or refinery to find the nearest usable deposit.
-- **Open the town book.** Try a solar field east of the landing pad and a corridor south of it. Both touch the corridor, counting corners. Tap the book, choose the arrival deck, then tap a green diamond. Each of the six landmarks lifts the morale target by two while connected. Clearing one leaves the road in place. A green dot on the book marks a project you can build. The illustrated skyline reflects the site and the landmarks you have built. Revisit opening days in Stories, along with the panoramic illustrations for the landing, the first crew and the millionth resident.
+- **Connect the colony.** Build next to a pad or run a corridor out from it. Green diamonds connect immediately. Amber deposits still need a corridor. Use the scope on a well or refinery to find the nearest usable deposit.
+- **Open the town book.** Try a solar field east of the landing pad and a corridor south of it. Both touch the corridor, counting corners. Tap the book, choose the arrival deck, then tap a green diamond. Each of the six landmarks lifts the morale target by two while connected. Clearing one leaves the corridor in place. A green dot on the book marks a project you can build. The illustrated skyline reflects the site and the landmarks you have built. Revisit opening days in Stories, along with the panoramic illustrations for the landing, the first crew and the millionth resident.
 - **Frame a view.** The camera pauses the calendar. Pan, turn and zoom, try different times of day, and tap Done to restore the original light and speed.
 - **Buildings grow.** Outpost, town, district, city. Population and technology unlock each step.
 - **Starships grow too.** V3 lands 100 tonnes, V4 lands 200 from 2034, and an 18 meter wide Starship lands 800 from 2060.
@@ -69,7 +69,7 @@ A serial background queue synthesizes sound, with an 8 MiB cost target for the n
 
 During play, the map samples the time between rendered frames. If at least 10% run late in two consecutive one-second windows, it reduces the pixel budget in steps to 75% and then 50%. Twenty clean windows restore one step. A long pause resets the observation window so returning from a sheet or another app does not count as sustained load.
 
-In a Debug copy, use `-compact` to force the reduced settings and `-stats` to see SceneKit statistics. For device verification, compare a fresh landing with a million-person save. Pan and rotate at both zoom limits, draw roads through a dense district, and watch a fleet land at dusk. Check frame times, peak memory and heat on the oldest supported hardware. The targets are unverified on physical devices.
+In a Debug copy, use `-compact` to force the reduced settings and `-stats` to see SceneKit statistics. For device verification, compare a fresh landing with a million-person save. Pan and rotate at both zoom limits, draw corridors through a dense district, and watch a fleet land at dusk. Check frame times, peak memory and heat on the oldest supported hardware. The targets are unverified on physical devices.
 
 ## Test tools
 

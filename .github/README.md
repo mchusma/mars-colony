@@ -3,11 +3,11 @@
 [![Colony iOS and engine tests](https://github.com/mchusma/mars-colony/actions/workflows/colony.yml/badge.svg)](https://github.com/mchusma/mars-colony/actions/workflows/colony.yml)
 [![City browser tests](https://github.com/mchusma/mars-colony/actions/workflows/city.yml/badge.svg)](https://github.com/mchusma/mars-colony/actions/workflows/city.yml)
 
-Bury one Starship. Draw a road through the valley. Grow a city that can let the next ship pass.
+Bury one Starship. Tunnel out to the ice. Grow a city that can let the next ship pass.
 
 ![One city from eight settlers to independence](../mars-game/Docs/journey.png)
 
-[Research map](../mars-game/Docs/progression.png) · [Building upgrades](../mars-game/Docs/buildings.png) · [City guide](../mars-game/Docs/City.md)
+[Research map](../mars-game/Docs/progression.png) · [Building costs](../mars-game/Docs/buildings.png) · [Six materials](../mars-game/Docs/City.md#materials) · [City guide](../mars-game/Docs/City.md)
 
 ## Play
 

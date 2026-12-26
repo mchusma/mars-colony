@@ -51,8 +51,22 @@ section{margin:auto;width:min(100%,760px);position:relative;text-align:center}
 #earthActions{margin-top:10px;justify-content:center}#earthActions button{font-size:13px;padding:12px 16px;background:#ffffff12;color:var(--gold)}
 #forecast{color:var(--mint);font-size:16px;padding:10px 0 4px}
 #forecast small{color:#c7d7e9;font-size:13px;display:block;margin-top:5px}
-#track .row{padding:6px 0;border-bottom:1px solid var(--line);justify-content:flex-start}
-#track .row svg{width:72px}#track .row b{margin-left:auto;color:var(--mint)}#track .row b.warn{color:var(--gold)}
+#track .row{margin-top:10px}
+#track .row b,.essentials b{color:var(--mint)}#track b.warn{color:var(--gold)}
+.essentials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px}
+.essentials>div{border:1px solid var(--line);background:#ffffff09;display:grid;gap:3px;justify-items:center;font-size:14px;border-radius:12px;padding:4px 0 8px}
+.essentials svg{height:clamp(38px,7.5vh,72px)}
+#localSources{display:flex;gap:4px;margin-block:7px 15px}
+#localSources button{flex:1;min-width:0;padding:1px 0 6px;border-radius:9px;background:#92f6b411;border:1px solid var(--line);border-bottom:3px solid var(--mint)}
+#localSources button.imported{background:#ffffff06;border-bottom-color:var(--gold)}
+#localSources svg{height:clamp(34px,6.4vh,55px)}
+@media(max-height:610px){
+ .essentials>div{padding:0 0 4px;gap:1px;font-size:12px}
+ .essentials{margin-top:8px}
+ #localSources{margin-block:4px 6px}
+ #track .row{margin-top:6px}
+ #goal #checkTitle{font-size:19px;margin-top:8px}
+}
 #checkTitle{font-size:24px;margin:18px auto 0;letter-spacing:-.03em}.meter{height:7px;border-radius:8px;background:var(--line);overflow:hidden;margin:7px 0 12px}.meter i{display:block;height:100%;background:var(--mint)}
 #industry{display:flex;gap:8px;justify-content:center;align-items:center}
 #industry button{flex:1;min-width:0;padding:14px 0;background:#263a4e;border:1px solid var(--line);font-size:14px}
@@ -175,10 +189,18 @@ function draw(k){
  if(k==='glass')return [-18,-9,0,9].map(x=>move(x,x/2,poly('#5ebace','0,0 17,-8 17,-38 0,-30')+line('#d9ffff',2,'0 0V-30L17 -38V-8'))).join('');
  if(k==='polymer')return [-14,0,14].map(x=>move(x,0,drum(8,27,'#ffd5e2','#e8688f','#9b5467')+move(0,-16,drum(8,4,5,4,6)))).join('');
  if(k==='rare')return [-15,1,16].map((x,i)=>move(x,0,box(11,i===1?26:14,'#dcc6ff','#ae92de','#8568ac'))).join('');
+ if(k==='chips')return move(0,-13,box(36,7,'#4eb28c','#277761','#174e53')+
+  [8,15,22,29].map(t=>line(9,3,-t+' '+(10-t/2)+'l-7 3.5M'+t+' '+(10-t/2)+'l7 3.5')).join('')+
+  move(0,-8,box(21,7,'#35546a','#1a3747','#102635'))+move(0,-15,box(12,2,'#ffe090',9,6)));
  if(k==='refinery')return draw('shop')+move(-8,-19,drum(7,25,4,5,7))+move(8,-22,drum(7,30,4,5,7))+move(8,-50,drum(7,4,4,9,2));
  if(k==='board')return draw('shop')+move(0,-24,box(23,3,10,8,7))+move(0,-28,box(11,3,7,9,2));
  if(k==='deep')return draw('mine')+line(7,3,'-19 -16L-11 -62L1 -13M-16 -45L-7 -30L-17 -26M-20 -62H17')+ellipse(9,-11,-63,5,4);
- if(k==='air')return draw('water')+ellipse(8,6,-45,7,6)+ellipse(4,5,-46,4,4)+ellipse(8,16,-57,4,4);
+ if(k==='air')return drum(33,6,6,6,7)+move(3,-9,drum(20,29,'#dcfffe','#9be7ed',8))+
+  move(3,-38,drum(12,4,4,6,7))+ellipse(8,3,-42,9,4)+
+  [-18,-5,8].map(x=>move(x,6,drum(6,19,4,5,6))).join('')+
+  ellipse('#9bf5ed',4,-53,6,6)+ellipse('#dcfffe',17,-61,4,4);
+ if(k==='filter')return box(32,9,4,6,7)+move(0,-10,box(30,4,8,7,6))+
+  [-12,-6,0,6,12].map(x=>line(4,3,(-12+x)+' '+(-20-x/2)+'l24 12')).join('');
  if(k==='loop')return move(-12,2,draw('farm'),.79)+move(18,5,draw('water'),.78);
  if(k==='alloy')return move(-16,0,draw('ore'),1.4)+move(13,-7,box(16,11,4,6,7))+move(2,-16,box(16,11,4,6,7));
  if(k==='loft')return habitat(k);
@@ -588,7 +610,7 @@ function trace(id){
  $('links').insertAdjacentHTML('beforeend',svg(edges.join(''),$('links').clientWidth,$('links').clientHeight));
 }
 window.addEventListener('resize',()=>{if(!$('tech').hidden)trace(selected);tint=palette;world(palette);tint=0;paint()});
-const crates=[['8 settlers','home',20],['40 alloy','alloy',20],['420 supplies','farm',10],['12 filters','air',10],['72 chips','board',20],['40 blocks','blocks',10],['24 glass','glass',10],['18 polymers','polymer',10],['8 rare metals','rare',20]];
+const crates=[['8 settlers','home',20],['40 alloy','alloy',20],['420 supplies','farm',10],['12 filters','filter',10],['72 chips','chips',20],['40 blocks','blocks',10],['24 glass','glass',10],['18 polymers','polymer',10],['8 rare metals','rare',20]];
 let load=[1,1,2,2,0,0,0,0,0],level=3,crated=1;
 const budget=()=>40+20*level;
 const cost=()=>load.reduce((sum,q,i)=>sum+q*crates[i][2],0);
@@ -628,15 +650,25 @@ function flight(){
   '<small>Month 8 → 14'+(extra?' · +'+extra+' people · '+returning+' return':'')+'</small>';
 }
 const snapshots=[
- ['Landing',['✓','30 mo','✓','18 mo','40 mo'],'Request',8,0],
- ['Town',['✓','✓','✓','✓','38 mo'],'Skip one',74,0],
- ['City',['✓','✓','✓','✓','✓'],'Independent',132,26]
+ ['Landing',['✓','30 mo','30 mo','✓','18 mo','40 mo'],'Request',8,0,1],
+ ['Town',['✓','✓','✓','✓','✓','38 mo'],'Skip one',74,0,5],
+ ['City',['✓','✓','✓','✓','✓','✓'],'Independent',132,26,6]
 ];
+const products=['blocks','alloy','glass','polymer','rare','chips'];
 function check(i){
  tabs('checks',snapshots.map(row=>row[0]),i,check);
- const [,values,title,pop,months]=snapshots[i];
+ const [,values,title,pop,months,local]=snapshots[i];
  const meter=(v,max,unit)=>'<div class="row small">'+unit+'<b>'+v+' / '+max+'</b></div><div class="meter"><i style="width:'+Math.min(100,v*100/max)+'%"></i></div>';
- $('track').innerHTML=['Air','Food & water','Power','Air filters','Chips'].map((name,j)=>'<div class="row">'+model(['air','farm','reactor','shop','board'][j])+name+'<b class="'+(values[j]==='✓'?'':'warn')+'">'+values[j]+'</b></div>').join('')+meter(pop,120,'People')+meter(months,26,'Months local');
+ const needs=['Air','Water','Food','Power','Air filters','Chips'].map((name,j)=>
+  '<div>'+model(['air','water','farm','solar','filter','chips'][j])+name+'<b class="'+(values[j]==='✓'?'':'warn')+'">'+values[j]+'</b></div>');
+ const items=[1,0,2,3,4,5].map(j=>{
+  const status=chain[j][3]+(j<local?' · Local':' · Imported');
+  return '<button data-step="'+j+'" aria-label="'+status+'" title="'+status+'" class="'+(j<local?'':'imported')+'">'+model(products[j])+'</button>';
+ });
+ $('track').innerHTML='<div class="essentials">'+needs.join('')+'</div>'+
+  '<div class="row small">Made here<b>'+local+' / 6</b></div><div id="localSources">'+items.join('')+'</div>'+
+  meter(pop,120,'People')+meter(months,26,'Months local');
+ for(const b of $('localSources').children)b.onclick=()=>{navigate(5);scale(+b.dataset.step)};
  $('checkTitle').textContent=title;
 }
 const chain=[['ship','Starship','Habitat','Blocks'],['mine','Mine','Beams','Alloy'],['kiln','Kiln','Panes','Glass'],['chem','Plant','Seals','Polymers'],['deep','Deep mine','Metals','Rare metals'],['fab','Chip fab','Optional','Chips']];
@@ -646,7 +678,7 @@ function scale(step){
  [...$('industry').querySelectorAll('button')].forEach((b,j)=>b.onclick=()=>scale(j));
  const [, ,earth,mars]=chain[i];
  const crate=svg(move(65,68,i===chain.length-1?line(9,6,'-16 -10L-4 4L20 -22'):box(33,29,9,5,2)+move(0,-29,box(33,3,4,7,7))+line(7,5,'-15 7v-31M15 7v-31'),1.12),130,104);
- $('pair').innerHTML='<div><small>Earth</small>'+crate+earth+'</div><div><small>Mars</small>'+model(['blocks','alloy','glass','polymer','rare','board'][i])+mars+'</div>';
+ $('pair').innerHTML='<div><small>Earth</small>'+crate+earth+'</div><div><small>Mars</small>'+model(products[i])+mars+'</div>';
 }
 tools();style(0);flight();check(1);scale(0);navigate(0);
 </script></body></html>

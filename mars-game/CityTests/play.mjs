@@ -103,7 +103,7 @@ try{
     for(const [y,keys] of rows){
       const xs=y===-3?[-4,-3,-2,0,2,3]:[-2,-1,1,2,3];
       keys.forEach((k,i)=>{
-        const x=xs[i];
+        const x=xs[i];if(x===-4) return;
         if(k==='pump'&&c.terrain[at(x,y)]!=='ice')k='solar';
         if(k==='pump'&&!linked(at(x,y)))return;
         build(x,y,k);
@@ -120,6 +120,7 @@ try{
   });
   console.log('Late city',data);
   await p.evaluate(()=>{tool='';$('toast').hidden=true;update();changed=true});
+  await p.waitForFunction(()=>!popEffects.length);
   await snap(p,'city');
   await p.locator('[data-cam=sun]').click();
   await snap(p,'night');

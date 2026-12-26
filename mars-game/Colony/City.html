@@ -732,7 +732,7 @@ function remaining(trip,key){
 <script>
 let speed=1,elapsed=0,tool='',selection=null,hover=null,panel='',photo=false,night=false;
 let changed=true,timer,landing=0,departure=0,popEffects=[],frame=0;
-let cam={x:0,y:0,z:1,rot:0},W=0,H=0,pixel=1,unit=40;
+let cam={x:0,y:0,z:1,rot:0},W=0,H=0,pixel=1,unit=40,fitted=false;
 let margin=0,origin=[0,0],moved=false;
 const dateText=m=>['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m%12]+' '+(2038+Math.floor(m/12));
 function tell(text){
@@ -1011,7 +1011,7 @@ function scaleMap(interactive=false){
 }
 function panTo(a,b,x,y){
  const [u,v]=unproject(x,y);
- cam.x+=a-u;cam.y+=b-v;moved=true;
+ cam.x+=a-u;cam.y+=b-v;moved=true;fitted=false;
 }
 // One bitmap covers the screen and a generous margin. Continuous panning
 // prepares one small patch per frame ahead of the visible edge. Patches are
@@ -1799,7 +1799,9 @@ function choose(k){
 }
 function hideSheet(){
  if(c.due)return;
+ const wasCelebrating=panel==='won';
  panel='';sheet.hidden=$('scrim').hidden=true;$('game').classList.remove('celebrating');
+ if(wasCelebrating&&fitted)frameCity();
  for(const id of ['hud','below','dock','camera','bury','science','action'])$(id).inert=false;
  if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});
  focusBefore=null;
@@ -2032,11 +2034,14 @@ function setPhoto(v){
  cancelGesture();photo=v;$('game').classList.toggle('photo',v);$('game').classList.toggle('placing',!!tool&&!v);$('restore').hidden=!v;changed=true;
 }
 function recenter(){
+ fitted=false;
  cam={x:0,y:0,z:c.founded?(W<600?1.36:1):(W<600?2.2:1.65),rot:0};scaleMap();
 }
 // A settlement may grow along one mineral vein or across the whole valley.
 // Frame the buildings, including roofs, in the free space between the controls.
 function frameCity(celebrating=false){
+ // The layout viewport can change before the browser delivers resize.
+ if(W!==innerWidth||H!==innerHeight)resize();
  const all=c.buildings.filter(Boolean);
  if(all.length<3){recenter();return}
  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
@@ -2053,6 +2058,7 @@ function frameCity(celebrating=false){
  cam.z=clamp(size/(unit/cam.z),.24,2.3);scaleMap();
  const u=(left+right)/4,v=(top+bottom)/2;
  panTo(...rotate(v+u,v-u,(4-cam.rot)%4),14+width/2,start+height/2);
+ fitted=true;
 }
 function camera(a){
  if(panel||c.due||!a)return;
@@ -2060,7 +2066,7 @@ function camera(a){
  if(a==='undo')undoEdit();
  if(a==='plus'||a==='minus')zoomBy(a==='plus'?1.24:1/1.24);
  if(a==='focus')frameCity();
- if(a==='turn'){cam.rot=(cam.rot+1)%4;changed=true}
+ if(a==='turn'){cam.rot=(cam.rot+1)%4;changed=true;if(fitted)frameCity()}
  if(a==='sun'){
   night=!night;changed=true;releaseSprites();
   $('camera').querySelector('[data-cam="sun"]').classList.toggle('on',night);dock();
@@ -2229,7 +2235,10 @@ document.addEventListener('visibilitychange',()=>{
 });
 addEventListener('blur',cancelGesture);
 addEventListener('pagehide',()=>{cancelGesture();save()});
-addEventListener('resize',resize);
+addEventListener('resize',()=>{
+ cancelGesture();resize();
+ if(fitted)frameCity(panel==='won');
+});
 resize();recenter();update();if(c.founded&&c.buildings.length>3)frameCity();if(c.due)openSheet('flight');frame=requestAnimationFrame(animate);
 </script>
 <script>

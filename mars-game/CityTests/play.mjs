@@ -372,10 +372,10 @@ try{
   await fresh.evaluate(()=>hideSheet());
   await fresh.evaluate(()=>{$('toast').hidden=true;recenter();update()});
   await snap(fresh,'settlement');
+  await fresh.getByRole('button',{name:'Fit city'}).tap();
   for(const [width,height] of [[320,568],[375,667],[667,375],[844,390]]){
     await fresh.setViewportSize({width,height});
-    await fresh.evaluate(()=>{recenter();frameCity()});
-    await fresh.waitForFunction(()=>!zoomUntil);
+    await fresh.waitForFunction(([w,h])=>W===w&&H===h&&!changed&&!moved,[width,height]);
     await snap(fresh,'compact-'+width);
     const collisions=await fresh.evaluate(()=>{
       const areas=['home','metrics','earth','clock','mission','dock','camera','science'].map(id=>[id,$(id).getBoundingClientRect()]);
@@ -390,12 +390,16 @@ try{
       return issues;
     });
     assert.deepEqual(collisions,[]);
-    assert(await fresh.evaluate(()=>c.buildings.filter(Boolean).every(b=>{
+    const clipped=await fresh.evaluate(()=>c.buildings.filter(Boolean).flatMap(b=>{
       const [x,y]=project(b.x,b.y);
-      return x>0&&x<W&&y-heightOf(b)*unit>0&&y<H;
-    })));
+      const roof=y-heightOf(b)*unit;
+      return x>0&&x<W&&roof>$('below').getBoundingClientRect().bottom&&y<$('dock').getBoundingClientRect().top
+        ? [] : [[b.k,x,roof,y,W,H]];
+    }));
+    assert.deepEqual(clipped,[]);
   }
   await fresh.setViewportSize({width:1200,height:820});
+  await fresh.waitForFunction(()=>W===1200&&H===820);
   await fresh.evaluate(()=>recenter());
   await fresh.waitForFunction(()=>!changed&&!moved);
   const cdp=await fresh.context().newCDPSession(fresh);

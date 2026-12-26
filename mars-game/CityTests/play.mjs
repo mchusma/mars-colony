@@ -328,7 +328,7 @@ try{
     learn(5);build('market',1.2,-1.46);build('park',.18,-1.23);
     road([1,-.92],[.55,-2.34],[2.63,-3.35],[3.31,-2.73],[3.24,-1.01],[2.42,-.34]);
     build('studio',2.5,-2.59);
-    capture(2,'First broadcast',1.05);
+    capture(2,'Studio district',1.05);
     learn(8);build('lab',-1.75,-2);
     learn(6);expand(works);
     learn(9);build('core',-3.12,-1.94);
@@ -361,28 +361,39 @@ try{
   await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
   // Diagnostic only. Shared virtual machines and physical mobile GPUs differ.
   const motion=await fresh.evaluate(async()=>{
-    const times=[];
-    for(let i=0;i<72;i++){
-      const start=performance.now();
-      panTo(Math.sin(i/10),cam.y,W/2,H*.52);
-      await new Promise(resolve=>requestAnimationFrame(resolve));
-      times.push(performance.now()-start);
+    const results=[];
+    const paint=scenery;
+    let work=0,redraws=0;
+    scenery=(...args)=>{
+      const begin=performance.now();
+      paint(...args);redraws++;work+=performance.now()-begin;
+    };
+    async function measure(title,n,move){
+      const times=[],paintTimes=[],stalls=[];
+      let lastFrame=performance.now();
+      for(let i=0;i<n;i++){
+        const old=redraws;
+        work=0;move(i);
+        await new Promise(resolve=>requestAnimationFrame(resolve));
+        const t=performance.now(),interval=t-lastFrame;
+        lastFrame=t;
+        times.push(interval);
+        if(redraws>old)paintTimes.push(work);
+        if(interval>45)stalls.push([i,Math.round(interval),Math.round(work)]);
+      }
+      times.sort((a,b)=>a-b);
+      const ms=t=>Math.round(t*10)/10;
+      results.push({title,frames:n,median:ms(times[Math.floor(n*.5)]),p95:ms(times[Math.floor(n*.95)]),
+        max:ms(times.at(-1)),redraws:paintTimes.length,paintMax:ms(Math.max(0,...paintTimes)),slow:stalls.length,stalls:stalls.slice(0,6)});
     }
-    times.sort((a,b)=>a-b);
-    return {median:times[36].toFixed(1),p95:times[68].toFixed(1)};
+    await measure('Pan',72,i=>panTo(Math.sin(i/10),cam.y,W/2,H*.52));
+    await measure('Across the valley',180,i=>panTo(5*Math.sin(i/28),2*Math.cos(i/28),W/2,H*.52));
+    recenter();await new Promise(resolve=>requestAnimationFrame(resolve));
+    await measure('Zoom',48,i=>zoomBy(i<24?1.025:1/1.025));
+    scenery=paint;
+    return results;
   });
-  console.log('4x CPU slowdown, pan frame intervals (ms)',motion);
-  const longPan=await fresh.evaluate(async()=>{
-    const times=[];
-    for(let i=0;i<120;i++){
-      const start=performance.now();
-      panTo(5*Math.sin(i/28),2*Math.cos(i/28),W/2,H*.52);
-      await new Promise(resolve=>requestAnimationFrame(resolve));
-      times.push(performance.now()-start);
-    }
-    times.sort((a,b)=>a-b);
-    return {median:times[60].toFixed(1),p95:times[114].toFixed(1),max:times[119].toFixed(1)};
-  });
-  console.log('4x CPU slowdown, sustained pan with terrain refresh (ms)',longPan);
+  console.log('4x CPU slowdown (ms). Stalls list frame, interval and scene paint');
+  for(const result of motion)console.log('Motion',JSON.stringify(result));
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}

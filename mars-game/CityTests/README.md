@@ -1,0 +1,35 @@
+# City checks
+
+[City](https://github.com/mchusma/mars-colony/actions/workflows/city.yml) opens the offline game in Chrome. [Colony](https://github.com/mchusma/mars-colony/actions/workflows/colony.yml) runs the same map inside iOS.
+
+## Flight rules
+
+```mermaid
+stateDiagram-v2
+    state "City running" as City
+    state "Request resupply" as Ask
+    state "Ship inbound" as Ship
+    state "Independent city" as Free
+    [*] --> City : Bury Starship
+    City --> Ask : Month eight
+    City --> Ask : Window opens [imports or manual stop]
+    City --> City : Safe window passes
+    Ask --> Ask : Reload or try to dismiss
+    Ask --> Ask : Draft over budget [request disabled]
+    Ask --> City : Pass
+    Ask --> Ship : Request within budget
+    Ship --> City : Land six months later
+    Ship --> City : Land with too few beds [excess settlers return]
+    City --> Free : 120 people and all needs local for 26 months
+    Free --> Free : Next window passes
+    Free --> Ask : Player requests a stop
+    Ask --> Free : Independent city passes
+```
+
+The browser checks exercise the opening, reload, spending limit, flight, excess settlers, both kinds of pass, the independence trial and a manual stop after independence. The new game run starts with the standard ship. Only its clock is advanced. The separate forecast checks vary site, date, population, filters, controls and cargo. They compare the first shortage, population and three stores against actual play.
+
+The chart omits support changes, broadcast selection and resuming a delivery after independence. Those deliveries follow the same six-month rule. Time keeps running in menus and during flight. A mandatory request pauses the clock and cancels any unfinished gesture.
+
+## Reading the motion report
+
+Chrome reports intervals between animation frames with 4× CPU throttling. The short pan stays within the cached ground. The long pan crosses its edges. The zoom test changes the visible area. Shared runners can stall, so the log includes both typical and slow frames. Physical phones still need device profiling.

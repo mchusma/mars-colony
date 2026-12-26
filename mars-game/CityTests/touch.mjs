@@ -28,6 +28,16 @@ try{
   const screen=(x,y)=>page.evaluate(([u,v])=>project(u,v),[x,y]);
   const at=(x,y)=>screen(x,y).then(([u,v])=>page.touchscreen.tap(u,v));
   await tap('#bury');
+  const tunnelButton=page.getByRole('button',{name:'Tunnel',exact:true});
+  const solarButton=page.getByRole('button',{name:'Solar',exact:true});
+  const first=await tunnelButton.boundingBox(),second=await solarButton.boundingBox();
+  assert(first.width>=44&&first.x+first.width<=second.x&&second.width>=44);
+  await tunnelButton.tap();
+  assert(await page.evaluate(()=>tool==='tunnel'));
+  await at(.58,-1.93);
+  assert(await page.evaluate(()=>c.tunnels.length===1&&c.blocks<48&&c.alloy<80));
+  await tap('[data-cam=undo]');
+  assert(await page.evaluate(()=>!c.tunnels.length&&c.alloy===80));
   await tap('[data-tool=solar]');
   await at(1.235,.117);
   assert.equal(await page.evaluate(()=>stats.made),18);

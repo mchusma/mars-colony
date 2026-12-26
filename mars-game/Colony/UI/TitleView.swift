@@ -78,7 +78,7 @@ import SwiftUI
 
 struct TitleView: View {
     let game: Game
-    @State private var planet = Planet()
+    @State private var planet: Planet?
     @State private var cityOpen = false
     @State private var pick = 0
     @State private var confirm = false
@@ -101,7 +101,10 @@ struct TitleView: View {
                     .foregroundStyle(LinearGradient(colors: [.white, Ink.cream, Color(rgb: 0xFFCB90)], startPoint: .top, endPoint: .bottom))
                     .shadow(color: Color(rgb: 0xD94537), radius: 0, x: 0, y: 3)
                     .lineLimit(1).minimumScaleFactor(0.7)
-                SceneBox(scene: planet.scene, camera: planet.camera).background {
+                ZStack {
+                    if let planet { SceneBox(scene: planet.scene, camera: planet.camera) }
+                    else { Color.clear }
+                }.background {
                     GeometryReader { g in       // air: a soft glow just past the edge of the globe
                         let r = min(g.size.width, g.size.height) * 0.391
                         RadialGradient(stops: [.init(color: Ink.sun.opacity(0.8), location: 0.73), .init(color: Ink.coral.opacity(0.45), location: 0.8), .init(color: .clear, location: 1)], center: .center, startRadius: 0, endRadius: r * 1.33)
@@ -151,8 +154,17 @@ struct TitleView: View {
         .confirmationDialog("Replace your colony at \(game.city.site.name)?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Start a new colony", role: .destructive) { game.begin(site) }
         }
-        .onAppear { planet.show(site, animated: false) }
-        .onChange(of: pick) { planet.show(Site.all[pick], animated: !reduceMotion) }
+        .task {
+            // Present the controls before setting up SceneKit. Build the
+            // globe once per visit, even if the title view updates again.
+            guard planet == nil else { return }
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            let globe = Planet()
+            globe.show(Site.all[pick], animated: false)
+            planet = globe
+        }
+        .onChange(of: pick) { planet?.show(Site.all[pick], animated: !reduceMotion) }
     }
 
     private func arrow(_ icon: String, _ name: String, _ d: Int) -> some View {

@@ -3,11 +3,42 @@ import AVFoundation
 /// Every sound is worked out from sine waves and noise when it is first needed. There are no audio files.
 @MainActor
 enum Sound {
-    enum Effect: CaseIterable { case tap, tick, build, clear, goal, story, launch, land }
+    enum Effect: CaseIterable, Sendable { case tap, tick, build, clear, goal, story, launch, land }
 
     static var muted = false { didSet { update() } }
     static var isAwake = true { didSet { update() } }
 
+    // Audio session startup can take longer than the first frame. Pass
+    // requests in order so a mute or background event also silences taps
+    // queued while AVFoundation was connecting the output device.
+    private enum Request: Sendable { case active(Bool), effect(Effect) }
+    private static let requests: AsyncStream<Request>.Continuation = {
+        let (stream, continuation) = AsyncStream<Request>.makeStream()
+        Task { @AudioWorker in
+            for await request in stream {
+                switch request {
+                case .active(let on): Playback.setActive(on)
+                case .effect(let effect): Playback.play(effect)
+                }
+            }
+        }
+        return continuation
+    }()
+
+    private static func update() { requests.yield(.active(!muted && isAwake)) }
+
+    static func play(_ effect: Effect) {
+        if !muted && isAwake { requests.yield(.effect(effect)) }
+    }
+}
+
+@globalActor private actor AudioWorker {
+    static let shared = AudioWorker()
+}
+
+@AudioWorker private enum Playback {
+    typealias Effect = Sound.Effect
+    private static var active = false
     private nonisolated static let rate = 44_100.0
     private static let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)!
     private static let engine = AVAudioEngine()
@@ -32,7 +63,7 @@ enum Sound {
             guard preparing.insert(e).inserted else { return }
             synthesis.async {
                 let sound = make(e)
-                DispatchQueue.main.async {
+                Task { @AudioWorker in
                     preparing.remove(e)
                     cache[e] = sound
                     if engine.isRunning { play(e) }
@@ -47,8 +78,10 @@ enum Sound {
         p.play()
     }
 
-    private static func update() {
-        if muted || !isAwake {
+    static func setActive(_ on: Bool) {
+        active = on
+        if !active {
+            guard !effects.isEmpty else { return }
             band?.cancel()
             band = nil
             engine.pause()
@@ -59,7 +92,7 @@ enum Sound {
 
     /// Starts the engine, or restarts it after a phone call has stopped it.
     private static func ready() -> Bool {
-        guard !muted, isAwake else { return false }
+        guard active else { return false }
         if engine.isRunning { return true }
         if effects.isEmpty {
             #if os(iOS)

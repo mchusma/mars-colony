@@ -53,7 +53,9 @@ b,strong{font-weight:780;font-variant-numeric:tabular-nums}
 #camera button+button{border-top:1px solid var(--line)}
 #camera .on,.round{background:#ffffff10;color:var(--gold)}
 #camera #zoom{color:var(--gold);font-size:11px;font-weight:850;text-align:center}
-#dock{position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);max-width:calc(100% - 2 * var(--pad));padding:6px;display:flex;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;gap:3px}
+/* Center the scroll view in layout. WebKit can expose overlapping button
+   frames to assistive controls when the scroll view itself is translated. */
+#dock{position:absolute;bottom:var(--bottom);left:var(--pad);right:var(--pad);width:max-content;margin-inline:auto;max-width:calc(100% - 2 * var(--pad));padding:6px;display:flex;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;gap:3px}
 #dock::-webkit-scrollbar{display:none}
 .build{position:relative;flex:none;width:clamp(65px,6.1vw,89px);height:83px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .build.active{background:#fbc067;color:#15243a;box-shadow:inset 0 -3px #d88a48}
@@ -302,7 +304,7 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
  <button class="primary" id="bury">Bury Starship</button>
  <div class="glass" id="camera"></div>
  <div id="hint" class="glass" hidden></div>
- <div class="glass" id="dock"></div>
+ <div class="glass" id="dock" role="group" aria-label="Construction"></div>
  <div id="toast" hidden role="status"></div>
  <button id="restore" class="glass" aria-label="Show controls" hidden></button>
  <div id="scrim" hidden></div>

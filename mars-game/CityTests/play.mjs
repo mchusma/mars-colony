@@ -70,6 +70,8 @@ try{
   await p.mouse.move(700,435);
   await p.mouse.down();await p.mouse.move(600,420,{steps:5});await p.mouse.up();
   assert(await p.evaluate(()=>cam.x!==0));
+  await p.waitForFunction(()=>!moved&&!changed);
+  assert(await p.evaluate(()=>base.canvas.style.transform.includes('-100px')));
   await p.mouse.wheel(0,-100);await p.waitForFunction(()=>cam.z>1);
   await p.locator('[data-cam=focus]').click();
   const data=await p.evaluate(()=>{
@@ -137,7 +139,7 @@ try{
       cam.z=zoom;scaleMap();scenery();
       const x=20+index%2*810,y=20+Math.floor(index/2)*610;
       ink.save();ink.beginPath();ink.roundRect(x,y,790,505,18);ink.clip();
-      ink.drawImage(base.canvas,0,29,1200,767,x,y,790,505);
+      ink.drawImage(base.canvas,margin,margin+29,1200,767,x,y,790,505);
       ink.restore();
       ink.textBaseline='middle';ink.fillStyle='#fff7e7';ink.font='bold 33px Arial';
       ink.fillText(title,x+6,y+550);
@@ -226,7 +228,7 @@ try{
     const times=[];
     for(let i=0;i<72;i++){
       const start=performance.now();
-      cam.x=Math.sin(i/10);changed=true;
+      panTo(Math.sin(i/10),cam.y,W/2,H*.52);
       await new Promise(resolve=>requestAnimationFrame(resolve));
       times.push(performance.now()-start);
     }

@@ -18,7 +18,7 @@ button:active:not(:disabled){transform:translateY(1px)}
 svg{width:20px;height:20px;flex:none;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #game{position:fixed;inset:0;isolation:isolate;overflow:hidden}
 #ground,#action{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#action{cursor:grab}#action.tool{cursor:crosshair}#action:active{cursor:grabbing}
+#ground{will-change:transform}#action{cursor:grab}#action.tool{cursor:crosshair}#action:active{cursor:grabbing}
 #shade{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 20px #2e101735;background:linear-gradient(#16152560,transparent 24%,transparent 70%,#32162154)}
 .glass{background:var(--glass);border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 18px #22172235,inset 0 1px #ffffff0a}
 .row{display:flex;gap:10px;align-items:center}.spread{justify-content:space-between}
@@ -360,6 +360,7 @@ function report(m=c.month){
 let speed=1,elapsed=0,tool='',selection=null,hover=-1,panel='',photo=false,night=false;
 let changed=true,timer,landing=0,popEffects=[],frame=0;
 let cam={x:0,y:0,z:1,rot:0},W=0,H=0,pixel=1,unit=40;
+let margin=0,origin=[0,0],moved=false;
 const dateText=m=>['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m%12]+' '+(2038+Math.floor(m/12));
 function tell(text){
  $('toast').textContent=text;$('toast').hidden=false;
@@ -577,14 +578,25 @@ function scaleMap(){
 }
 function panTo(a,b,x,y){
  const [u,v]=unproject(x,y);
- cam.x=clamp(cam.x+a-u,1-mid,mid-2);cam.y=clamp(cam.y+b-v,1-mid,mid-2);changed=true;
+ cam.x=clamp(cam.x+a-u,1-mid,mid-2);cam.y=clamp(cam.y+b-v,1-mid,mid-2);moved=true;
+}
+// Reuse the overscan area during a drag. Repaint only after crossing its
+// boundary or changing the world, projection or lighting.
+function shiftTerrain(){
+ const [x,y]=project(0,0),dx=x-origin[0],dy=y-origin[1];
+ if(Math.max(Math.abs(dx),Math.abs(dy))>margin-2){changed=true;return}
+ base.canvas.style.transform='translate3d('+dx+'px,'+dy+'px,0)';
 }
 function resize(){
  W=innerWidth;H=innerHeight;
- pixel=Math.min(devicePixelRatio,2,Math.sqrt(2200000/(W*H)));
- for(const g of [base,front]){
-  g.canvas.width=W*pixel;g.canvas.height=H*pixel;
-  g.setTransform(pixel,0,0,pixel,0,0);
+ margin=clamp(Math.ceil(Math.min(W,H)*.24),94,188);
+ pixel=Math.min(devicePixelRatio,2,Math.sqrt(2200000/((W+margin*2)*(H+margin*2))));
+ for(const layer of [base,front]){
+  const pad=layer===base?margin:0,wide=W+2*pad,high=H+2*pad;
+  const a=layer.canvas;
+  a.width=Math.round(wide*pixel);a.height=Math.round(high*pixel);
+  a.style.width=wide+'px';a.style.height=high+'px';a.style.left=a.style.top=-pad+'px';
+  layer.setTransform(a.width/wide,0,0,a.height/high,pad*a.width/wide,pad*a.height/high);
  }
  scaleMap();
 }
@@ -857,9 +869,9 @@ function landform(k,v){
  }
 }
 function scenery(){
- g=base;
+ g=base;origin=project(0,0);g.canvas.style.transform='translate3d(0,0,0)';
  const bg=grad(0,0,W*.45,H,'#bd5944','#e68657','#f19860','#cf6348','#a94743');
- g.fillStyle=bg;g.fillRect(0,0,W,H);
+ g.fillStyle=bg;g.fillRect(-margin,-margin,W+2*margin,H+2*margin);
  // Windswept bands are continuous across lots. Only the build tool reveals the grid.
  const [cx,cy]=project(0,0),z=unit/48;
  g.save();g.translate(cx,cy);g.scale(z,z);
@@ -871,7 +883,7 @@ function scenery(){
  const visible=[];
  for(let i=0;i<N*N;i++){
   const [x,y]=project(px(i),py(i));
-  if(x< -unit*1.6||x>W+unit*1.6||y< -unit||y>H+2*unit)continue;
+  if(x< -unit*1.6-margin||x>W+unit*1.6+margin||y< -unit-margin||y>H+2*unit+margin)continue;
   visible.push({x,y,i});
  }
  visible.sort((a,b)=>a.y-b.y);
@@ -925,7 +937,7 @@ function scenery(){
   g.restore();
  }
  if(night){
-  g.fillStyle='#12214880';g.fillRect(0,0,W,H);
+  g.fillStyle='#12214880';g.fillRect(-margin,-margin,W+2*margin,H+2*margin);
   g.save();g.globalCompositeOperation='lighter';
   for(const {x,y,i} of visible){
    const b=c.tiles[i];if(!b||!connected.has(i))continue;
@@ -937,7 +949,7 @@ function scenery(){
   }
   g.restore();
  }
- if(dust(c.month)){g.fillStyle='#f7984f49';g.fillRect(0,0,W,H)}
+ if(dust(c.month)){g.fillStyle='#f7984f49';g.fillRect(-margin,-margin,W+2*margin,H+2*margin)}
  changed=false;
 }
 function overlay(now){
@@ -1336,9 +1348,10 @@ function animate(now){
   elapsed+=dt*speed;
   if(elapsed>=4000){elapsed-=4000;month()}
  }
- if(guide.hidden&&(changed||lastHover!==hover||(!reduced&&!c.due&&c.founded&&now-lastPaint>=32))){
+ if(guide.hidden&&(changed||moved||lastHover!==hover||(!reduced&&!c.due&&c.founded&&now-lastPaint>=32))){
+  if(moved&&!changed)shiftTerrain();
   if(changed)scenery();
-  overlay(now);lastPaint=now;lastHover=hover;
+  moved=false;overlay(now);lastPaint=now;lastHover=hover;
  }
  frame=requestAnimationFrame(animate);
 }

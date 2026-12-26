@@ -650,5 +650,39 @@ try{
   console.log('Verified phone viewport and backing pixels',expected);
   for(const result of compact)console.log('Phone motion',JSON.stringify(result));
   assert(compact.every(r=>r.peak<50));
+  // Compare the same four angles on one host. A second frame includes the
+  // browser's raster work and compositing after the draw calls return.
+  const layers=await retina.evaluate(async()=>{
+    const draw=paintMap,background=deposits,art=sprite,tubes=tubeLines,lights=overlay;
+    const output={},frame=()=>new Promise(r=>requestAnimationFrame(r));
+    const clear=()=>{g.fillStyle='#cf764e';g.fillRect(0,0,W,H)};
+    const before=c.month;
+    frameCity();
+    for(const flag of ['full','no tubes','no terrain','no sand','no models','no overlay','no controls','empty','full again']){
+      const reset=flag==='empty';
+      sprite=(k,...args)=>{
+        if(flag==='no sand'&&k.startsWith('groundsand')||flag==='no models'&&!k.startsWith('ground'))return;
+        art(k,...args);
+      };
+      deposits=flag==='no terrain'?()=>{}:background;
+      tubeLines=flag==='no tubes'?()=>{}:tubes;
+      overlay=flag==='no overlay'||reset?()=>{}:lights;
+      paintMap=reset?(ctx,...args)=>{g=ctx;clear()}:draw;
+      $('game').classList.toggle('photo',flag==='no controls');
+      const times=[];
+      for(let i=0;i<8;i++){
+        slowUntil=performance.now()+20000;
+        camera('turn');
+        await frame();const t=performance.now();
+        await frame();times.push(Math.round(performance.now()-t));
+        await frame();
+      }
+      output[flag]=times;
+    }
+    output.months=c.month-before;
+    sprite=art;
+    return output;
+  });
+  console.log('Turn by layer',JSON.stringify(layers));
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}

@@ -115,10 +115,10 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
 #game.start #mission{max-width:250px}
 .tree{display:grid;grid-template-columns:repeat(3,1fr);gap:11px 6px;margin:16px 0}
 .node{border-radius:11px;padding:10px 2px;min-height:73px;position:relative;border:1px solid #ffffff1f;background:#33435b;font-size:12px;font-weight:750}
-.node small{display:block;font-size:10px;letter-spacing:0;margin-top:4px}
+.node canvas{display:block;width:min(90px,10.5vh);max-width:100%;margin:-6px auto 0}.node small{display:block;font-size:10px;letter-spacing:0;margin-top:4px}
 .node.done{background:#19484d;color:var(--mint)}.node.queued{border-color:var(--gold)}.node.chosen{box-shadow:0 0 0 2px var(--blue)}
 .node.locked{background:#172337;color:#bdc9da}
-.node:nth-child(n+4):before{content:'';position:absolute;width:1px;height:11px;background:#ffffff60;left:50%;bottom:100%}
+.node:is(:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(7),:nth-child(10),:nth-child(11),:nth-child(12)):before{content:'';position:absolute;width:1px;height:11px;background:#ffffff60;left:50%;bottom:100%}
 #game.start #below{top:calc(var(--top) + 70px)}
 #game.start #camera{bottom:calc(var(--bottom) + 116px)}
 @media(max-width:800px){
@@ -131,6 +131,13 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
  #game:not(.start) #science{bottom:calc(var(--bottom) + 86px)}
  #game:not(.start) #hint{left:52%;max-width:40%;bottom:calc(var(--bottom) + 85px)}
 }
+#guide{position:absolute;inset:0;z-index:5;display:flex;align-items:center;flex-direction:column;padding-top:var(--top);background:#0c1728}
+#guide nav{width:min(94%,900px);padding:6px 8px;display:flex;gap:7px;align-items:center;justify-content:center}
+#guide .chip{height:38px;font-size:14px;padding:0 15px}
+#guideClose{margin-left:auto}
+#atlasScroll{overflow:auto;flex:1;width:100%;touch-action:pan-x pan-y;padding-bottom:var(--bottom)}
+#atlas{display:block;margin:auto;width:min(100%,950px);cursor:zoom-in}
+#atlas.large{width:1320px;cursor:zoom-out}
 </style>
 </head>
 <body>
@@ -154,6 +161,10 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
  <button id="restore" class="glass" aria-label="Show controls" hidden></button>
  <div id="scrim" hidden></div>
  <section id="sheet" class="glass" role="dialog" aria-label="Colony details" hidden></section>
+ <section id="guide" hidden aria-label="Field guide">
+  <nav><button id="guideTree" class="chip">Tech tree</button><button id="guideModels" class="chip">Buildings</button><button id="guideClose" aria-label="Close guide" class="round">✕</button></nav>
+  <div id="atlasScroll"><canvas id="atlas" width="1" height="1" aria-label="Illustrated progression. Tap to zoom."></canvas></div>
+ </section>
 </main>
 <script>
 "use strict";
@@ -422,7 +433,7 @@ function flightWindow(){
  if(localWindow()){
   nextCycle();news('Locally supplied · Flight waived');
  }else{
-  c.due=true;tool='';hover=-1;changed=true;
+  hideGuide();c.due=true;tool='';hover=-1;changed=true;
   if(photo)setPhoto(false);
   openSheet('flight');
  }
@@ -622,7 +633,7 @@ function tree(x,y,s){
  oval('#225860',x,y-8*s,5*s,8*s);oval('#49a673',x-s,y-11*s,4*s,7*s);
  oval('#9bd969',x-2*s,y-13*s,2.6*s,4*s);
 }
-function greenhouse(park){
+function greenhouse(park,t){
  cyl(0,-3,31,6,steel);cyl(0,-8,31,2,enamel);
  oval('#1b735e',0,-10,29,13);
  for(let j=0;j<10;j++){
@@ -637,6 +648,11 @@ function greenhouse(park){
  }
  g.beginPath();g.ellipse(0,-25,26,10,0,0,Math.PI);g.stroke();
  oval('#ffffffaa',-13,-31,8,3,-.58);cyl(0,-40,4,1,enamel);
+ for(let i=1;i<t;i++){
+  const x=i===1?-22:22;
+  cyl(x,5,10,7,steel);oval('#4eac79',x,-2,10,9);
+  oval('#92f7d1af',x,-3,10,10);oval('#fffde3',x-4,-8,3,1.6,-.65);
+ }
  if(park){tree(21,4,1.1);tree(13,7,.78)}
  else{box(8,8,9,8,enamel);box(8,1,9,2,brass);box(9,10,5,5,glass)}
 }
@@ -652,8 +668,8 @@ function rocket(x,y,s){
  oval('#173a55',-3,-39,4,4.6);oval('#73e6ff',-4,-40,2.6,2.4);
  poly('#fc6c41',-3,-4,0,-23,3,-5,2,4,-2,4);g.restore();
 }
-function building(k,t=1,variant=0){
- if(k==='pad'&&c.founded){
+function building(k,t=1,variant=0,buried=c.founded){
+ if(k==='pad'&&buried){
   // The hull lies under the berm. Its hatch and dock remain at grade.
   for(let i=0;i<5;i++)boulder((i-2)*11,-3,15,11+i%2*4,['#ffad68','#bf593e','#913838']);
   cyl(-1,-6,22,11,enamel);cyl(-1,-12,22.5,4,orange);
@@ -674,10 +690,10 @@ function building(k,t=1,variant=0){
   return;
  }
  box(0,2,40,5,steel);
- if(k==='garden'||k==='park'){greenhouse(k==='park');return}
+ if(k==='garden'||k==='park'){greenhouse(k==='park',t);return}
  if(k==='home'||k==='market'){
   const trim=k==='market'?brass:variant?blue:orange;
-  const n=k==='market'?1:t+1+variant;
+  const n=k==='market'?t:t+1+variant;
   for(let i=0;i<n;i++){
    const y=-4-i*13,r=31-(i>=2?5:0);
    box(0,y,r,13,enamel);strip(0,y-7,r);
@@ -697,8 +713,8 @@ function building(k,t=1,variant=0){
   box(2,11,8,8,glass);box(2,4,9,2,trim);return;
  }
  if(k==='solar'){
-  for(let j=0;j<2;j++){
-   const x=j*18-9,y=j*9-5;
+  for(let j=0;j<=t;j++){
+   const x=(j-t/2)*(t>1?11:18),y=(j-t)*12+3;
    box(x,y,10,10+t*2,steel);
    const a=y-6-t*2;
    poly('#c2eafb',x-30,a+3,x+11,a-18,x+31,a-4,x-10,a+17);
@@ -719,6 +735,14 @@ function building(k,t=1,variant=0){
   for(let j=0;j<4;j++){
    oval(j%2?'#633f46':'#ba6346',0,-3,31-j*5,14-j*2.6);
   }
+  if(t>1){
+   box(-4,-8,11,13,steel);
+   for(let j=0;j<t-1;j++){
+    const y=-21-j*16;
+    line('#ffa942',3,-11,y,-10,y-16,3,y,2,y-16,-11,y);
+    box(-4,y-15,10,3,brass);
+   }
+  }
   line('#ffca48',4,-22,-1,-22,-24,7,-35,18,-30);line('#343849',2,15,-30,15,-11);
   box(-20,1,11,11,brass);box(-20,-10,8,6,glass);box(14,1,6,5,orange);
   return;
@@ -733,25 +757,28 @@ function building(k,t=1,variant=0){
  }
  if(k==='pump'||k==='air'){
   const wet=k==='pump',p=wet?blue:enamel;
+  if(t>1){cyl(0,-11,12,23+t*8,p);cyl(0,-32-t*8,12,5,steel)}
   for(const x of [-13,11]){
    const h=24+5*t+(x<0?9:0);
    cyl(x,-5,12,h,p);cyl(x,-10,12.5,6,wet?enamel:blue);
    cyl(x,-h+2,12.5,3,steel);cyl(x,-h-5,6,3,blue);
   }
   box(1,8,12,13,enamel);box(1,-4,13,3,wet?blue:steel);
+  if(t===3)cyl(21,3,8,18,p);
   if(wet)line('#72ffff',4,-14,-25,-21,-13,-21,2,0,13);
   else for(let i=-1;i<=1;i++)line('#20405c',2,i*4-2,-9,i*4+2,-17);
   return;
  }
  if(k==='dig'||k==='works'){
   if(k==='works'){
-   for(const x of [-14,1]){
+   for(const x of (t===3?[-17,-4,10]:[-14,1])){
     cyl(x,-8,6,34+t*5,steel);cyl(x,-31,6.4,5,orange);cyl(x,-40,6.4,4,enamel);
    }
   }else{
    line('#ffbc37',5,-19,0,-8,-40,4,-5);line('#384968',3,-8,-37,-8,-5);
    line('#ffcb67',3,-18,-28,11,-44,21,-40);line('#253654',2,18,-41,18,-12);
   }
+  if(t>=2){cyl(19,-3,10,31,steel);cyl(19,-29,10,4,orange)}
   box(7,1,23,18,steel);box(7,-16,24,4,k==='dig'?brass:orange);
   strip(7,-8,23);box(-12,6,13,10,enamel);box(-12,-4,12,2,orange);
  }
@@ -1091,18 +1118,27 @@ function cityPanel(){
    note('Dust in '+((34-c.month%39+39)%39)+' mo · '+signed(report(34).made-stats.used)+' power'))+
   btn('earth','Earth support')+btn('tech','Research');
 }
+const examples=[['pit'],['pump'],['home'],['works'],['garden'],['market','park','studio'],['pit'],['air'],['lab'],['core'],['pump','garden'],['home']];
+function drawExamples(i,x,y,scale){
+ const list=examples[i];
+ for(let j=0;j<list.length;j++){
+  g.save();g.translate(x+(j-(list.length-1)*.5)*61*scale,y);
+  const s=scale*(list.length===1?1:list.length===2?.86:.76);
+  g.scale(s,s);building(list[j],i===6||i===11?3:i===10?2:1);g.restore();
+ }
+}
 function treePanel(){
  const q=route(preview),active=route(c.target),[name,points,req,keys,tip]=tech[preview];
  const cost=q.reduce((a,i)=>a+tech[i][1],0),months=Math.ceil(Math.max(0,cost-c.science)/scienceRate());
  return header('Research · +'+scienceRate()+' / mo',c.science+' available')+
-  el('div','tree',tech.map(([n,p,r],i)=>btn('preview'+i,n+label(has(i)?'Built':active.includes(i)?'→ '+p:p+' pts'),
+  el('div','tree',tech.map(([n,p,r],i)=>btn('preview'+i,'<canvas width="206" height="94"></canvas>'+n+label(has(i)?'Ready':active.includes(i)?'→ '+p:p+' pts'),
    'node '+(has(i)?'done':r.some(k=>!has(k))?'locked':'')+(active.includes(i)?' queued':'')+(i===preview?' chosen':''))).join(''))+
   card(pair(name,has(preview)?'Ready':points+' pts')+note(tip)+
    (req.length?note('Needs '+req.map(i=>names[i]).join(' + ')):'')+
    (q.length>1?el('p','note gold',q.map(i=>names[i]).join(' → ')):''))+
   (has(preview)?keys.map(k=>btn('build'+k,'Build '+types[k].name)).join(''):
    btn('study',c.target===preview?'Researching · '+months+' mo':months?'Research path · '+months+' mo':'Unlock now','primary',c.target===preview))+
-  (active.length?btn('bank','Bank points instead'):'');
+  (active.length?btn('bank','Bank points instead'):'')+btn('guide','Illustrated guide');
 }
 function inspect(){
  const b=c.tiles[selection],k=b?.k,t=c.terrain[selection];
@@ -1119,7 +1155,7 @@ function inspect(){
   (k!=='pad'?btn('remove','Clear · +'+Math.floor(d.cost/2)+' alloy','secondary warning'):'');
 }
 function menu(){
- return header(storageOK?'Autosave':'Saving unavailable',siteName)+
+ return header(storageOK?'Autosave':'Saving unavailable',siteName)+btn('guide','Illustrated guide')+
   (c.founded?btn('tech','Research')+btn('earth','Earth projects'):'')+
   card(note('Drag to move · Pinch or scroll to zoom')+note('Connect buildings by road to the ship. Tap a tool again to inspect.'))+
   c.history.map(([date,text])=>entry(text,date,'')).join('')+
@@ -1133,6 +1169,12 @@ function renderSheet(){
   won:()=>header('26 months on our own','Independent')+note('The next ship is coming to visit.')+btn('close','Keep building','primary'),
   reset:()=>header(siteName,'Erase this city?')+btn('menu','Cancel')+btn('erase','Restart','secondary warning')})[panel]()
   .replace('data-do="close"><svg','aria-label="Close" data-do="close"><svg');
+ if(panel==='tech'){
+  sheet.querySelectorAll('.node canvas').forEach((a,i)=>{
+   g=a.getContext('2d');g.lineJoin=g.lineCap='round';
+   drawExamples(i,103,68,i===11?1.05:examples[i].length===1?1.2:1.04);
+  });
+ }
  sheet.scrollTop=top;
  if(prior)sheet.querySelector('[data-do="'+prior+'"]')?.focus({preventScroll:true});
 }
@@ -1154,6 +1196,7 @@ sheet.addEventListener('click',e=>{
   save();update();return;
  }
  if(c.due)return;
+ if(a==='guide'){fieldGuide(0);return}
  if(a==='close')hideSheet();
  else if(a.startsWith('preview')){preview=Number(a.slice(7));renderSheet()}
  else if(a==='study'||a==='bank'){
@@ -1267,6 +1310,7 @@ action.addEventListener('wheel',e=>{
 },{passive:false});
 addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey||c.due)return;
+ if(!guide.hidden){if(e.key==='Escape')hideGuide();return}
  if(e.key==='Escape'){if(panel)hideSheet();else if(photo)setPhoto(false);else choose('');return}
  if(panel)return;
  const key=e.key.toLowerCase();
@@ -1296,6 +1340,165 @@ document.addEventListener('visibilitychange',()=>{
 addEventListener('pagehide',save);
 addEventListener('resize',resize);
 resize();recenter();update();if(c.due)openSheet('flight');frame=requestAnimationFrame(animate);
+</script>
+<script>
+// The guide and the simulation share the same model functions and technology data.
+const atlas=$('atlas'),guide=$('guide');
+function fieldGuide(page){
+ const prev=g,lighting=night;
+ night=false;
+ atlas.width=1320;atlas.height=page===0?1680:1790;
+ g=atlas.getContext('2d');
+ g.lineCap=g.lineJoin='round';g.textBaseline='middle';
+ const white='#fff7e7',sky='#7ad8ff',mint='#7ee4b4',amber='#ffbf71',muted='#b2c6d7',navy='#101d30';
+ const colors=[amber,sky,mint];
+ function text(str,x,y,size,color=white,weight=650,align='left'){
+  g.fillStyle=color;g.font=weight+' '+size+'px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif';
+  g.textAlign=align;g.fillText(str,x,y);
+ }
+ function panelBox(x,y,w,h,r,col,border){
+  g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=col;g.fill();
+  if(border){g.strokeStyle=border;g.lineWidth=1.6;g.stroke()}
+ }
+ function model(k,x,y,z,t=1,buried=true){
+  g.save();g.translate(x,y);g.scale(z,z);
+  oval('#050b18a8',6,5,44,16);
+  if(k==='road')road(15);else building(k,t,0,buried);
+  g.restore();
+ }
+ function plate(k,x,y,z,t=1,buried=true){
+  g.save();g.translate(x,y);g.scale(z,z);
+  box(0,9,54,9,['#dc8254','#b1563a','#803f3f']);
+  model(k,0,-3,1,t,buried);g.restore();
+ }
+ function arrow(x,y,col){
+  line(col,3,x-20,y,x+15,y);poly(col,x+8,y-8,x+21,y,x+8,y+8);
+ }
+ function village(x,y,z){
+  const blocks=[
+   ['solar','home','air','core','pit'],
+   ['lab','road','road','road','works'],
+   ['garden','road','pad','road','home'],
+   ['studio','road','road','road','market'],
+   ['pump','home','park','garden','home']
+  ];
+  g.save();g.translate(x,y);g.scale(z,z);
+  box(0,9,240,12,['#ce704c','#a5523d','#764039']);
+  for(let i=0;i<9;i++)for(let a=0;a<5;a++){
+   const b=i-a;if(b<0||b>4)continue;
+   const k=blocks[b][a];
+   g.save();g.translate((a-b)*48,(i-4)*24);
+   if(k==='road')road((a<3?1:0)|(b<3?2:0)|(a>1?4:0)|(b>1?8:0));
+   else model(k,0,0,1,k==='home'&&b<3?3:1);
+   g.restore();
+  }
+  g.restore();
+ }
+ g.fillStyle=grad(0,0,1320,atlas.height,'#12253b','#0c1728','#101e33');g.fillRect(0,0,1320,atlas.height);
+ for(let j=0;j<200;j++)oval('#cfedff83',noise(j)*1320,noise(j,2)*340,noise(j,3)*1.6+.25,1);
+ glow(1147,35,294,'#fc925535');
+ g.save();g.translate(1169,58);g.rotate(-.32);
+ g.beginPath();g.arc(0,0,82,0,tau);g.clip();
+ g.fillStyle=grad(-61,-46,60,45,'#ffdd96','#fa874f','#b84335','#512c42');g.fillRect(-82,-82,164,164);
+ for(let i=0;i<22;i++)oval(i%2?'#ffcf7536':'#992e3c53',noise(i)*160-80,noise(i,5)*160-80,20+noise(i,6)*45,3+noise(i,7)*5);
+ oval('#ffefb8',0,-78,36,9);g.restore();
+ text('C O L O N Y     /     FIELD GUIDE     0'+(page+1),56,51,20,amber,800);
+ text(page?'Building the valley':'From Starship to city',54,115,64,white,800);
+ if(page===0){
+  panelBox(54,180,1212,205,28,'#223850','#425368');
+  plate('pad',167,300,1.22,1,false);arrow(282,280,amber);
+  plate('pad',391,300,1.34,1,true);
+  text('Landing',167,356,23,white,750,'center');
+  text('Bury the hull',391,356,23,white,750,'center');
+  line('#ffffff20',2,536,208,536,357);
+  text('8 SETTLERS    /    12 BUNKS    /    4 POWER',589,220,20,amber,800);
+  for(const [i,k] of ['road','solar','dig'].entries()){
+   const x=682+i*212;model(k,x,295,1.3);
+   text(types[k].name,x,352,22,white,700,'center');
+  }
+  const pos=id=>[238+(id%3)*422,484+Math.floor(id/3)*245];
+  for(let i=0;i<3;i++){
+   const [x]=pos(i);
+   text(['01    INDUSTRY','02    LIFE SUPPORT','03    SETTLEMENT'][i],x,438,23,colors[i],800,'center');
+  }
+  // Split long routes through the open channels between columns.
+  function link(from,to,points=[],dx=0,ex=0){
+   const [sx,sy]=pos(from),[tx,ty]=pos(to),ink=colors[from%3];
+   const x=sx+dx,y=sy+181,u=tx+ex,v=ty;
+   line('#0e1c30',9,x,y,...points,u,v);
+   line(ink,3.5,x,y,...points,u,v);
+   poly(ink,u-7,v-11,u+7,v-11,u,v+1);
+   oval(ink,x,y,5,5);
+  }
+  for(const [a,b] of [[0,3],[1,4],[2,5],[3,6],[6,9],[7,10],[8,11]])link(a,b);
+  link(1,6,[572,687,445,687,445,950,326,950],-88,88);
+  link(1,7,[748,705,853,705,853,949,750,949],88,90);
+  link(2,8,[1172,687,1292,687,1292,949,1172,949],90,90);
+  link(4,10,[570,933,462,933,462,1193,570,1193],-90,-90);
+  link(3,11,[146,933,28,933,28,1176,1166,1176],-92,84);
+  link(8,9,[990,1204,315,1204],-92,77);
+  const captions=['Shallow mines','Ice pumps','Pressurized homes','Refineries  ·  Level 2','Greenhouse farms','Markets  ·  Parks  ·  Studios','Twice the yield on ore','Oxygen plants','Research labs','Dustproof reactors','+50% water and food','Level 3  ·  Faster growth'];
+  for(let i=0;i<tech.length;i++){
+   const [x,y]=pos(i),color=colors[i%3];
+   panelBox(x-184,y,368,181,22,grad(0,y,0,y+181,'#263d55','#1a2d43'),color+'70');
+   text(names[i],x-158,y+33,26,white,750);
+   text(tech[i][1]+' pts',x+158,y+34,20,color,700,'right');
+   glow(x,y+98,103,color+'24');drawExamples(i,x,y+116,i===11?1.02:i===5?1.26:1.17);
+   text(captions[i],x,y+156,21,color,650,'center');
+  }
+  panelBox(54,1454,1212,181,26,grad(0,1454,1000,1635,'#203d4b','#19344a'),'#4e7c7b');
+  text('INDEPENDENCE',92,1499,21,mint,800);
+  text('120 residents  ·  26 months',91,1553,40,white,750);
+  text('Cover every need locally. Keep building after the last delivery.',92,1596,23,muted,500);
+  village(1054,1559,.64);
+ }else{
+  const cols=[560,837,1114];
+  const rows=[
+   ['pit','Mine','Excavation','1 alloy  /  3 on ore'],
+   ['works','Refinery','Smelting','3 alloy  /  6 on ore'],
+   ['solar','Solar field','Starter kit','14 power in clear skies'],
+   ['pump','Ice pump','Ice drills','Water for 32'],
+   ['garden','Farm','Hydroponics','Food for 24  /  32 near a pump'],
+   ['air','Oxygen plant','Electrolysis','Air for 32'],
+   ['home','Homes','Pressure seals','12 beds'],
+   ['market','Market','Public halls','8 jobs']
+  ];
+  text('ARCADIA    /    BASE YIELDS',62,214,20,muted,750);
+  ['Level 1','Level 2','Level 3'].forEach((t,i)=>{
+   text(t,cols[i],193,26,colors[i],750,'center');
+   text(['Build','Smelting','3D printing'][i],cols[i],228,20,muted,600,'center');
+  });
+  for(let i=0;i<rows.length;i++){
+   const [k,n,req,info]=rows[i],y=262+i*147,price=types[k].cost;
+   panelBox(54,y,1212,137,18,i%2?'#1a2e45':'#21374d');
+   text(n,86,y+37,28,white,750);text(req,86,y+71,20,sky,700);text(info,86,y+102,21,muted,550);
+   for(let j=0;j<3;j++){
+    const x=cols[j];
+    model(k,x,y+76,1.12,j+1);
+    text((j?'+':'')+Math.ceil(price*[1,1.3,2.4][j])+' alloy',x,y+114,19,colors[j],700,'center');
+    if(j<2)arrow(x+137,y+66,'#58809a');
+   }
+  }
+  text('SINGLE LEVEL',60,1475,22,amber,800);
+  ['road','dig','park','studio','lab','core'].forEach((k,i)=>{
+   const x=148+i*205;
+   panelBox(x-94,1510,188,184,18,'#20364b');
+   model(k,x,1593,1.18);text(types[k].name,x,1634,23,white,700,'center');
+   text(types[k].cost+' alloy',x,1668,20,amber,700,'center');
+  });
+  text('Upgrade prices are additional. Homes near a market and park can grow for free.',60,1744,23,muted,500);
+ }
+ g=prev;night=lighting;
+ guide.hidden=false;
+ $('guideTree').classList.toggle('on',!page);$('guideModels').classList.toggle('on',!!page);
+ $('atlasScroll').scrollTop=0;
+}
+function hideGuide(){guide.hidden=true;atlas.width=atlas.height=1}
+$('guideClose').onclick=hideGuide;
+$('guideTree').onclick=()=>fieldGuide(0);
+$('guideModels').onclick=()=>fieldGuide(1);
+atlas.onclick=()=>atlas.classList.toggle('large');
+if(location.hash==='#guide'&&!c.due)fieldGuide(0);
 </script>
 </body>
 </html>

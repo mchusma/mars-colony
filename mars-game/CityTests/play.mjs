@@ -1,3 +1,4 @@
+import {writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -19,6 +20,16 @@ try{
   const lot=async (x,y)=>phone.touchscreen.tap(...await phone.evaluate(([x,y])=>project(x,y),[x,y]));
   const snap=async(p,name)=>{await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));await p.screenshot({path:'gallery/'+name+'.png'})};
   await snap(phone,'landing');
+  await tap('#home');
+  await doTap('guide');
+  for(const name of ['progression','buildings']){
+    if(name==='buildings')await tap('#guideModels');
+    const image=await phone.locator('#atlas').evaluate(canvas=>canvas.toDataURL().split(',')[1]);
+    writeFileSync('gallery/'+name+'.png',Buffer.from(image,'base64'));
+    assert(image.length>30000);
+  }
+  await tap('#guideClose');
+  await doTap('close');
   await tap('#bury');
   await tap('[data-tool=road]');
   await lot(1,0);

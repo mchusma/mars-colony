@@ -128,6 +128,24 @@ try{
   const fresh=await player(1200,820);
   const run=await fresh.evaluate(()=>{
     const history=[];
+    const album=document.createElement('canvas');
+    album.width=1640;album.height=1250;
+    const ink=album.getContext('2d');
+    ink.fillStyle='#101d30';ink.fillRect(0,0,album.width,album.height);
+    function capture(index,title,zoom){
+      const old=cam.z;
+      cam.z=zoom;scaleMap();scenery();
+      const x=20+index%2*810,y=20+Math.floor(index/2)*610;
+      ink.save();ink.beginPath();ink.roundRect(x,y,790,505,18);ink.clip();
+      ink.drawImage(base.canvas,0,29,1200,767,x,y,790,505);
+      ink.restore();
+      ink.textBaseline='middle';ink.fillStyle='#fff7e7';ink.font='bold 33px Arial';
+      ink.fillText(title,x+6,y+550);
+      ink.textAlign='right';ink.font='bold 22px Arial';ink.fillStyle='#ffcd81';
+      ink.fillText('MONTH '+c.month+'    /    '+c.pop+' PEOPLE',x+784,y+550);
+      ink.textAlign='left';
+      cam.z=old;scaleMap();
+    }
     let requests=0;
     function check(ok,message){if(!ok)throw Error(message+' at month '+c.month+' with '+c.alloy+' alloy, '+c.pop+' residents, '+JSON.stringify(stats))}
     function step(){
@@ -161,12 +179,12 @@ try{
         upgrade(i);
       }
     }
-    found();
+    found();capture(0,'Buried Starship',2.55);
     for(const [x,y] of [[1,0],[-1,0],[0,-1],[0,1],[-1,1]])build('road',x,y);
     build('solar',-1,-1);build('dig',-1,2);
     learn(1);sendFind();build('pump',-2,0);
     learn(0);build('pit',2,0);
-    learn(2);build('home',1,-1);
+    learn(2);build('home',1,-1);capture(1,'First mine',1.85);
     for(const x of [-2,-3,1,2,3,4])build('road',x,1);
     learn(4);build('garden',-2,2);
     for(const x of [0,1,2,3,4,-1,-2,-3])build('road',x,-2);
@@ -174,7 +192,7 @@ try{
     build('garden',3,0);
     learn(7);build('air',0,-3);
     learn(5);build('market',2,-1);build('park',1,2);build('studio',2,2);
-    c.skip=true;
+    capture(2,'Studio district',1.14);c.skip=true;
     learn(3);build('works',3,2);
     build('home',-2,-1);build('home',3,-1);
     learn(8);build('lab',1,-3);
@@ -192,11 +210,29 @@ try{
     check(c.known.length===12,'incomplete research');
     check(!c.due&&c.independent>=26,'dependent');
     hideSheet();
-    return {requests,history,months:c.month,residents:c.pop};
+    capture(3,'Independence',.94);
+    return {album:album.toDataURL().split(',')[1],requests,history,months:c.month,residents:c.pop};
   });
+  writeFileSync('gallery/journey.png',Buffer.from(run.album,'base64'));
+  delete run.album;
   console.log('Single ship to independence',JSON.stringify(run));
   await fresh.waitForFunction(()=>!popEffects.length);
   await fresh.evaluate(()=>{$('toast').hidden=true;update()});
   await snap(fresh,'settlement');
+  const cdp=await fresh.context().newCDPSession(fresh);
+  await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
+  // Diagnostic only. Shared virtual machines and physical mobile GPUs differ.
+  const motion=await fresh.evaluate(async()=>{
+    const times=[];
+    for(let i=0;i<72;i++){
+      const start=performance.now();
+      cam.x=Math.sin(i/10);changed=true;
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      times.push(performance.now()-start);
+    }
+    times.sort((a,b)=>a-b);
+    return {median:times[36].toFixed(1),p95:times[68].toFixed(1)};
+  });
+  console.log('4x CPU slowdown, pan frame intervals (ms)',motion);
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}

@@ -55,6 +55,10 @@ In a Debug copy, use `-compact` to force the reduced settings and `-stats` to se
 - `UITests` plays the opening by touch. It also checks the arrival deck and scenic controls in compact mode. Each test uses a separate temporary save.
 - `Tools/preview.sh Tools/sheet.swift <out.png> 0 4 0`: draws a sheet of models.
 
+## License
+
+Colony is available under the [MIT License](../LICENSE).
+
 ## Credits
 
 The Mars map uses the public-domain [Viking MDIM 2.1 color mosaic](https://commons.wikimedia.org/wiki/File:Mars_Viking_MDIM21_ClrMosaic_1km.jpg) by NASA and USGS, via Wikimedia Commons.

@@ -22,3 +22,7 @@ The [player and developer guide](../mars-game/README.md) covers controls, landma
 The rules live in [Colony/Engine](../mars-game/Colony/Engine). The iOS app and the browser preview use the same Swift files. Start with a small change, add a test for any rule you change, and include a screenshot for visible changes. For gameplay bugs, include the landing site, in-game date and the steps that led there. For frame drops, include the device, iOS version and approximate city size.
 
 Pull requests run the relevant checks on GitHub-hosted Linux and macOS runners.
+
+## License
+
+Colony is available under the [MIT License](../LICENSE). See the [map credits](../mars-game/README.md#credits) for the public-domain Viking imagery.

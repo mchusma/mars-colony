@@ -4,11 +4,11 @@
 
 [City guide](Docs/City.md) · [Tech tree](Docs/progression.png) · [Building upgrades](Docs/buildings.png)
 
-Open the downloaded [City.html](Colony/City.html) offline or choose **Build a city** on iOS. Both run the same simulation. Bury a ship for shelter, mine alloy, research local technology and plan shipments. Earn Earth support with broadcasts and samples. Time runs while you plan. Only a pending supply request stops it. Each site has its own save.
+Open the downloaded [City.html](Colony/City.html) offline or choose **Build a city** on iOS. Place buildings on open ground, draw curved roads and drag buildings to move them. Broadcasts and returned samples earn a bigger launch budget. Time runs until a supply request needs your decision. Each site has its own save.
 
 ![A playthrough from a buried Starship to an independent settlement](Docs/journey.png)
 
-[City tests](https://github.com/mchusma/mars-colony/actions/workflows/city.yml) play both opening strategies and a complete city in Chrome. The game caches miniature models, batches road painting and redraws terrain when the view or buildings change. The animation layer runs at up to 30 fps, with fewer effects under Reduce Motion. Chrome CPU throttling is a diagnostic. Smoothness on older physical devices still needs measurement.
+[City tests](https://github.com/mchusma/mars-colony/actions/workflows/city.yml) play a complete city in Chrome and exercise the touch controls in WebKit. The camera reuses scenery while you move. Rovers animate at up to 30 fps and respect Reduce Motion. [Motion checks](CityTests/README.md) use CPU throttling. Frame rates on older physical devices still need measurement.
 
 ## Land here
 

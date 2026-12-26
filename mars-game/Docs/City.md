@@ -1,41 +1,61 @@
 # From Starship to city
 
-[Play offline](../Colony/City.html) · [Research map](progression.png) · [Building guide](buildings.png)
+[Play offline](../Colony/City.html) · [Research](progression.png) · [Buildings](buildings.png) · [Flight rules](../CityTests/README.md)
 
-Choose **Build a city** on the iOS globe or open the downloaded `City.html` in a browser. Tap the planet for the illustrated guide. Each site saves separately on that device.
+Choose **Build a city** on the iOS globe or open the downloaded `City.html`. Tap the planet for the illustrated guide. Each site saves separately.
 
 ![Four stages of a single Arcadia settlement](journey.png)
 
-In [one complete playthrough](../CityTests/play.mjs), eight settlers drilled for ice first, surveyed a meteorite and opened a mine. Two deliveries later they had the people and equipment to grow locally. By month 85 they knew all 12 technologies. By month 279 their city of 132 had passed the independence trial.
+Try layouts without a budget in the [interactive design study](Proposals.html). Explore [daylight on desktop](Proposals.png) or [the phone layout](Proposals-phone.png). The study resets when you reload.
 
-## First month
+## Your first street
 
-Bury the ship to shelter eight people. Drag a road one lot toward the orange ore. Place a mine on the ore once **Excavation** finishes. For a water-first start, switch research to **Ice drills** and connect a pump on blue ice. Survey a gold marker for four powered months to earn four research points and a sample.
+Bury the Starship. Put a mine on orange ore and a pump near blue ice. Both work on ordinary ground at lower yields. A survey near gold recovers a sample and four research points in four powered months.
 
-Drag to pan. Pinch or scroll to zoom. The curved arrow turns the view. Tap a selected tool again to inspect buildings. On a keyboard, move with WASD, rotate with Q and E, and zoom with + and −.
+| Action | Gesture |
+| --- | --- |
+| Build | Pick a tool. Tap or drag to any open spot. |
+| Extend a road | Tap an endpoint or draw a curve. |
+| Move a building | Deselect the tool and drag the building. |
+| Inspect or upgrade | Tap a building with no tool selected. |
+| Undo | Use the back arrow soon after an edit. |
+| Pan and zoom | Drag the land. Pinch or scroll to zoom. |
+| Fit the city | Tap the four corners on the camera bar. |
+
+Short driveways are free. More distant sites include a road in their price. Draw a shared road to save alloy. On a keyboard use WASD to pan, Q and E to turn, F to frame the city, + and − to zoom, and Escape to leave a tool.
 
 ## Research
 
-The ship earns one point per month. Each powered lab adds one, up to three labs with eight residents each. Select any project to queue its prerequisites. Unspent points carry over.
+Pick any project to queue its prerequisites. The ship earns one point each month. Every eight people can staff a lab for another point, up to three labs.
 
-![The 12 technologies, their dependencies and what each unlocks](progression.png)
+![Fifteen technologies from excavation to microchips](progression.png)
 
-## Earth
+## Resupply
 
-Plan at any time. The first request comes in month eight, then every 26 months. Request settlers, alloy or supplies, or pass. Delivery takes six months. Build enough beds before arrival.
+Open Earth to plan while the city runs. The first request stops time in month eight. Choose a load or pass. Ships arrive six months later. The next launch is 26 months away.
 
 | Earth support | 1 | 2 | 3 | 4 | 5 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Credits | 60 | 80 | 100 | 120 | 140 |
 
-Spend 20 credits for eight settlers or 40 alloy, or 10 for 420 supplies. Earn a level by sending a sample or airing a program. A studio needs three powered months per show. Film a harvest with two farms, a night in the park with 24 residents, or a rover rally with two markets and 36 residents. Shortages and dependent cycles without projects can cost support.
+A returned sample or a show's premiere earns a level. Broadcast a harvest at two farms, a night in the park with 24 residents, or a rover rally with two markets and 36 residents. Each takes three powered months. Reruns keep Earth interested. Shortages and quiet periods while dependent on imports can cost support.
 
-Later windows can pass automatically once local supply reaches 95% in clear weather, housing and jobs cover everyone, mines or refineries produce alloy, power holds up in dust and reserves can cover the wait for another delivery. Edit a future order or select **Stop for the next request** to bring the decision back.
+| Cargo | Credits | Local replacement |
+| --- | ---: | --- |
+| 8 settlers | 20 | Homes near a market or park |
+| 40 alloy | 20 | Mines and refineries |
+| 420 supplies | 10 | Water, farms and oxygen |
+| 12 months of air filters | 10 | A workshop and one alloy per month |
+| 72 controller parts | 20 | Circuits stretch 24 months to 72. A chip fab ends imports. |
 
-## Growing the valley
+Safe windows can pass automatically after the first. Edit the draft or choose **Stop for next request** to take control.
 
-![Each upgradable building at levels one through three and all six single-level structures](buildings.png)
+## Independence
 
-Connect buildings to the ship along roads. Put refineries within two lots of a mine for +4 alloy per level. Keep heavy industry away from housing. Healthy neighborhoods grow near markets. Add a park, enough jobs and spare power for homes to build upward on their own.
+![Upgrades and single-level structures](buildings.png)
 
-Reach 120 people and cover local needs for 26 consecutive months without a shipment. Stored supplies can bridge dust storms. After independence you can keep building.
+Pair mines with refineries and farms with pumps. Give homes a market, a park and space away from refineries to let them add floors.
+
+A chip fab needs a workshop, circuits, a refinery, a lab, 36 people and eight spare water. Reach 120 residents and cover every need locally through dust for 26 consecutive months without a shipment. Keep building after independence.
+
+In [one playthrough](../CityTests/play.mjs), eight settlers opened a mine in month three. Three shipments and 15 technologies later, 132 residents celebrated independence in month 287.

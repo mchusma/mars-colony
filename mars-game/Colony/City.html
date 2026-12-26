@@ -1131,7 +1131,7 @@ function renderSheet(){
  sheet.classList.toggle('modal',c.due);
  sheet.innerHTML=({flight:plan,tech:treePanel,city:cityPanel,earth:earthPanel,menu,tile:inspect,
   won:()=>header('26 months on our own','Independent')+note('The next ship is coming to visit.')+btn('close','Keep building','primary'),
-  reset:()=>header(siteName,'Erase this city?')+btn('menu','Cancel')+btn('erase','Restart','secondary warning')})()
+  reset:()=>header(siteName,'Erase this city?')+btn('menu','Cancel')+btn('erase','Restart','secondary warning')})[panel]()
   .replace('data-do="close"><svg','aria-label="Close" data-do="close"><svg');
  sheet.scrollTop=top;
  if(prior)sheet.querySelector('[data-do="'+prior+'"]')?.focus({preventScroll:true});

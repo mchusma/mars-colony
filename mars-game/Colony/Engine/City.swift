@@ -12,6 +12,8 @@ struct Report: Equatable {
     var powerUsed = 0.0
     var housing = 0
     var morale = 0.0            // share of residents served by commons
+    var landmarks = 0
+    var production: [Good: Double] = [:]
     var landings = 0.0          // Starships per window
     var tonnes = 0.0            // per window
     var cargo: Double { tonnes / City.tonnesPerSeat }
@@ -30,10 +32,13 @@ struct Report: Equatable {
 }
 
 enum BuildError: Error, Equatable {
+    case junction, alreadyBuilt
     case locked(Tech), known, knowledge(Int), blocked, needs(Terrain), materials(Int), maxed, population(Int), lastPad
 
     var message: String {
         switch self {
+        case .junction: "Pick a connected surface corridor beside both buildings. Corners count."
+        case .alreadyBuilt: "That landmark is already open."
         case .locked(let t): "First learn: \(t.info.name)."
         case .known: "Mars already knows this."
         case .knowledge(let n): "Needs \(n.formatted()) more knowledge."
@@ -171,6 +176,32 @@ struct City: Codable {
         reconnect()
     }
 
+    /// Fill the entire stroke before tracing the network once.
+    mutating func pave(_ path: [Int]) -> Bool {
+        var changed = false
+        for i in path where check(.corridor, at: i) == nil {
+            materials -= Double(price(.corridor, at: i))
+            tiles[i] = Building(kind: .corridor)
+            changed = true
+        }
+        if changed { reconnect() }
+        return changed
+    }
+
+    mutating func open(_ place: Landmark, at i: Int) throws {
+        let plan = place.plan
+        guard location(of: place) == nil else { throw BuildError.alreadyBuilt }
+        guard population >= plan.residents else { throw BuildError.population(plan.residents) }
+        guard supports(place, at: i) else { throw BuildError.junction }
+        if let e = shortfall(plan.cost) { throw e }
+        tiles[i]!.landmark = place
+        materials -= Double(plan.cost)
+        let id = "place-\(place.rawValue)"
+        if seen.insert(id).inserted {
+            inbox.append(Story(id: id, title: plan.name, body: plan.memory))
+        }
+    }
+
     func checkUpgrade(at i: Int) -> BuildError? {
         guard let b = tiles[i], let cost = upgradePrice(b) else { return .maxed }
         if let t = Tier.tech[b.tier + 1], !known.contains(t) { return .locked(t) }
@@ -187,6 +218,12 @@ struct City: Codable {
     mutating func demolish(at i: Int) throws {
         guard let b = tiles[i] else { return }
         if b.kind == .pad, tiles.filter({ $0?.kind == .pad }).count == 1 { throw BuildError.lastPad }
+        // Clearing a landmark takes off the upper floor first. Keep the road intact.
+        if let place = b.landmark {
+            materials += Double(place.plan.cost) / 2
+            tiles[i]!.landmark = nil
+            return
+        }
         materials += Double(b.kind.cost) * Tier.cost[b.tier] / 2
         tiles[i] = nil
         reconnect()
@@ -198,17 +235,17 @@ struct City: Codable {
 
     /// Flood fill along corridors from every pad. Buildings switch on when they touch the network.
     private mutating func reconnect() {
-        var reached = Set<Int>()
+        var reached = [Bool](repeating: false, count: tiles.count)
         var queue = tiles.indices.filter { tiles[$0]?.kind == .pad }
-        reached.formUnion(queue)
+        for i in queue { reached[i] = true }
         while let i = queue.popLast() {
-            for j in Self.neighbors(i) where !reached.contains(j) && tiles[j] != nil {
+            for j in Self.neighbors(i) where !reached[j] && tiles[j] != nil {
                 // A pad's direct neighbors are plugged straight in; past that, only corridors carry on.
-                reached.insert(j)
+                reached[j] = true
                 if tiles[j]!.kind == .corridor { queue.append(j) }
             }
         }
-        for i in tiles.indices where tiles[i] != nil { tiles[i]!.online = reached.contains(i) }
+        for i in tiles.indices where tiles[i] != nil && tiles[i]?.online != reached[i] { tiles[i]!.online = reached[i] }
     }
 
     // MARK: Reading the colony
@@ -217,15 +254,19 @@ struct City: Codable {
         var r = Report()
         let live = tiles.indices.compactMap { i in tiles[i].flatMap { $0.online ? (i, $0) : nil } }
         for (_, b) in live {
+            if b.landmark != nil { r.landmarks += 1 }
             if b.power > 0 { r.powerMade += powerMade(b) }
             else { r.powerUsed -= b.power }
         }
         let ratio = r.powerRatio
         var made: [Good: Double] = [:]
         var commons = 0.0
+        var labs: [Double] = []
         for (i, b) in live {
-            let output = output(b) * neighborly(b.kind, at: i)
+            let bonus = neighborly(b.kind, at: i)
+            let output = output(b) * bonus
             switch b.kind {
+            case .lab: labs.append(Tier.research[b.tier] * bonus)
             case .habitat: r.housing += Int(output)
             case .pad: r.landings += output
             case .refinery: r.materials += output * max(ratio, 0.5) // kept running first, so a blackout can be repaired
@@ -234,8 +275,8 @@ struct City: Codable {
             }
         }
         r.tonnes = r.landings * starship.tonnes * site.payload
-        let labs = live.filter { $0.1.kind == .lab }.map { Tier.research[$0.1.tier] * neighborly(.lab, at: $0.0) }.sorted(by: >).prefix(6)
-        r.research = 1 + 1.2 * log10(1 + Double(population)) + labs.reduce(0, +) * ratio * (telescope > 0 ? 1.5 : 1)
+        r.research = 1 + 1.2 * log10(1 + Double(population)) + labs.sorted(by: >).prefix(6).reduce(0, +) * ratio * (telescope > 0 ? 1.5 : 1)
+        r.production = made
         if population > 0 {
             for g in Good.allCases { r.coverage[g] = made[g, default: 0] / Double(population) }
             r.morale = min(1, commons / Double(population))
@@ -262,12 +303,7 @@ struct City: Codable {
     /// Good neighbors: 15% for each friendly building next door, counting corners.
     func neighborly(_ kind: Kind, at i: Int) -> Double {
         guard let friend = kind.friend else { return 1 }
-        let (x, y) = (i % Self.size, i / Self.size)
-        var n = 0
-        for dy in -1...1 { for dx in -1...1 where (dx, dy) != (0, 0) {
-            let (a, b) = (x + dx, y + dy)
-            if (0..<Self.size).contains(a), (0..<Self.size).contains(b), tiles[b * Self.size + a]?.kind == friend { n += 1 }
-        } }
+        let n = countNearby(friend, at: i, onlineOnly: false)
         return 1 + 0.15 * Double(min(3, n))
     }
 
@@ -301,11 +337,29 @@ struct City: Codable {
         r.coverage.values.reduce(0) { $0 + max(0, 1 - $1) } * Double(population)
     }
 
-    var canClosePort: Bool { quiet == nil && wonYear == nil && population >= Self.goal && report.selfSufficient }
+    var canClosePort: Bool { population >= Self.goal && canClosePort(using: report) }
+
+    func canClosePort(using r: Report) -> Bool {
+        quiet == nil && wonYear == nil && population >= Self.goal && r.housing >= population && r.selfSufficient
+    }
+
+    /// Upper bound at full morale with today's beds. Check the weakest supply
+    /// before committing, without changing births or the independence rules.
+    func trialWarning(using r: Report) -> String? {
+        guard canClosePort(using: r), known.contains(.childhood), population < r.housing else { return nil }
+        let potential = Double(population) * pow(1 + Self.monthlyGrowth * 100 / 80, Double(Self.window))
+        let residents = min(r.housing, Int(ceil(potential)))
+        guard let g = Good.allCases.min(by: { r.production[$0, default: 0] < r.production[$1, default: 0] }),
+              let capacity = r.production[g], capacity < Double(residents) else { return nil }
+        return "Births could bring the town to \(residents.formatted()) during the trial. \(g.name) covers \(Int(capacity).formatted()). Expand production first or the port may reopen."
+    }
+
+    private static let monthlyGrowth = 0.0015
 
     // MARK: The clock
 
-    mutating func tick() {
+    @discardableResult
+    mutating func tick() -> Report {
         month += 1
         flywheels = max(0, flywheels - 1)
         telescope = max(0, telescope - 1)
@@ -314,14 +368,14 @@ struct City: Codable {
             storm = .random(in: 3...5, using: &dice)
         }
 
-        let r = report
+        let r = report, previousPopulation = population
         materials += r.materials
         knowledge += r.research
         let need = monthlyImports(r)
         let short = need > supplies
         supplies = max(0, supplies - need)
 
-        var target = 55 + 30 * r.morale
+        var target = 55 + 30 * r.morale + 2 * Double(r.landmarks)
         if short { target -= 50 }
         if r.powerRatio < 1 { target -= 20 }
         if population <= r.housing { target += 10 }
@@ -332,17 +386,18 @@ struct City: Codable {
         if population > 0, short || morale < 30 { leave(max(1, population / 50)) }
 
         if known.contains(.childhood), population >= 100, population < r.housing, morale >= 45 {
-            growth += Double(population) * 0.0015 * morale / 80
+            growth += Double(population) * Self.monthlyGrowth * morale / 80
             let n = min(Int(growth), r.housing - population)
             growth -= Double(Int(growth))
             population += n
             births += n
         }
 
+        var current = population == previousPopulation ? r : report
         if wonYear != nil {
             // Mars has proved it. The clock keeps running for anyone who wants to keep building.
         } else if let q = quiet {
-            if population < Self.goal || !report.selfSufficient {
+            if population < Self.goal || !current.selfSufficient {
                 quiet = nil
                 inbox.append(.portReopened)
             } else {
@@ -352,12 +407,14 @@ struct City: Codable {
         } else if month % Self.window == 0 {
             if launchOpen || fleet == nil { launch(special: nil) }      // nobody gave orders, so it flew as planned
             land()
+            current = report
         } else if month % Self.window == Self.window - Self.transit {
             openWindow()
         }
         if wonYear != nil, month % Self.window == Self.window - Self.transit, beyond.count < Beyond.allCases.count { launchOpen = true }
-        reachGoals()
+        reachGoals(using: current)
         tellStories()
+        return current
     }
 
     private mutating func leave(_ n: Int) { population = max(0, population - n) }
@@ -366,7 +423,7 @@ struct City: Codable {
 
     private mutating func openWindow() {
         launchOpen = true
-        var deck = Special.allCases.filter { ($0 != .village || population < 400) && ($0 != .families || year >= Self.firstCrewYear) && ($0 != .orchestra || population > 0) }
+        var deck = Special.allCases.filter { ($0 != .village || population < 400) && ($0 != .families || crewCanFly) && ($0 != .orchestra || population > 0) }
         deck.shuffle(using: &dice)
         offers = Array(deck.prefix(3))
     }
@@ -382,26 +439,19 @@ struct City: Codable {
 
     private mutating func land() {
         guard let f = fleet else { return }
-        let cargo = f.tonnes / Self.tonnesPerSeat, m = f.manifest
-        var seats = 0
-        if year >= Self.firstCrewYear, morale >= 40 {
-            seats = max(0, min(Int(cargo * m.settlers * (f.special == .families ? 1.5 : 1)), report.housing - population))
-        }
-        // Empty seats fly as supplies.
-        let supplyUnits = cargo * (m.settlers + m.supplies) - Double(seats)
-        materials += cargo * m.materials * 5
-        supplies += max(0, supplyUnits) * 100
-        population += seats
-        arrivals += seats
+        let load = Delivery(cargo: f.tonnes / Self.tonnesPerSeat, manifest: f.manifest, special: f.special,
+                            beds: report.housing - population, crew: year >= Self.firstCrewYear && morale >= 40)
+        materials += load.materials
+        supplies += load.supplies
+        population += load.people
+        arrivals += load.people
         switch f.special {
         case .scholars: knowledge += report.research * 12
         case .orchestra: morale = min(100, morale + 25)
-        case .machines: materials += cargo * 2.5
         case .village: freeBuilds += 4
-        case .seeds: supplies += cargo * 100
         case .flywheels: flywheels = Self.window
         case .telescope: telescope = Self.window
-        case .families, nil: break
+        case .machines, .seeds, .families, nil: break
         }
         landed = f
         fleet = nil
@@ -417,7 +467,7 @@ struct City: Codable {
         guard go, wonYear != nil, let b = nextBeyond, materials >= b.cost else { return }
         materials -= b.cost
         beyond.append(b)
-        inbox.append(Story(id: "beyond-\(b.rawValue)", title: "Bound for \(b.name)", body: b.pitch))
+        inbox.append(Story(id: "beyond-\(b.rawValue)", title: b == .stars ? "A light in the morning" : "Bound for \(b.name)", body: b.sendoff))
     }
 
     // MARK: Goals
@@ -426,9 +476,8 @@ struct City: Codable {
 
     private(set) var justReached: [String] = []
 
-    private mutating func reachGoals() {
+    private mutating func reachGoals(using r: Report) {
         justReached = []
-        let r = report
         for g in openGoals where g.progress(self, r) >= 1 {
             goals.insert(g.id)
             knowledge += Double(g.reward)
@@ -436,7 +485,14 @@ struct City: Codable {
         }
     }
 
-    mutating func closePort() { if canClosePort { quiet = 0 } }
+    mutating func closePort() {
+        guard canClosePort else { return }
+        // Start the trial with no outstanding deliveries or frozen launch screen.
+        fleet = nil
+        launchOpen = false
+        offers = []
+        quiet = 0
+    }
 
     // MARK: Stories
 
@@ -453,25 +509,40 @@ struct City: Codable {
     }
 
     /// One sentence from whoever is most worried.
-    var advice: String {
-        let r = report
+    var advice: String { advice(using: report) }
+
+    func advice(using r: Report) -> String {
         func has(_ k: Kind) -> Bool { tiles.contains { $0?.kind == k } }
-        if wonYear != nil { return "Mars stands on its own. Stay as long as you like." }
-        if let q = quiet { return "The port is closed. \(Self.window - q) months to prove Mars can stand alone." }
-        if canClosePort { return "Everything here is made here. Close the port when you are ready." }
+        if let q = quiet, wonYear == nil {
+            if !r.selfSufficient || population > r.housing { return "Restore power, beds and all six supplies before the next month to keep the port closed." }
+            return "Port closed · \(Self.window - q) months left in the trial."
+        }
+        if population > r.housing { return "Short \((population - r.housing).formatted()) beds. Connect more housing before next month." }
+        if population > 0 && r.powerRatio < 1 { return "Power shortfall · add \(Int(ceil(r.powerUsed - r.powerMade)).formatted()) power to restore full output." }
+        let need = monthlyImports(r)
+        if need > 0, supplies / need < Double(min(monthsToShip, 12)) {
+            return "Supplies run out in \(Int(supplies / need)) months. Expand local production or send more."
+        }
+        if wonYear != nil {
+            if let b = nextBeyond { return "Next departure for \(b.name) in \(monthsToLaunch) months. Save \(Int(b.cost).formatted()) materials." }
+            return "All six expeditions are away. The town is yours to keep building."
+        }
+        if canClosePort(using: r) { return "Everything here is made here. Close the port when you are ready." }
         if tiles.contains(where: { $0 != nil && !$0!.online }) { return "Some buildings are cut off. Run a corridor to them from a landing pad." }
-        if !has(.solar) { return "Start with a solar field beside the landing pad." }
+        if r.powerMade == 0 { return "Start with a solar field beside the landing pad." }
         if r.powerRatio < 1 { return storm > 0 ? "Dust storm. Solar is down to a third and everything is running slow." : "Not enough power. Everything is running slow." }
         if let t = Tech.allCases.first(where: { checkLearn($0) == nil }) { return "You can learn something new: \(t.info.name)." }
+        if !has(.refinery), !known.contains(.iron) { return "Learn Iron from sand to build a refinery." }
         if !has(.refinery) { return "Run a corridor to the dark ground and build a refinery on the \(site.oreGround)." }
         if !has(.well) { return "Run a corridor to the pale ground and sink a well into the \(site.waterGround)." }
         if !has(.airplant), known.contains(.oxygen) { return "Build an air plant. The sky is full of oxygen, once you split it." }
         if !has(.lab) { return "A lab will teach Mars faster than waiting on Earth." }
-        if !has(.greenhouse) { return "The first crew will want something green." }
-        if !has(.habitat) { return "The first crew lands in 2038. They need somewhere to sleep." }
-        if population == 0 { return year < Self.firstCrewYear ? "Robots only until 2038. Get the shelters ready." : "Beds are ready. Settlers come with the next Starship." }
-        let need = monthlyImports(r)
-        if need > 0, supplies / need < Double(min(monthsToShip, 12)) { return "Earth supplies run out in \(Int(supplies / need)) months. Send more, or make more here." }
+        if !has(.greenhouse) { return known.contains(.soil) ? "Build a greenhouse near a well for extra food." : "Learn Soil washing to grow food here." }
+        if !has(.habitat) { return "Build habitats before the crew arrives. Each one sleeps ten." }
+        if population == 0 {
+            if year < Self.firstCrewYear && !crewCanFly { return "Crew flights land from 2038. Speed up when you’re ready." }
+            return "Beds are ready. Reserve seats for settlers at the launch window."
+        }
         if morale < 45 { return "People are thinking about going home. Build a commons." }
         if population >= r.housing * 9 / 10 { return "The beds are full. Build or upgrade habitats." }
         if let g = Good.allCases.first(where: { g in

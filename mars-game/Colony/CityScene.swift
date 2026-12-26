@@ -8,6 +8,9 @@ final class CityScene {
     private let arm = SCNNode()
     private let town = SCNNode()
     private let cursor = SCNNode()
+    private var markers: SCNNode?
+    private var markerHeight: Float = 0
+    private var landmarks: [Int: (kind: Landmark, node: SCNNode)] = [:]
     private let sun = SCNNode()
     private let rigLight = SCNNode()
     private let ground: SCNNode
@@ -15,17 +18,26 @@ final class CityScene {
     private var parked: [Int: SCNNode] = [:]
     private let fill = SCNNode()
     private var dusty = false
-    private var shown: [Int: (key: String, mesh: Mesh, warning: SCNNode?)] = [:]
+    private var shown: [Int: (key: String, mesh: Mesh, warning: SCNNode?, block: Block)] = [:]
     private var meshes: [String: Mesh] = [:]
-    /// The city is drawn in blocks of 6 by 6 tiles. A block is rebuilt when something in it changes.
-    private var blocks: [Int: SCNNode] = [:]
-    private var stale: Set<Int> = []
+    /// Keep roads separate so drawing one never recopies the surrounding towers.
+    private struct Block: Hashable {
+        let first: Int
+        let roads: Bool
+
+        init(_ i: Int, roads: Bool) {
+            first = (i / City.size / 6 * City.size + i % City.size / 6) * 6
+            self.roads = roads
+        }
+    }
+    private var blocks: [Block: SCNNode] = [:]
+    private var stale: Set<Block> = []
     private var rising: [Int: SCNNode] = [:]    // drawn alone while they pop up
     private var isLive = false
     private var prototypes: [String: SCNNode] = [:]
     private let half = Float(City.size / 2)
 
-    init(city: City) {
+    init(city: City, firstLanding: Bool = false) {
         scene.background.contents = hex(0x8a4a30)
         scene.lightingEnvironment.contents = Surfaces.sky()
         scene.lightingEnvironment.intensity = 1.0
@@ -33,9 +45,7 @@ final class CityScene {
         lens.usesOrthographicProjection = true
         lens.orthographicScale = 6
         lens.zFar = 220
-        lens.wantsHDR = true
         lens.wantsExposureAdaptation = false
-        lens.bloomIntensity = 0.55
         lens.bloomThreshold = 1.0
         lens.bloomBlurRadius = 8
         lens.saturation = 1.08
@@ -57,8 +67,6 @@ final class CityScene {
         light.castsShadow = true
         light.shadowMode = .deferred
         light.shadowColor = hex(0x2a1028, 0.62)
-        light.shadowMapSize = CGSize(width: 2048, height: 2048)
-        light.shadowSampleCount = 8
         light.shadowRadius = 3
         light.shadowBias = 2
         light.orthographicScale = 14
@@ -80,17 +88,27 @@ final class CityScene {
         // A bright frame around the chosen tile.
         let frame = Mesh()
         frame.grounded = false
-        for (k, turn) in [Float(0), .pi / 2, .pi, -.pi / 2].enumerated() {
-            frame.at(.zero, turn: turn) { frame.box(1.02, 0.02, 0.025, at: [0, 0.01, 0.5 + Float(k) * 0], bevel: 0, 0xffd890, .glow, gain: 1.6) }
+        for turn in [Float(0), .pi / 2, .pi, -.pi / 2] {
+            frame.at(.zero, turn: turn) { frame.box(1.02, 0.02, 0.025, at: [0, 0.01, 0.5], bevel: 0, 0xffd890, .glow, gain: 1.6) }
         }
         cursor.addChildNode(frame.node())
         cursor.isHidden = true
         cursor.castsShadow = false
         scene.rootNode.addChildNode(cursor)
+        setEconomyMode(Mesh.compact)
+        self.light()
         fly()
         sync(city)
         isLive = true
-        for i in Self.pads(city) { park(city.starship, at: i) }
+        if !firstLanding { for i in Self.pads(city) { park(city.starship, at: i) } }
+    }
+
+    func setEconomyMode(_ enabled: Bool) {
+        camera.camera?.wantsHDR = !enabled
+        camera.camera?.bloomIntensity = enabled ? 0 : 0.55
+        let size: CGFloat = enabled ? 1024 : 2048
+        sun.light?.shadowMapSize = CGSize(width: size, height: size)
+        sun.light?.shadowSampleCount = enabled ? 2 : 8
     }
 
     func showGrid(_ on: Bool) { Ground.showGrid(on, in: ground) }
@@ -121,7 +139,9 @@ final class CityScene {
     func tile(from near: SCNVector3, to far: SCNVector3) -> Int? {
         let a = SIMD3<Float>(near), b = SIMD3<Float>(far)
         guard abs(b.y - a.y) > 0.0001 else { return nil }
-        let p = a + (b - a) * (-a.y / (b.y - a.y))
+        // Project diamonds sit above a corridor. Pick on the very same plane
+        // so the far edge still maps to that corridor after a camera rotation.
+        let p = a + (b - a) * ((markerHeight - a.y) / (b.y - a.y))
         let x = Int((p.x + half + 0.5).rounded(.down)), y = Int((p.z + half + 0.5).rounded(.down))
         guard (0..<City.size).contains(x), (0..<City.size).contains(y) else { return nil }
         return y * City.size + x
@@ -134,9 +154,47 @@ final class CityScene {
         if let i { cursor.simdPosition = place(i) + [0, 0.03, 0] }
     }
 
-    // MARK: Blocks
+    func focus(_ i: Int) {
+        rig.simdPosition = place(i)
+        rigLight.simdPosition = place(i)
+        zoom = 4
+    }
 
-    private func block(_ i: Int) -> Int { i / City.size / 6 * 100 + i % City.size / 6 }
+    /// A single draw call for every usable site. Amber dots mark deposits
+    /// that still need a route. Green diamonds are ready to connect.
+    func guide(_ city: City, kind: Kind? = nil, project: Landmark? = nil) {
+        markers?.removeFromParentNode()
+        markers = nil
+        markerHeight = project != nil ? 0.3 : (kind != nil && kind != .pad ? 0.045 : 0)
+        showGrid(kind != nil || project != nil)
+        guard kind != nil || project != nil else { return }
+        if kind == .pad { return }
+        let m = Mesh()
+        m.grounded = false
+        for i in city.tiles.indices {
+            let linked: Bool
+            if let project {
+                guard city.supports(project, at: i) else { continue }
+                linked = true
+            } else if let kind {
+                guard city.tiles[i] == nil, city.terrain[i] != .rock,
+                      kind.requiredTerrain == nil || kind.requiredTerrain == city.terrain[i] else { continue }
+                linked = city.connected(at: i)
+                guard linked || kind.requiredTerrain != nil else { continue }
+            } else { continue }
+            let p = place(i) + [0, markerHeight, 0]
+            let r: Float = project == nil ? 0.105 : 0.235
+            m.face([p + [r,0,0], p + [0,0,-r], p + [-r,0,0], p + [0,0,r]],
+                   linked ? 0x52ffbd : 0xffbd46, .glow, gain: 1.5)
+        }
+        guard m.triangles > 0 else { return }
+        let node = m.node()
+        node.castsShadow = false
+        town.addChildNode(node)
+        markers = node
+    }
+
+    // MARK: Blocks
 
     private func building(_ key: String, _ make: () -> Mesh) -> Mesh {
         if let m = meshes[key] { return m }
@@ -145,9 +203,14 @@ final class CityScene {
         return m
     }
 
-    private func rebuild(_ k: Int) {
+    private func rebuild(_ k: Block) {
         let all = Mesh()
-        for (i, b) in shown where block(i) == k && rising[i] == nil { all.add(b.mesh, at: place(i)) }
+        for row in 0..<6 {
+            let start = k.first + row * City.size
+            for i in start..<(start + 6) where rising[i] == nil {
+                if let b = shown[i], b.block == k { all.add(b.mesh, at: place(i)) }
+            }
+        }
         blocks[k]?.removeFromParentNode()
         blocks[k] = nil
         guard all.triangles > 0 else { return }
@@ -159,7 +222,7 @@ final class CityScene {
     /// Pops a building up with a little bounce, then folds it into its block.
     private func rise(_ i: Int, _ mesh: Mesh, from: Float) {
         rising[i]?.removeFromParentNode()
-        let node = mesh.node()
+        let node = prototype("rise-\(ObjectIdentifier(mesh))") { mesh.node() }.clone()
         node.simdPosition = place(i)
         node.simdScale = [1, from, 1]
         town.addChildNode(node)
@@ -171,7 +234,7 @@ final class CityScene {
             DispatchQueue.main.async { [weak self] in
                 guard let self, rising[i] === node else { return }
                 rising[i] = nil
-                rebuild(block(i))
+                rebuild(Block(i, roads: false))
                 node.removeFromParentNode()
             }
         }
@@ -179,10 +242,20 @@ final class CityScene {
 
     // MARK: Sync
 
-    func sync(_ city: City) {
+    func sync(_ city: City, animateEdits: Bool = true) {
         for i in city.tiles.indices {
+            if landmarks[i]?.kind != city.tiles[i]?.landmark {
+                landmarks.removeValue(forKey: i)?.node.removeFromParentNode()
+                if let place = city.tiles[i]?.landmark {
+                    let node = Models.landmark(place)
+                    node.simdPosition = self.place(i)
+                    town.addChildNode(node)
+                    landmarks[i] = (place, node)
+                }
+            }
             guard let b = city.tiles[i] else {
-                if let old = shown.removeValue(forKey: i) { old.warning?.removeFromParentNode(); stale.insert(block(i)) }
+                rising.removeValue(forKey: i)?.removeFromParentNode()
+                if let old = shown.removeValue(forKey: i) { old.warning?.removeFromParentNode(); stale.insert(old.block) }
                 continue
             }
             var key = "\(b.kind.rawValue)-\(b.tier)"
@@ -191,21 +264,25 @@ final class CityScene {
                 let open = [i % n < n - 1 ? i + 1 : nil, i % n > 0 ? i - 1 : nil, i / n < n - 1 ? i + n : nil, i / n > 0 ? i - n : nil]
                 key += "-" + open.map { $0.flatMap { city.tiles[$0] } == nil ? "0" : "1" }.joined()
             }
-            let full = key + (b.online ? "" : "-off")
-            if shown[i]?.key == full { continue }
+            // Connectivity changes the warning, not the building geometry.
+            if let old = shown[i], old.key == key {
+                if b.online != (old.warning == nil) {
+                    old.warning?.removeFromParentNode()
+                    shown[i]?.warning = b.online ? nil : addWarning(i)
+                }
+                continue
+            }
+            let block = Block(i, roads: b.kind == .corridor)
             let isNew = shown[i] == nil
             shown[i]?.warning?.removeFromParentNode()
             let variant = b.kind == .habitat ? (i * 7 + i / City.size * 3) % 6 : 0
             let mesh = building("\(key)/\(variant)") { Models.mesh(b.kind, b.tier, sides: key.suffix(4).map { $0 == "1" }, variant: variant) }
-            var light: SCNNode?
-            if !b.online {
-                light = warning()
-                light!.simdPosition += place(i)
-                town.addChildNode(light!)
-            }
-            shown[i] = (full, mesh, light)
-            stale.insert(block(i))
-            if isLive, b.kind != .corridor { rise(i, mesh, from: isNew ? 0.05 : 0.7) }
+            let light = b.online ? nil : addWarning(i)
+            shown[i] = (key, mesh, light, block)
+            let animate = animateEdits && isLive && b.kind != .corridor
+            if !animate { rising.removeValue(forKey: i)?.removeFromParentNode() }
+            if !isNew || !animate { stale.insert(block) }
+            if animate { rise(i, mesh, from: isNew ? 0.05 : 0.7) }
         }
         for k in stale { rebuild(k) }
         stale = []
@@ -213,6 +290,11 @@ final class CityScene {
             ship.removeFromParentNode()
             parked[i] = nil
         }
+        weather(city)
+    }
+
+    func weather(_ city: City) {
+        guard dusty != (city.storm > 0) else { return }
         // Dust thickens the air and dims the sun.
         scene.fogColor = hex(0xc27a4a)
         scene.fogStartDistance = city.storm > 0 ? 20 : 0
@@ -257,7 +339,7 @@ final class CityScene {
     // MARK: Ships
 
     private static func pads(_ city: City) -> [Int] {
-        Array(city.tiles.indices.filter { city.tiles[$0]?.kind == .pad && city.tiles[$0]!.online }.prefix(12))
+        Array(city.tiles.indices.lazy.filter { city.tiles[$0]?.kind == .pad && city.tiles[$0]!.online }.prefix(Mesh.compact ? 5 : 12))
     }
 
     @discardableResult private func park(_ version: Starship, at i: Int) -> SCNNode {
@@ -291,7 +373,7 @@ final class CityScene {
             let cloud = SCNNode()
             cloud.simdPosition = ground
             town.addChildNode(cloud)
-            cloud.runAction(.sequence([.wait(duration: wait + 1.6), .run { $0.addParticleSystem(Self.dust(rate: 160, spread: 1.6)) }, .wait(duration: 1.3),
+            cloud.runAction(.sequence([.wait(duration: wait + 1.6), .run { $0.addParticleSystem(Self.dust(rate: Mesh.compact ? 44 : 160, spread: 1.6)) }, .wait(duration: 1.3),
                                        .run { $0.particleSystems?.first?.birthRate = 0 }, .wait(duration: 2), .removeFromParentNode()]))
         }
     }
@@ -343,13 +425,20 @@ final class CityScene {
         }
     }
 
+    private func addWarning(_ i: Int) -> SCNNode {
+        let node = prototype("warning") { warning() }.clone()
+        node.simdPosition += place(i)
+        town.addChildNode(node)
+        node.runAction(.repeatForever(.sequence([.fadeOpacity(to: 0.2, duration: 0.6), .fadeOpacity(to: 1, duration: 0.6)])))
+        return node
+    }
+
     private func warning() -> SCNNode {
         let m = Mesh()
         m.grounded = false
         m.ball(0.075, at: .zero, sides: 12, 0xff4a3a, .glow, gain: 2)
         let n = m.node()
         n.simdPosition = [0, 1.15, 0]
-        n.runAction(.repeatForever(.sequence([.fadeOpacity(to: 0.2, duration: 0.6), .fadeOpacity(to: 1, duration: 0.6)])))
         return n
     }
 

@@ -34,9 +34,9 @@ enum Special: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .scholars: "A year of research, all at once"
         case .orchestra: "+25 morale"
-        case .machines: "Half again as many materials as a full hold"
+        case .machines: "Adds half a hold of materials"
         case .village: "The next 4 new buildings are free"
-        case .seeds: "Double the supplies of an ordinary hold"
+        case .seeds: "Adds a full hold of supplies"
         case .families: "Half again as many settlers, if there are beds"
         case .flywheels: "Storms do nothing to solar power for 26 months"
         case .telescope: "Labs work half again as fast for 26 months"
@@ -124,4 +124,45 @@ struct Goal: Identifiable {
         Goal(id: "million", text: "Reach one million residents", reward: 200, progress: people(1_000_000)),
         Goal(id: "alone", text: "Close the port and last 26 months", reward: 0, progress: { c, _ in c.wonYear != nil ? 1 : Double(c.quiet ?? 0) / 26 }),
     ]
+}
+
+extension Beyond {
+    var sendoff: String {
+        switch self {
+        case .phobos: "The welders on Phobos switched on their work lights at dusk. From the arrival deck you can just make them out."
+        case .earth: "In the crate marked FRAGILE, a set of coffee cups made of red clay. One for every classroom that sent us a letter."
+        case .ceres: "The new station wants a name for its first street. The crew sent back a picture of the sign. It reads Mars Avenue."
+        case .europa: "The probe carries a microphone. The people who built it have booked the theater for the first sounds from under the ice."
+        case .titan: "Folded into the cargo bay are sixteen pairs of wings, in four sizes. The smallest pair is yellow."
+        case .stars: "For a few mornings there was a new light in the east. On the last one, half the city took breakfast up to the windows. Downstairs, someone put another loaf in the oven."
+        }
+    }
+}
+
+/// The launch screen and the dock use the same arithmetic. Empty seats carry supplies.
+struct Delivery {
+    let seats: Int
+    let people: Int
+    let materials: Double
+    let supplies: Double
+
+    init(cargo: Double, manifest m: Manifest, special: Special?, beds: Int, crew: Bool) {
+        // Slider steps are decimal fractions. Preserve whole loads at a boundary
+        // (e.g. 1,999.9999999999995 supplies should last all 250 months).
+        func exact(_ n: Double) -> Double { abs(n - n.rounded()) < 1e-7 ? n.rounded() : n }
+        seats = Int(exact(cargo * m.settlers * (special == .families ? 1.5 : 1)))
+        people = crew ? max(0, min(seats, beds)) : 0
+        materials = exact(cargo * (m.materials * 5 + (special == .machines ? 2.5 : 0)))
+        let space = max(0, cargo - cargo * m.materials - Double(people))
+        supplies = exact((space + (special == .seeds ? cargo : 0)) * 100)
+    }
+
+    /// Assume today's production and population remain steady during the crossing.
+    func runway(in city: City, using r: Report) -> Int? {
+        let demand = Double(city.population + people)
+        let need = Good.allCases.reduce(0.0) { $0 + max(0, demand - r.production[$1, default: 0]) }
+        guard need > 0.000001 else { return nil }
+        let onHand = max(0, city.supplies - city.monthlyImports(r) * Double(City.transit))
+        return Int(min(Double(Int.max / 2), (onHand + supplies) / need))
+    }
 }

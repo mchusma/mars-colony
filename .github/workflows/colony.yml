@@ -2,14 +2,24 @@ name: Colony
 on:
   workflow_dispatch:
   push:
-    paths: ["mars-game/**", ".github/workflows/colony.yml"]
+    paths: &game ["mars-game/Colony/**", "mars-game/Colony.xcodeproj/**", "mars-game/EngineTests/**", "mars-game/UITests/**", "mars-game/Tools/**", "mars-game/Package.swift", ".github/workflows/colony.yml"]
+  pull_request:
+    paths: *game
 permissions:
   contents: read
 concurrency:
   group: colony-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  build:
+  rules:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift engine tests and scripted campaigns
+        working-directory: mars-game
+        run: swift test -c release
+  release:
     runs-on: macos-26
     timeout-minutes: 60
     defaults:
@@ -17,8 +27,6 @@ jobs:
         working-directory: mars-game
     steps:
       - uses: actions/checkout@v4
-      - name: Rule tests
-        run: Tools/check.sh | tee rules.txt && grep -q "all rule tests pass" rules.txt
       - name: Release build for iPhone
         run: xcodebuild -project Colony.xcodeproj -target Colony -configuration Release -sdk iphoneos SYMROOT="$RUNNER_TEMP/release" CODE_SIGNING_ALLOWED=NO build | tail -40
         shell: bash -eo pipefail {0}
@@ -29,18 +37,29 @@ jobs:
           kb=$(du -sk "$app" | cut -f1)
           echo "Colony.app is $kb KB uncompressed" | tee -a "$GITHUB_STEP_SUMMARY"
           test "$kb" -lt 100000
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mars-game
+    steps:
+      - uses: actions/checkout@v4
       - name: Play it with real touches
         run: |
           mkdir -p "$PWD/shots"
           id=$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ \(' | grep -oE '[0-9A-F-]{36}' | tail -1)
+          test -n "$id"
           echo "PHONE=$id" >> "$GITHUB_ENV"
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
-          TEST_RUNNER_SHOTS="$PWD/shots" xcodebuild test -project Colony.xcodeproj -scheme Colony -destination "id=$id" -derivedDataPath "$RUNNER_TEMP/dd" -parallel-testing-enabled NO 2>&1 | grep -E "Test Case|error:|XCTAssert|TEST |PLAY" | tail -60
+          TEST_RUNNER_SHOTS="$PWD/shots" xcodebuild test -project Colony.xcodeproj -scheme Colony -destination "id=$id" -derivedDataPath "$RUNNER_TEMP/dd" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Play.xcresult" 2>&1 | tee "$RUNNER_TEMP/play.log" | grep -E "Test Case|error:|XCTAssert|TEST |PLAY|Executed [0-9]+ tests"
         shell: bash -eo pipefail {0}
       - name: Pictures of grown colonies, on a phone and an iPad
         if: ${{ !cancelled() && env.PHONE != '' }}
         run: |
-          for c in EM-16,2046 AP-9,2085 PM-1,2100; do Tools/preview.sh Tools/save.swift "$RUNNER_TEMP/$c.json" "$c"; done
+          cat Colony/Engine/*.swift EngineTests/bot.swift Tools/save.swift > "$RUNNER_TEMP/main.swift"
+          xcrun swiftc -O "$RUNNER_TEMP/main.swift" -o "$RUNNER_TEMP/grow"
+          for c in EM-16,2046 AP-9,2085 PM-1,2100; do "$RUNNER_TEMP/grow" "$RUNNER_TEMP/$c.json" "$c"; done
           pad=$(xcrun simctl list devices available | grep -E 'iPad' | grep -oE '[0-9A-F-]{36}' | head -1)
           xcrun simctl boot "$pad"; xcrun simctl bootstatus "$pad" -b
           app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Colony.app"
@@ -59,6 +78,17 @@ jobs:
           shoot "$PHONE" city AP-9,2085 0.5
           shoot "$PHONE" million PM-1,2100 0.27
           shoot "$pad" ipad AP-9,2085 0
+      - name: Collect simulator diagnostics
+        if: always()
+        run: |
+          if test -d "$RUNNER_TEMP/Play.xcresult"; then
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Play.xcresult" --output-path "$PWD/shots/attachments"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: simulator-log
+          path: ${{ runner.temp }}/play.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

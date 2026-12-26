@@ -33,7 +33,7 @@ enum Ground {
     }
 
     private static func land(_ city: City) -> SCNNode {
-        let n = 150, size: Float = 150, step = size / Float(n)
+        let n = Mesh.compact ? 76 : 150, size: Float = 150, step = size / Float(n)
         let site = city.site, hills = Float(site.hills)
         var dice = Dice(state: UInt64(abs(site.longitude) * 100))
         let craters = (0..<12).map { _ -> (SIMD2<Float>, Float) in
@@ -74,7 +74,7 @@ enum Ground {
         g.firstMaterial = material(city)
         let node = SCNNode(geometry: g)
         node.name = "land"
-        node.castsShadow = hills > 0.6
+        node.castsShadow = !Mesh.compact && hills > 0.6
         return node
     }
 
@@ -115,6 +115,8 @@ enum Ground {
         return m
     }
 
+    // On smaller GPUs skip the three expensive per-fragment relief samples.
+    // Keep the resource edges, dust colors, lighting and grid identical.
     private static let shader = """
     #pragma arguments
     texture2d<float, access::sample> mask;
@@ -181,6 +183,7 @@ enum Ground {
     col += glint * float3(0.20, 0.30, 0.55) * (0.4 + gh(gi + 4.0));
 
     // Water-bearing ground: polygons of dusty ice, or pale layered salts at Meridiani.
+    if (ice > 0.001) {
     float2 cell = gcell(gp * 2.1 + warp * 0.5);
     float crack = 1.0 - smoothstep(0.02, 0.10, cell.y);
     float3 frost = mix(float3(0.16, 0.56, 0.72), float3(0.62, 0.90, 0.95), smoothstep(0.3, 0.7, gf(gp * 2.0 + 5.0)));
@@ -188,14 +191,9 @@ enum Ground {
     frost = mix(frost, col, 0.45 * smoothstep(0.5, 0.78, gf(gp * 1.7 + 11.0)));
     frost = mix(frost, float3(0.05, 0.27, 0.42), crack * 0.6 * (1.0 - sulfate * 0.5));
     col = mix(col, frost, ice);
+    }
 
-    // Fine relief from the slope of the height function.
-    float e = 0.018, h0 = grelief(gp) - crack * ice * 0.02;
-    float2 slope = float2(grelief(gp + float2(e, 0)) - crack * ice * 0.02 - h0, grelief(gp + float2(0, e)) - crack * ice * 0.02 - h0) / e;
-    slope *= mix(0.95, 0.35, max(ice, ore * 0.4));
-    float3 wn = normalize((scn_frame.inverseViewTransform * float4(_surface.normal, 0.0)).xyz);
-    wn = normalize(wn - float3(slope.x, 0.0, slope.y));
-    _surface.normal = normalize((scn_frame.viewTransform * float4(wn, 0.0)).xyz);
+    \(Mesh.compact ? "" : relief)
 
     float2 line = abs(fract(gp + 0.5) - 0.5);
     float edge = 1.0 - smoothstep(0.012, 0.03, 0.5 - max(line.x, line.y) < 0.03 ? 0.5 - max(line.x, line.y) : 1.0);
@@ -204,6 +202,16 @@ enum Ground {
 
     _surface.diffuse = float4(col, 1.0);
     _surface.roughness = mix(mix(0.96, 0.42, ice * (1.0 - sulfate)), 0.62, ore);
+    """
+
+    private static let relief = """
+    // Fine relief from the slope of the height function.
+    float e = 0.018, h0 = grelief(gp);
+    float2 slope = float2(grelief(gp + float2(e, 0)) - h0, grelief(gp + float2(0, e)) - h0) / e;
+    slope *= mix(0.95, 0.35, max(ice, ore * 0.4));
+    float3 wn = normalize((scn_frame.inverseViewTransform * float4(_surface.normal, 0.0)).xyz);
+    wn = normalize(wn - float3(slope.x, 0.0, slope.y));
+    _surface.normal = normalize((scn_frame.viewTransform * float4(wn, 0.0)).xyz);
     """
 
     // MARK: Rocks

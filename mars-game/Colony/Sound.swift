@@ -8,7 +8,7 @@ enum Sound {
     static var muted = false { didSet { update() } }
     static var isAwake = true { didSet { update() } }
 
-    private static let rate = 44_100.0
+    private nonisolated static let rate = 44_100.0
     private static let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)!
     private static let engine = AVAudioEngine()
     private static let room = AVAudioUnitReverb()
@@ -16,17 +16,34 @@ enum Sound {
     private static var effects: [AVAudioPlayerNode] = [], notes: [AVAudioPlayerNode] = []
     private static var nextEffect = 0, nextNote = 0
     private static var cache: [Effect: AVAudioPCMBuffer] = [:]
-    private static var toneCache: [Int: AVAudioPCMBuffer] = [:]
+    // Synthesize samples serially away from the render and UI threads.
+    private static let synthesis = DispatchQueue(label: "colony.synthesis", qos: .userInitiated)
+    private static var preparing = Set<Effect>()
+    private static let toneCache: NSCache<NSNumber, AVAudioPCMBuffer> = {
+        let cache = NSCache<NSNumber, AVAudioPCMBuffer>()
+        cache.totalCostLimit = 8 * 1024 * 1024
+        return cache
+    }()
     private static var band: Task<Void, Never>?
 
     static func play(_ e: Effect) {
         guard ready() else { return }
-        let b = cache[e] ?? make(e)
-        cache[e] = b
+        guard let b = cache[e] else {
+            guard preparing.insert(e).inserted else { return }
+            synthesis.async {
+                let sound = make(e)
+                DispatchQueue.main.async {
+                    preparing.remove(e)
+                    cache[e] = sound
+                    if engine.isRunning { play(e) }
+                }
+            }
+            return
+        }
         let p = effects[nextEffect % effects.count]
         nextEffect += 1
         p.stop()
-        p.scheduleBuffer(b)
+        p.scheduleBuffer(b, completionHandler: nil)
         p.play()
     }
 
@@ -35,6 +52,8 @@ enum Sound {
             band?.cancel()
             band = nil
             engine.pause()
+            for p in notes + effects { p.stop() }
+            toneCache.removeAllObjects()
         } else { _ = ready() }
     }
 
@@ -69,40 +88,61 @@ enum Sound {
         let high = [74, 76, 78, 81, 83, 86]
         var k = 0
         while !Task.isCancelled {
-            for n in chords[k] { tone(n, long: true) }
+            await playNotes(chords[k], long: true)
             for _ in 0..<4 {
                 try? await Task.sleep(for: .milliseconds(1700 + Int.random(in: 0...500)))
                 if Task.isCancelled { return }
-                if Int.random(in: 0..<5) < 2 { tone(high.randomElement()!, long: false) }
+                if Int.random(in: 0..<5) < 2 { await playNotes([high.randomElement()!], long: false) }
             }
             k = (k + [1, 1, 2, 5].randomElement()!) % chords.count
         }
     }
 
-    private static func tone(_ midi: Int, long: Bool) {
-        guard engine.isRunning else { return }
-        let key = long ? midi : -midi
-        let b = toneCache[key] ?? {
-            let f = 440 * pow(2, Double(midi - 69) / 12), length = long ? 10.0 : 3.5
-            return render(length) { t in
-                if long {
-                    let env = min(1, t / 3) * min(1, (length - t) / 4)
-                    return env * 0.055 * (sin(2 * .pi * f * t) + 0.5 * sin(2 * .pi * f * 1.003 * t) + 0.25 * sin(4 * .pi * f * t) * (0.6 + 0.4 * sin(t)))
-                }
-                return 0.07 * min(1, t * 80) * exp(-t * 1.8) * (sin(2 * .pi * f * t) + 0.3 * sin(6 * .pi * f * t) * exp(-t * 5))
+    private static func playNotes(_ pitches: [Int], long: Bool) async {
+        var buffers: [AVAudioPCMBuffer] = []
+        for pitch in pitches {
+            let key = NSNumber(value: long ? pitch : -pitch)
+            if let cached = toneCache.object(forKey: key) {
+                buffers.append(cached)
+                continue
             }
-        }()
-        toneCache[key] = b
-        let p = notes[nextNote % notes.count]
-        nextNote += 1
-        p.stop()
-        p.scheduleBuffer(b)
-        p.play()
+            let b: AVAudioPCMBuffer = await withCheckedContinuation { continuation in
+                synthesis.async { continuation.resume(returning: tone(pitch, long: long)) }
+            }
+            guard !Task.isCancelled else { return }
+            toneCache.setObject(b, forKey: key, cost: Int(b.frameLength) * MemoryLayout<Float>.stride)
+            buffers.append(b)
+        }
+        // Start all voices together, even when some tones were cache misses.
+        guard !Task.isCancelled, engine.isRunning else { return }
+        startChord(buffers)
+    }
+
+    private static func startChord(_ buffers: [AVAudioPCMBuffer]) {
+        for b in buffers {
+            let p = notes[nextNote % notes.count]
+            nextNote += 1
+            p.stop()
+            p.scheduleBuffer(b, completionHandler: nil)
+            p.play()
+        }
+    }
+
+    private nonisolated static func tone(_ midi: Int, long: Bool) -> AVAudioPCMBuffer {
+        let f = 440 * pow(2, Double(midi - 69) / 12), length = long ? 10.0 : 3.5
+        return render(length) { t in
+            if long {
+                let env = min(1, t / 3) * min(1, (length - t) / 4)
+                return env * 0.055 * (sin(2 * .pi * f * t) + 0.5 * sin(2 * .pi * f * 1.003 * t) + 0.25 * sin(4 * .pi * f * t) * (0.6 + 0.4 * sin(t)))
+            }
+            return 0.07 * min(1, t * 80) * exp(-t * 1.8) * (sin(2 * .pi * f * t) + 0.3 * sin(6 * .pi * f * t) * exp(-t * 5))
+        }
     }
 
     // MARK: Effects
 
-    private static func render(_ seconds: Double, _ wave: (Double) -> Double) -> AVAudioPCMBuffer {
+    private nonisolated static func render(_ seconds: Double, _ wave: (Double) -> Double) -> AVAudioPCMBuffer {
+        let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)!
         let n = Int(seconds * rate), b = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(n))!
         b.frameLength = AVAudioFrameCount(n)
         let out = b.floatChannelData![0]
@@ -113,7 +153,7 @@ enum Sound {
         return b
     }
 
-    private static func make(_ e: Effect) -> AVAudioPCMBuffer {
+    private nonisolated static func make(_ e: Effect) -> AVAudioPCMBuffer {
         func ping(_ f: Double, _ t: Double, _ decay: Double) -> Double { t < 0 ? 0 : sin(2 * .pi * f * t) * exp(-t * decay) * min(1, t * 400) }
         var low = 0.0, lower = 0.0
         /// Noise with the top taken off, for engines and dust.

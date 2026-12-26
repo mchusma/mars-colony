@@ -14,7 +14,7 @@ struct Story: Codable, Identifiable, Equatable {
 
     static let portReopened = Story(
         id: "reopened", title: "The port reopens",
-        body: "Something ran short, and Earth answered the call. Fix the gap and try again. Nobody here thinks less of you.")
+        body: "The night shift called Earth for help. A freighter is back on the schedule. Check the supply bars and try another 26 months when the town is ready.")
 
     struct Trigger {
         var id: String
@@ -32,7 +32,7 @@ struct Story: Codable, Identifiable, Equatable {
     /// so a colony that runs ahead of the timeline or behind it still gets them at the right time.
     static let timeline: [Trigger] = [
         .init(id: "landfall", isDue: year(2031), title: "Landfall",
-              body: "The first Starship is down, with a hundred tonnes aboard. Power systems, excavators, a relay, and one blue scarf knitted by a fourth-grade class in Ohio. Nobody is here yet. Make it a place worth arriving at."),
+              body: "The first Starship is on final approach. In the hold are power systems, excavators, a relay and one blue scarf knitted by a fourth-grade class in Ohio. The robots have instructions to put it somewhere with a view."),
         .init(id: "v4", isDue: year(2034), title: "Starship V4",
               body: "The new Starship is longer, with nine engines instead of six. It lands two hundred tonnes where the first one landed a hundred. The robots have started stacking crates outside."),
         .init(id: "crew", isDue: people(1), title: "First words",

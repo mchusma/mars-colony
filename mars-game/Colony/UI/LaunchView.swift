@@ -76,6 +76,7 @@ struct LaunchView: View {
                     // The cards fade out before they reach the button.
                     .background { LinearGradient(stops: [.init(color: Color(rgb: 0xA8436C).opacity(0), location: 0), .init(color: Color(rgb: 0xA8436C), location: 0.3), .init(color: Color(rgb: 0xB9476B), location: 1)], startPoint: .top, endPoint: .bottom).ignoresSafeArea() }
             }
+            .disabled(count != nil)
             if count != nil { liftoff }
         }
         .foregroundStyle(Ink.cream)
@@ -91,6 +92,8 @@ struct LaunchView: View {
 
     private func manifest(_ m: Manifest, _ cargo: Double) -> some View {
         let c = game.city, beds = max(0, game.report.housing - c.population), crewed = c.crewCanFly
+        let load = Delivery(cargo: cargo, manifest: m, special: special, beds: beds, crew: crewed && c.morale >= 40)
+        let months = load.runway(in: c, using: game.report)
         return VStack(spacing: 10) {
             GeometryReader { g in
                 HStack(spacing: 3) {
@@ -101,22 +104,29 @@ struct LaunchView: View {
             }
             .frame(height: 18).animation(.easeOut(duration: 0.15), value: m)
             if crewed {
-                slider("figure.2", "Settlers", "\(Int(cargo * m.settlers).formatted()) seats, \(beds.formatted()) free beds", m.settlers, Ink.coral) {
+                slider("figure.2", "Settlers", "\(load.seats.formatted()) seats, \(beds.formatted()) free beds", m.settlers, Ink.coral) {
                     game.setManifest(Manifest(settlers: $0, materials: min(m.materials, 1 - $0)))
                 }
             } else {
                 HStack { Label("Settlers", systemImage: "figure.2").foregroundStyle(Ink.coral); Spacer(); Text("Robots only until \(String(City.firstCrewYear))").opacity(0.85) }.font(.subheadline.weight(.semibold))
             }
-            slider("shippingbox.fill", "Materials", "+\(Int(cargo * m.materials * 5).short)", m.materials, Ink.sun) {
+            slider("shippingbox.fill", "Materials", "+\(Int(load.materials).short)", m.materials, Ink.sun) {
                 game.setManifest(Manifest(settlers: min(m.settlers, 1 - $0), materials: $0))
             }
-            let need = c.monthlyImports(game.report), have = c.supplies + cargo * m.supplies * 100
             HStack {
-                Label("Supplies", systemImage: "cross.vial.fill").foregroundStyle(Ink.teal)
+                Label("After landing", systemImage: "cross.vial.fill").foregroundStyle(Ink.teal)
                 Spacer()
-                Text(need < 1 ? "Nothing needed" : "Enough for \(Int(have / need).short) months").opacity(0.85)
+                Text(months.map { "≈ \($0.short) mo of supplies" } ?? (c.population + load.people == 0 ? "+\(Int(load.supplies).short) supplies" : "Self-sufficient"))
+                    .foregroundStyle((months ?? City.window) < City.window ? Ink.sun : Ink.cream)
             }
             .font(.subheadline.weight(.semibold))
+            if crewed && load.seats > 0 && c.morale < 40 {
+                Text("Morale must reach 40 by landing for people to stay.").font(.caption).foregroundStyle(Ink.sun)
+            } else if crewed && load.seats > beds {
+                Text("Room for \(beds) arrivals. Empty seats carry supplies.").font(.caption).foregroundStyle(Ink.sun)
+            } else if let months, months < City.window {
+                Text("Next delivery in 26 months. Pack more supplies or expand local production.").font(.caption).foregroundStyle(Ink.sun)
+            }
         }
         .padding(14).card()
     }
@@ -164,6 +174,8 @@ struct LaunchView: View {
     }
 
     private func go() {
+        guard count == nil else { return }
+        count = still ? 0 : 3
         Task {
             if !still {
                 for n in [3, 2, 1] {

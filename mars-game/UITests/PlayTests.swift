@@ -4,7 +4,10 @@ import XCTest
 final class PlayTests: XCTestCase {
     private let app = XCUIApplication()
 
-    override func setUp() { continueAfterFailure = false }
+    override func setUp() {
+        continueAfterFailure = false
+        app.launchEnvironment["COLONY_TEST_ID"] = UUID().uuidString
+    }
 
     override func tearDown() { if (testRun?.failureCount ?? 0) > 0 { picture("failed") } }
 
@@ -40,6 +43,7 @@ final class PlayTests: XCTestCase {
         picture("1-title")
         command("Land here").tap()
         tap(command("Continue"), "the first story")
+        tap(command("Pause"), "pause while building")
         sleep(3)
         picture("2-landed")
 
@@ -63,7 +67,7 @@ final class PlayTests: XCTestCase {
         XCTAssertTrue(button("Known").waitForExistence(timeout: 10), "learning should mark something known")
         tap(command("Close"), "the close button")
 
-        // Normal speed leaves about 28 seconds between a landing and the next window, enough to tap around in.
+        tap(command("Normal speed"), "resume after building")
         XCTAssertTrue(command("Pick a special load").waitForExistence(timeout: 90), "the launch window should open")
         picture("5-launch")
         let loads = ["A university class", "An orchestra", "Heavy machinery", "A flat-pack village", "The seed vault", "A longer passenger list", "Flywheels", "A great telescope"]
@@ -100,6 +104,36 @@ final class PlayTests: XCTestCase {
         tap(back, "the saved colony")
         XCTAssertTrue(command("Pause").waitForExistence(timeout: 20), "the saved colony should open")
         print("PLAY finished")
+    }
+
+    func testArrivalDeckAndSunset() {
+        app.launchArguments = ["-compact"]
+        app.launch()
+        tap(command("Land here"), "landing")
+        tap(command("Continue"), "first story")
+        tap(command("Pause"), "pause")
+        tap(button("Solar field"), "solar tool")
+        ground(1, 0).tap()
+        tap(button("Corridor"), "corridor tool")
+        ground(0, 1).tap()
+        tap(button("Town book"), "book")
+        tap(button("Choose a site"), "arrival deck")
+        XCTAssertTrue(command("Cancel").waitForExistence(timeout: 10))
+        // Focus uses zoom 4. Tap near the far edge of the raised marker,
+        // where a hit test against ground level would select the next tile.
+        let h = app.windows.firstMatch.frame.height, unit = h / 8
+        let offset = CGVector(dx: -0.155 * unit, dy: -(0.3 * 0.814 + 0.155 * 0.581) * unit)
+        ground(0, 0).withOffset(offset).tap()
+        tap(command("Continue"), "opening day")
+        tap(button("Town book"), "open landmarks")
+        XCTAssertTrue(command("Visit").waitForExistence(timeout: 10))
+        picture("landmark")
+        tap(command("Visit"), "visit the deck")
+        tap(command("Scenic view"), "camera")
+        tap(command("Dusk"), "sunset")
+        picture("sunset")
+        tap(command("Done"), "return")
+        XCTAssertTrue(command("Pause").isSelected)
     }
 
     /// Counts taps that do nothing: on the live map, on a panel over a city that keeps drawing, and on a panel over a city at rest.

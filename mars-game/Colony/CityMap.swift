@@ -1,6 +1,75 @@
 import SceneKit
 import SwiftUI
 
+/// One sampler per render loop. UI work is queued only when the budget changes.
+private final class FrameSampler: NSObject, SCNSceneRendererDelegate {
+    private var pacing: FramePacing
+    let target: Int
+    private let change: @MainActor (FrameSampler, Int) -> Void
+
+    init(target: Int, change: @escaping @MainActor (FrameSampler, Int) -> Void) {
+        self.target = target
+        self.pacing = FramePacing(target: target)
+        self.change = change
+    }
+
+    func renderer(_ renderer: SCNSceneRenderer, didRenderScene scene: SCNScene, atTime time: TimeInterval) {
+        guard !scene.isPaused, let pixels = pacing.record(at: CACurrentMediaTime()) else { return }
+        DispatchQueue.main.async { [weak self] in
+            if let self { change(self, pixels) }
+        }
+    }
+}
+
+/// Keep the HUD at native resolution. Limit only the 3D surface when memory,
+/// battery or thermal headroom is low, including on large iPad screens.
+private final class MapSurface: SCNView {
+    private var sampler: FrameSampler?
+    private var pixels = 0
+    weak var world: CityScene? {
+        didSet { if let sampler { world?.setEconomyMode(sampler.target == 30) } }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        let center = NotificationCenter.default
+        center.removeObserver(self, name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
+        center.removeObserver(self, name: .NSProcessInfoPowerStateDidChange, object: nil)
+        guard window != nil else { return }
+        for name in [ProcessInfo.thermalStateDidChangeNotification, .NSProcessInfoPowerStateDidChange] {
+            center.addObserver(self, selector: #selector(powerChanged), name: name, object: nil)
+        }
+        setNeedsLayout()
+    }
+
+    @objc private nonisolated func powerChanged() {
+        DispatchQueue.main.async { [weak self] in self?.setNeedsLayout() }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let area = bounds.width * bounds.height
+        guard area > 0, window != nil else { return }
+        let info = ProcessInfo.processInfo
+        let constrained = Mesh.compact || info.isLowPowerModeEnabled || info.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
+        let fps = constrained ? 30 : 60
+        if sampler?.target != fps {
+            preferredFramesPerSecond = fps
+            antialiasingMode = constrained ? .none : .multisampling2X
+            world?.setEconomyMode(constrained)
+            pixels = FramePacing(target: fps).pixelBudget
+            sampler = FrameSampler(target: fps) { [weak self] source, budget in
+                guard let self, sampler === source else { return }
+                pixels = budget
+                setNeedsLayout()
+            }
+            delegate = sampler
+        }
+        let scale = min(traitCollection.displayScale, sqrt(CGFloat(pixels) / area))
+        if abs(contentScaleFactor - scale) > 0.01 { contentScaleFactor = scale }
+    }
+}
+
 /// The touch surface. One finger builds while a tool is held and moves the map otherwise;
 /// two fingers always move, pinch and turn it.
 struct CityMap: UIViewRepresentable {
@@ -10,9 +79,10 @@ struct CityMap: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(game) }
 
     func makeUIView(context: Context) -> SCNView {
-        let v = SCNView()
-        v.antialiasingMode = .multisampling4X
-        v.preferredFramesPerSecond = 60
+        let v = MapSurface(frame: .zero)
+        #if DEBUG
+        v.showsStatistics = CommandLine.arguments.contains("-stats")
+        #endif
         let c = context.coordinator
         let one = UIPanGestureRecognizer(target: c, action: #selector(Coordinator.one))
         one.maximumNumberOfTouches = 1
@@ -28,6 +98,7 @@ struct CityMap: UIViewRepresentable {
 
     func updateUIView(_ v: SCNView, context: Context) {
         if v.scene !== world.scene {
+            (v as? MapSurface)?.world = world
             v.scene = world.scene
             v.pointOfView = world.camera
         }
@@ -58,10 +129,16 @@ struct CityMap: UIViewRepresentable {
 
         @objc func one(_ g: UIPanGestureRecognizer) {
             if game.tool == .look { return move(g) }
+            if case .project = game.tool { return move(g) }
             if g.state == .began { last = nil }
-            guard g.state == .began || g.state == .changed, let i = tile(g), i != last else { return }
+            guard g.state == .began || g.state == .changed || g.state == .ended,
+                  let i = tile(g), i != last else { return }
+            if let last, game.tool == .build(.corridor) {
+                game.pave(from: last, to: i)
+            } else {
+                game.touch(i, dragging: true)
+            }
             last = i
-            game.touch(i, dragging: true)
         }
 
         @objc func two(_ g: UIPanGestureRecognizer) { move(g) }
@@ -92,7 +169,7 @@ struct SceneBox: UIViewRepresentable {
         v.scene = scene
         v.pointOfView = camera
         v.backgroundColor = .clear
-        v.antialiasingMode = .multisampling4X
+        v.antialiasingMode = .multisampling2X
         v.isUserInteractionEnabled = false
         return v
     }

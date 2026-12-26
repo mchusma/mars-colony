@@ -198,6 +198,7 @@ struct Building: Codable, Equatable {
     var kind: Kind
     var tier = 0
     var online = false
+    var landmark: Landmark?
 
     var scale: Double { Tier.scale[tier] }
     var output: Double { kind == .pad ? Tier.landings[tier] : kind.output * scale }

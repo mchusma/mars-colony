@@ -65,6 +65,8 @@ struct TechView: View {
             .opacity(open || known ? 1 : 0.6)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(known ? "\(t.info.name), Known" : "\(t.info.name), \(t.info.cost) knowledge")
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func detail(_ t: Tech) -> some View {
@@ -78,8 +80,10 @@ struct TechView: View {
             }
             Text(t.info.effect).font(.headline).foregroundStyle(Ink.sun)
             Text(t.info.basis).font(.subheadline).opacity(0.88).fixedSize(horizontal: false, vertical: true)
-            if e != .known {
-                Button { game.learn(t) } label: { Text(e == nil ? "Learn · \(t.info.cost.formatted())" : e!.message).frame(maxWidth: .infinity) }
+            if e == .known {
+                Label("Known", systemImage: "checkmark.seal.fill").font(.headline).foregroundStyle(Ink.teal)
+            } else {
+                Button { picked = t; game.learn(t) } label: { Text(e == nil ? "Learn · \(t.info.cost.formatted())" : e!.message).frame(maxWidth: .infinity) }
                     .buttonStyle(Slab(ink: Ink.sun)).disabled(e != nil)
             }
         }

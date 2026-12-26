@@ -826,3 +826,90 @@ enum Models {
         return body
     }
 }
+
+extension Models {
+    /// Rooms on stilts spanning a pressurized corridor. The deck and lit rim
+    /// tie them together, with a different skyline for each neighborhood.
+    static func landmark(_ place: Landmark) -> SCNNode {
+        let m = Mesh()
+        let ink: Int
+        switch place {
+        case .lookout: ink = orange
+        case .kitchen: ink = clay
+        case .grove: ink = teal
+        case .observatory: ink = navy
+        case .carousel: ink = grow
+        case .beacon: ink = ice
+        }
+        m.ring(4, phase: .pi / 4) { _ in
+            m.cylinder(0.036, 0.25, at: [0, 0, 0.31], sides: 6, bone)
+        }
+        m.cylinder(0.415, 0.055, at: [0, 0.225, 0], graphite)
+        m.cylinder(0.42, 0.022, at: [0, 0.28, 0], ink, .glow, gain: 1.5)
+        m.cylinder(0.4, 0.02, at: [0, 0.302, 0], bone)
+        m.at([0, 0.322, 0]) {
+            switch place {
+            case .lookout:
+                m.ring(8) { _ in
+                    m.box(0.11, 0.065, 0.075, at: [0, 0, 0.26], bevel: 0.008, orange)
+                    m.rod([0, 0, 0.35], [0, 0.17, 0.35], 0.012, white)
+                }
+                m.torus(0.35, 0.014, at: [0, 0.17, 0], amber, .glow)
+                m.dome(0.37, at: [0, 0.17, 0], squash: 0.52, ice, .glass)
+                m.rod([0, 0, 0], [0, 0.66, 0], 0.019, steel)
+                m.plate([[0, 0.48], [0.29, 0.56], [0, 0.66]], 0.02, clay)
+            case .kitchen:
+                m.ring(6) { k in
+                    m.box(0.184, 0.135, 0.17, at: [0, 0, 0.234], bevel: 0.005, graphite)
+                    m.box(0.15, 0.06, 0.013, at: [0, 0.06, 0.32], bevel: 0, amber, .glow, gain: 1.6)
+                    m.lathe([[0.145, 0.135], [0.03, 0.275], [0, 0.275]], sides: 8, at: [0, 0, 0.23], k % 2 == 0 ? clay : orange)
+                }
+                m.rod(.zero, [0, 0.46, 0], 0.022, steel)
+                m.ball(0.086, at: [0, 0.49, 0], sides: 10, amber, .glow, gain: 1.8)
+                m.dome(0.398, squash: 1.13, ice, .glass)
+            case .grove:
+                m.cylinder(0.37, 0.04, teal)
+                m.ring(7) { k in m.tree(k % 2 == 0 ? 0.26 : 0.34, at: [0, 0.03, 0.225]) }
+                m.tree(0.53, at: [0, 0.03, 0])
+                m.dome(0.405, squash: 1.52, ice, .glass)
+                m.ring(6) { _ in
+                    m.rod([0, 0, 0.405], [0, 0.44, 0.29], 0.012, bone)
+                    m.rod([0, 0.44, 0.29], [0, 0.62, 0], 0.012, bone)
+                }
+            case .observatory:
+                m.cylinder(0.31, 0.22, navy)
+                m.windows(round: 0.31, y: 0.065, count: 14, 0.07, 0.085)
+                m.dome(0.33, at: [0, 0.22, 0], white, .hull)
+                m.at([0, 0.26, 0], turn: -0.5, tilt: 0.81) {
+                    m.cylinder(0.105, 0.56, graphite)
+                    m.cylinder(0.12, 0.05, at: [0, 0.53, 0], white)
+                    m.cylinder(0.09, 0.01, at: [0, 0.585, 0], ice, .glow)
+                }
+            case .carousel:
+                m.at(.zero, turn: .pi / 4) {
+                    for s in [Float(-1), 1] { m.rod([s * 0.19, 0, -0.08], [0, 0.46, -0.08], 0.033, white) }
+                    m.at([0, 0.46, 0], tilt: .pi / 2) {
+                        m.torus(0.36, 0.022, white)
+                        m.ring(10) { k in
+                            m.rod(.zero, [0, 0, 0.36], 0.012, amber, .glow)
+                            m.ball(0.069, at: [0, 0, 0.36], sides: 8, paints[k % paints.count], .glow, gain: 1.35)
+                        }
+                    }
+                }
+            case .beacon:
+                for side in [Float(-1), 1] {
+                    func point(_ k: Int) -> V3 {
+                        let a = Float(k) * 0.22
+                        return [side * 0.26 * cos(a), Float(k) * 0.046, side * 0.26 * sin(a)]
+                    }
+                    for k in 0..<30 {
+                        m.rod(point(k), point(k + 1), 0.04, side > 0 ? ice : navy, .glow, gain: 2)
+                        if k % 3 == 0 { m.rod(point(k), [0, point(k).y, 0], 0.014, steel) }
+                    }
+                }
+                m.ball(0.13, at: [0, 1.48, 0], amber, .glow, gain: 2.4)
+            }
+        }
+        return m.node()
+    }
+}

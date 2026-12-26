@@ -28,10 +28,28 @@ func ease(_ a: Float, _ b: Float, _ x: Float) -> Float {
 final class Mesh {
     enum Surface: Int, CaseIterable { case matte, printed, metal, hull, panel, tile, glow, glass }
 
-    private struct Part {
+    // Pick geometry detail once, so neighboring blocks always share the same prototypes.
+    static let compact: Bool = {
+        #if os(iOS)
+        let device = ProcessInfo.processInfo
+        return device.physicalMemory < 5 * 1_073_741_824 || device.isLowPowerModeEnabled
+            || CommandLine.arguments.contains("-compact")
+        #else
+        return CommandLine.arguments.contains("-compact")
+        #endif
+    }()
+
+    // A reference per surface keeps appending faces from copying all prior vertices.
+    private final class Part {
         var p: [V3] = [], n: [V3] = [], uv: [SIMD2<Float>] = [], c: [SIMD4<Float>] = [], i: [UInt32] = []
     }
     private var parts: [Surface: Part] = [:]
+    private func buffer(_ s: Surface) -> Part {
+        if let part = parts[s] { return part }
+        let created = Part()
+        parts[s] = created
+        return created
+    }
     private var frame = matrix_identity_float4x4
     private var dice = Dice(state: 99)
     /// Ships and drones move about, so they carry no baked ground shadow.
@@ -63,7 +81,7 @@ final class Mesh {
     /// Any convex polygon. The winding is corrected to match the normals, so callers need not care.
     func face(_ pts: [V3], normals: [V3]? = nil, uv: [SIMD2<Float>]? = nil, _ color: Int, _ s: Surface, gain: Float = 1) {
         let flat = simd_normalize(simd_cross(pts[1] - pts[0], pts[2] - pts[0]))
-        var part = parts[s] ?? Part()
+        let part = buffer(s)
         let base = UInt32(part.p.count), rgb = linear(color) * gain
         for k in pts.indices {
             let w = frame * SIMD4(pts[k], 1), n4 = frame * SIMD4(normals?[k] ?? flat, 0)
@@ -82,14 +100,13 @@ final class Mesh {
         for k in 1..<(pts.count - 1) {
             part.i += forward ? [base, base + UInt32(k), base + UInt32(k + 1)] : [base, base + UInt32(k + 1), base + UInt32(k)]
         }
-        parts[s] = part
     }
 
     // MARK: Solids
 
     /// A box standing on `p`, with chamfered edges that catch the light.
     func box(_ w: Float, _ h: Float, _ d: Float, at p: V3 = .zero, bevel: Float = 0.012, _ color: Int, _ s: Surface = .matte, gain: Float = 1) {
-        let e = V3(w, h, d) / 2, c = p + [0, h / 2, 0], b = min(bevel, min(w, h, d) * 0.45)
+        let e = V3(w, h, d) / 2, c = p + [0, h / 2, 0], b = Self.compact ? 0 : min(bevel, min(w, h, d) * 0.45)
         func corner(_ sign: V3, _ axis: Int) -> V3 {
             var q = sign * (e - V3(repeating: b))
             q[axis] = sign[axis] * e[axis]
@@ -124,6 +141,7 @@ final class Mesh {
 
     /// Spins a profile of (radius, height) points around the vertical axis. Gentle bends are smoothed, sharp ones stay crisp.
     func lathe(_ profile: [SIMD2<Float>], sides: Int = 24, arc: ClosedRange<Float> = 0...(2 * .pi), at p: V3 = .zero, _ color: Int, _ s: Surface = .matte, gain: Float = 1) {
+        let sides = Self.compact && sides > 8 ? max(8, sides / 2) : sides
         let wide = profile.map(\.x).max() ?? 1
         let dirs = zip(profile, profile.dropFirst()).map { a, b in simd_normalize(SIMD2(b.y - a.y, a.x - b.x) + SIMD2(1e-7, 0)) }
         func normal(_ seg: Int, _ other: Int) -> SIMD2<Float> {
@@ -155,6 +173,7 @@ final class Mesh {
 
     /// The top part of a ball. `cut` 0 is a hemisphere, -1 is a full ball. `squash` flattens it.
     func dome(_ r: Float, at p: V3 = .zero, cut: Float = 0, squash: Float = 1, sides: Int = 24, steps: Int = 8, _ color: Int, _ s: Surface = .matte, gain: Float = 1) {
+        let steps = Self.compact ? min(steps, cut < 0 ? 5 : 4) : steps
         let from = asin(cut)
         lathe((0...steps).map { k in
             let a = from + (.pi / 2 - from) * Float(k) / Float(steps)
@@ -167,8 +186,9 @@ final class Mesh {
     }
 
     func torus(_ r: Float, _ thick: Float, at p: V3 = .zero, sides: Int = 28, _ color: Int, _ s: Surface = .matte, gain: Float = 1) {
-        lathe((0...8).map { k in
-            let a = Float(k) / 8 * 2 * .pi
+        let steps = Self.compact ? 4 : 8
+        lathe((0...steps).map { k in
+            let a = Float(k) / Float(steps) * 2 * .pi
             return [r + cos(a) * thick, sin(a) * thick]
         }, sides: sides, at: p, color, s, gain: gain)
     }
@@ -204,6 +224,7 @@ final class Mesh {
 
     /// A half pipe lying along Z, open underneath. `from` and `to` are angles, 0 to pi, for partial shells.
     func vault(_ r: Float, _ length: Float, at p: V3 = .zero, rise: Float = 1, sides: Int = 14, _ color: Int, _ s: Surface, ends: Bool = true, gain: Float = 1) {
+        let sides = Self.compact ? min(7, sides) : sides
         for k in 0..<sides {
             let a = Float(k) / Float(sides) * .pi, b = Float(k + 1) / Float(sides) * .pi
             func pt(_ t: Float, _ z: Float) -> V3 { p + [cos(t) * r, sin(t) * r * rise, z] }
@@ -256,6 +277,17 @@ final class Mesh {
 
     /// Struts along the edges of a subdivided icosahedron, the classic glass dome.
     func lattice(_ r: Float, at p: V3, thick: Float, _ color: Int) {
+        if Self.compact {
+            // Retain the dome silhouette with three arches instead of a dense truss.
+            ring(3) { _ in
+                for k in 0..<6 {
+                    let a = Float(k) * .pi / 6, b = Float(k + 1) * .pi / 6
+                    rod(p + [cos(a) * r, sin(a) * r, 0], p + [cos(b) * r, sin(b) * r, 0],
+                        thick, sides: 4, color, .matte)
+                }
+            }
+            return
+        }
         let g = (1 + Float(5).squareRoot()) / 2
         let v: [V3] = [[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g], [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]].map(simd_normalize)
         let tris = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
@@ -289,19 +321,23 @@ final class Mesh {
     /// Copies another finished mesh into this one, so a whole block of the city can be drawn at once.
     func add(_ other: Mesh, at offset: V3) {
         for (s, o) in other.parts {
-            var part = parts[s] ?? Part()
-            parts[s] = nil      // avoid copying what is already there
+            let part = buffer(s)
             let base = UInt32(part.p.count)
             part.p.append(contentsOf: o.p.lazy.map { $0 + offset })
             part.n.append(contentsOf: o.n); part.uv.append(contentsOf: o.uv); part.c.append(contentsOf: o.c)
             part.i.append(contentsOf: o.i.lazy.map { $0 + base })
-            parts[s] = part
         }
     }
 
     func node() -> SCNNode {
         let out = SCNNode()
-        var sources = Part(), elements: [SCNGeometryElement] = [], materials: [SCNMaterial] = []
+        let sources = Part()
+        let count = parts.values.reduce(0) { $0 + $1.p.count }
+        sources.p.reserveCapacity(count)
+        sources.n.reserveCapacity(count)
+        sources.uv.reserveCapacity(count)
+        sources.c.reserveCapacity(count)
+        var elements: [SCNGeometryElement] = [], materials: [SCNMaterial] = []
         for s in Surface.allCases {
             guard let part = parts[s] else { continue }
             let base = UInt32(sources.p.count)

@@ -13,16 +13,16 @@ Open the downloaded [City.html](Colony/City.html) offline or choose **Build a ci
 <details>
 <summary>Small phone performance in Chrome</summary>
 
-[This run](https://github.com/mchusma/mars-colony/actions/runs/52018669413) used a 375 × 667 viewport, 750 × 1334 canvas and 4× CPU slowdown. Times between animation frames are in milliseconds. Lower is faster.
+[This run](https://github.com/mchusma/mars-colony/actions/runs/52025257518) used a 375 × 667 viewport, 750 × 1334 canvas and 4× CPU slowdown. Times between animation frames are in milliseconds. Lower is faster.
 
 | Action | Frames | Median | 95th percentile | Slowest |
 | --- | ---: | ---: | ---: | ---: |
-| Pan across the valley | 180 | 21.0 | 29.5 | 34.1 |
-| Zoom | 48 | 16.6 | 17.5 | 29.9 |
-| Finish zooming | 38 | 18.4 | 31.8 | 34.0 |
-| Fit and rotate | 65 | 16.8 | 31.4 | 41.2 |
-| Place and undo | 36 | 16.8 | 32.5 | 35.6 |
-| Pan past 397 buildings | 120 | 17.3 | 30.7 | 33.9 |
+| Pan across the valley | 180 | 16.9 | 20.7 | 26.1 |
+| Zoom | 48 | 16.6 | 17.3 | 17.5 |
+| Finish zooming | 38 | 16.7 | 34.1 | 36.7 |
+| Fit and rotate | 65 | 16.8 | 28.8 | 36.2 |
+| Place and undo | 36 | 16.6 | 36.4 | 43.7 |
+| Pan past 397 buildings | 120 | 16.9 | 23.2 | 28.7 |
 
 The first five rows use the [city after independence](Docs/city-phone.png). The last uses a larger test city. Runner load, GPU and screen size affect the results.
 
@@ -65,7 +65,7 @@ One finger builds while a tool is held and moves the map otherwise. Two fingers 
 
 The normal target is 60 fps. Devices below 5 GiB of memory and devices starting in Low Power Mode use simpler meshes, fewer shadow samples and a lighter terrain shader. This compact mode targets 30 fps and caps 3D rendering at roughly 950,000 pixels. Low Power Mode or serious thermal pressure during play also lowers the frame target, resolution and shadow quality, and turns off multisampling, HDR and bloom. SwiftUI stays at the display’s native scale.
 
-A serial background queue synthesizes sound, with an 8 MiB cost target for the note cache. Dragging batches geometry updates and skips per-building animations.
+Audio starts off the main thread. A serial queue synthesizes sounds, with an 8 MiB cost target for the note cache. Muting or leaving the game cancels pending playback. Dragging batches geometry updates and skips per-building animations.
 
 During play, the map samples the time between rendered frames. If at least 10% run late in two consecutive one-second windows, it reduces the pixel budget in steps to 75% and then 50%. Twenty clean windows restore one step. A long pause resets the observation window so returning from a sheet or another app does not count as sustained load.
 
@@ -82,7 +82,7 @@ In a Debug copy, use `-compact` to force the reduced settings and `-stats` to se
 - `Tools/check.sh`: rule tests, and a scripted player that has to win at every site.
 - `Tools/ui.sh Tools/play.swift`: runs the real controller through a launch, a landing and a save. It writes a save file, so set `CFFIXED_USER_HOME` to an empty folder first.
 - `Tools/ui.sh Tools/screens.swift <folder>`: draws the interface.
-- `UITests` plays the opening by touch. It also checks the arrival deck and scenic controls in compact mode. Each test uses a separate temporary save.
+- `UITests` checks the first visible landing, [tunneling](Docs/iphone-tunnel.png), materials, [resupply](Docs/cargo.png) and save recovery on iPhone. Campaign tests cover the arrival deck, scenic controls and repeated taps. Each test uses a separate temporary save.
 - `Tools/preview.sh Tools/sheet.swift <out.png> 0 4 0`: draws a sheet of models.
 
 ## License

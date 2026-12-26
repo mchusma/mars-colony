@@ -17,14 +17,14 @@ Bury the Starship. Put a mine on orange ore and a pump near blue ice. Both work 
 | Action | Gesture |
 | --- | --- |
 | Build | Pick a tool. Tap or drag to any open spot. |
-| Bore a tunnel | Tap a destination or draw a curve. |
+| [Bore a tunnel](iphone-tunnel.png) | Tap a destination or draw a curve. |
 | Move a building | Deselect the tool and drag the building. |
 | Inspect or upgrade | Tap a building with no tool selected. |
 | Undo | Use the back arrow soon after an edit. |
 | Pan and zoom | Drag the land. Pinch or scroll to zoom. |
 | Fit the city | Tap the four corners on the camera bar. |
 
-Short airlocks are free. Distant sites include a tunnel in the price. Bore a shared route to save alloy and blocks. Tunnels run under buildings and connect at crossings. Existing saves keep their routes as tunnels.
+Short airlocks are free. Distant sites include a tunnel in the price. Drag to preview the cost. Shared tunnels save alloy and blocks, run under buildings and connect at crossings. Existing saves keep their routes as tunnels.
 
 On a keyboard use WASD to pan, Q and E to turn, F to frame the city, + and − to zoom, and Escape to leave a tool.
 
@@ -55,7 +55,7 @@ Pick any project to queue its prerequisites. The ship earns one point each month
 
 ## Resupply
 
-Tap **Launch** to plan while the city runs. The clock stops in month eight. Request cargo or pass. Launches are 26 months apart. Each trip takes six months.
+Tap **Launch** to [plan your cargo](cargo.png) while the city runs. The clock stops in month eight. Request cargo or pass. Launches are 26 months apart. Each trip takes six months.
 
 | Earth support | 1 | 2 | 3 | 4 | 5 |
 | --- | ---: | ---: | ---: | ---: | ---: |

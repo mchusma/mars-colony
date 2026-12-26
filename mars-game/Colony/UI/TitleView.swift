@@ -79,6 +79,7 @@ import SwiftUI
 struct TitleView: View {
     let game: Game
     @State private var planet = Planet()
+    @State private var cityOpen = false
     @State private var pick = 0
     @State private var confirm = false
     // The first autosave should not reshape the title while it fades away.
@@ -121,7 +122,16 @@ struct TitleView: View {
                     }
                     Text(site.tradeoff).font(.subheadline.weight(.semibold)).foregroundStyle(Ink.sun).frame(maxWidth: .infinity).multilineTextAlignment(.center).accessibilityHint(site.summary)
                     HStack { gauge("drop.fill", "Water", site.water / 1.4, Ink.sky); gauge("cube.fill", "Iron", site.iron / 1.6, Ink.coral); gauge("sun.max.fill", "Sun", (site.sunlight - 0.7) / 0.62, Ink.sun) }
-                    Button { if game.canResume { confirm = true } else { game.begin(site) } } label: { Text("Land here").frame(maxWidth: .infinity) }.buttonStyle(Slab(ink: Ink.coral, size: 26))
+                    HStack(spacing: 10) {
+                        #if os(iOS)
+                        Button { cityOpen = true } label: {
+                            Text("Build a city").frame(maxWidth: .infinity)
+                        }.buttonStyle(Slab(ink: Ink.coral, size: 21))
+                        #endif
+                        Button { if game.canResume { confirm = true } else { game.begin(site) } } label: {
+                            Text("Land here").frame(maxWidth: .infinity)
+                        }.buttonStyle(Slab(ink: Ink.sun, size: 21))
+                    }
                     if returning { Button { game.resume() } label: { Text("Back to \(game.city.site.name), \(String(game.city.year))").frame(maxWidth: .infinity) }.buttonStyle(Slab(ink: Ink.cream, size: 18)) }
                 }
                 .padding(16)
@@ -132,6 +142,12 @@ struct TitleView: View {
             .padding(14).frame(maxWidth: 520)
         }
         .foregroundStyle(Ink.cream)
+        #if os(iOS)
+        .fullScreenCover(isPresented: $cityOpen) {
+            CityGame(site: site.id) { cityOpen = false }
+                .ignoresSafeArea().statusBarHidden(true)
+        }
+        #endif
         .confirmationDialog("Replace your colony at \(game.city.site.name)?", isPresented: $confirm, titleVisibility: .visible) {
             Button("Start a new colony", role: .destructive) { game.begin(site) }
         }

@@ -37,6 +37,19 @@ final class PlayTests: XCTestCase {
             .withOffset(CGVector(dx: (right - down) * tile, dy: (right + down) * tile * 0.581))
     }
 
+    func testBuriedStarship() {
+        app.launch()
+        tap(command("Build a city"), "city mode")
+        tap(command("Bury Starship"), "found the city")
+        XCTAssertTrue(command("Plan resupply").waitForExistence(timeout: 15))
+        picture("city")
+        tap(command("City menu"), "city menu")
+        tap(command("Landing sites"), "exit to globe")
+        tap(command("Build a city"), "resume city")
+        XCTAssertTrue(command("Plan resupply").waitForExistence(timeout: 15))
+        XCTAssertFalse(command("Bury Starship").exists)
+    }
+
     func testTheOpening() {
         app.launch()
         XCTAssertTrue(command("Land here").waitForExistence(timeout: 60))

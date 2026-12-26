@@ -1,0 +1,32 @@
+name: City
+on:
+  workflow_dispatch:
+  push:
+    paths: &city ["mars-game/Colony/City.html", "mars-game/CityTests/**", ".github/workflows/city.yml"]
+  pull_request:
+    paths: *city
+permissions:
+  contents: read
+jobs:
+  play:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    defaults:
+      run:
+        working-directory: mars-game
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare Chrome
+        run: |
+          cp CityTests/play.mjs "$RUNNER_TEMP/play.mjs"
+          npm install --prefix "$RUNNER_TEMP" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
+          mkdir gallery
+      - name: Play city mode and capture the map
+        run: node "$RUNNER_TEMP/play.mjs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: colony-city
+          path: |
+            mars-game/Colony/City.html
+            mars-game/gallery/

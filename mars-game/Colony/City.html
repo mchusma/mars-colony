@@ -13,7 +13,7 @@ button,input{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation}
 button:disabled{opacity:.38;cursor:default}
 button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
-button:active:not(:disabled){transform:translateY(1px)}
+button:active:not(:disabled){filter:brightness(.9)}
 [hidden]{display:none!important}
 svg{width:20px;height:20px;flex:none;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #game{position:fixed;inset:0;isolation:isolate;overflow:hidden}
@@ -1259,7 +1259,18 @@ $('camera').innerHTML=[['plus','Zoom in'],['minus','Zoom out'],['turn','Rotate']
  (i===1?'<div id="zoom"></div>':'')+'<button title="'+n+'" aria-label="'+n+'" data-cam="'+k+'">'+icon(k)+'</button>').join('');
 $('camera').onclick=e=>camera(e.target.closest('button')?.dataset.cam);
 $('restore').innerHTML=icon('eye');$('restore').onclick=()=>setPhoto(false);
-$('bury').onclick=()=>{found();recenter()};
+// Founding removes the button. Handle the touch release directly in WebKit
+// and keep click for keyboard activation and assistive technology.
+function settle(){
+ if(c.founded||panel||!guide.hidden)return;
+ found();recenter();
+}
+$('bury').addEventListener('pointerup',e=>{
+ if(e.pointerType!=='touch'||!e.isPrimary)return;
+ const b=e.currentTarget.getBoundingClientRect();
+ if(e.clientX>=b.left&&e.clientX<b.right&&e.clientY>=b.top&&e.clientY<b.bottom)settle();
+});
+$('bury').onclick=settle;
 $('home').onclick=()=>openSheet('menu');
 $('mission').onclick=()=>!c.founded?recenter():openSheet(c.samples.length?'earth':'city');
 $('metrics').onclick=()=>openSheet('city');

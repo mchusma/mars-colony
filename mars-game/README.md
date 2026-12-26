@@ -1,21 +1,25 @@
-# Colony (working title)
+# Colony
 
 A Mars city builder for iPhone and iPad, set in the *After the Singularity* timeline. It opens with the first Starship landing in November 2031. You win with a million residents, every need made on Mars, and 26 months with the port to Earth closed. After that, the ships leave from Mars.
 
 Open `Colony.xcodeproj` in Xcode 16 or later and run on iOS 17 or later. Set your own team and bundle identifier to run on a device.
 
-The Release build is under 4 MB. Every push builds it, plays the opening with real touches in an iPhone simulator, and takes pictures of grown colonies on an iPhone and an iPad.
+The game works offline. A single colony is saved locally. Starting a new one replaces it after confirmation.
 
-**Not checked yet:** frame rate in the largest cities and how the music sounds, which need a real device.
+![Town book illustrations at landing and at one million residents](Docs/skyline.png)
 
 ## How it plays
 
 - **The launch is your turn.** The planets line up every 26 months. The clock stops while you choose what the Starships carry, plus one special load out of three. The fleet lands six months later and the city keeps running in between.
 - **Five real landing sites.** Four are candidate Starship sites in the north, and Meridiani Planum is the hard one. Water, iron, sunlight and terrain differ.
 - **Learn your way to independence.** There are 18 technologies, each marked by how proven it is today.
-- **Corridors are the roads.** A building works only when it touches a corridor that leads to a landing pad. Some buildings work better side by side.
+- **Corridors are the roads.** Build next to a pad or run a corridor out from it. Green diamonds connect immediately. Amber deposits still need a corridor. Use the scope on a well or refinery to find the nearest usable deposit.
+- **Open the town book.** Try a solar field east of the landing pad and a corridor south of it. Both touch the corridor, counting corners. Tap the book, choose the arrival deck, then tap a green diamond. Each of the six landmarks lifts the morale target by two while connected. Clearing one leaves the road in place. A green dot on the book marks a project you can build. The illustrated skyline reflects the site and the landmarks you have built. Revisit opening days in Stories.
+- **Frame a view.** The camera pauses the calendar. Pan, turn and zoom, try different times of day, and tap Done to restore the original light and speed.
 - **Buildings grow.** Outpost, town, district, city. Population and technology unlock each step.
 - **Starships grow too.** V3 lands 100 tonnes, V4 lands 200 from 2034, and an 18 meter wide Starship lands 800 from 2060.
+
+Before the port closes, the town checks whether births could outpace local supplies. The estimate assumes full morale and current housing capacity. Closing the port turns back any incoming fleet.
 
 One finger builds while a tool is held and moves the map otherwise. Two fingers move, zoom and turn it.
 
@@ -27,12 +31,30 @@ One finger builds while a tool is held and moves the map otherwise. Two fingers 
 - `Colony/Sound.swift`: effects and music, synthesized as the game runs.
 - `Colony/Game.swift`: connects them and keeps the clock.
 
-## Light checks, without building the app
+## Performance and device checks
+
+The normal target is 60 fps. Devices below 5 GiB of memory and devices starting in Low Power Mode use simpler meshes, fewer shadow samples and a lighter terrain shader. This compact mode targets 30 fps and caps 3D rendering at roughly 950,000 pixels. Low Power Mode or serious thermal pressure during play also lowers the frame target, resolution and shadow quality, and turns off multisampling, HDR and bloom. SwiftUI stays at the display’s native scale.
+
+A serial background queue synthesizes sound, with an 8 MiB cost target for the note cache. Dragging batches geometry updates and skips per-building animations.
+
+During play, the map samples the time between rendered frames. If at least 10% run late in two consecutive one-second windows, it reduces the pixel budget in steps to 75% and then 50%. Twenty clean windows restore one step. A long pause resets the observation window so returning from a sheet or another app does not count as sustained load.
+
+In a Debug copy, use `-compact` to force the reduced settings and `-stats` to see SceneKit statistics. For device verification, compare a fresh landing with a million-person save. Pan and rotate at both zoom limits, draw roads through a dense district, and watch a fleet land at dusk. Check frame times, peak memory and heat on the oldest supported hardware. The targets are unverified on physical devices.
+
+## Test tools
+
+[Colony on GitHub Actions](https://github.com/mchusma/mars-colony/actions/workflows/colony.yml) runs three jobs in parallel on GitHub-hosted runners. Use the Linux job for fast rules feedback. It runs `swift test -c release` against the same engine as the app, including ten scripted campaigns across five sites. The Mac jobs check the unsigned release size and play the app in an iPhone simulator. The simulator job also loads grown colonies on iPhone and iPad and uploads screenshots. Simulator memory figures and frame times do not establish physical device performance.
+
+[Browser preview](https://github.com/mchusma/mars-colony/actions/workflows/web.yml) is a separate Linux job. It runs the Swift engine ahead of time and embeds a small tree of outcomes in one offline HTML file. Chrome taps through five sites, both construction orders, three cargo splits and all three special loads per window. Download the `first-landing` artifact and open `first-landing.html` to try the opening. This preview ends at the first resupply. The full campaign, SwiftUI controls and SceneKit renderer run in the iOS app.
+
+### Additional tools
 
 - `Tools/check.sh`: rule tests, and a scripted player that has to win at every site.
 - `Tools/ui.sh Tools/play.swift`: runs the real controller through a launch, a landing and a save. It writes a save file, so set `CFFIXED_USER_HOME` to an empty folder first.
 - `Tools/ui.sh Tools/screens.swift <folder>`: draws the interface.
-- `UITests` plays the opening by touch. It runs in the cloud build.
+- `UITests` plays the opening by touch. It also checks the arrival deck and scenic controls in compact mode. Each test uses a separate temporary save.
 - `Tools/preview.sh Tools/sheet.swift <out.png> 0 4 0`: draws a sheet of models.
 
-The Mars map is the Viking MDIM 2.1 color mosaic (NASA/USGS), public domain, from Wikimedia Commons.
+## Credits
+
+The Mars map uses the public-domain [Viking MDIM 2.1 color mosaic](https://commons.wikimedia.org/wiki/File:Mars_Viking_MDIM21_ClrMosaic_1km.jpg) by NASA and USGS, via Wikimedia Commons.

@@ -1,3 +1,8 @@
 .build/
 DerivedData/
 xcuserdata/
+
+# Offline browser preview and its CI captures
+/first-landing.html
+/arrival-deck.png
+/first-flight.png

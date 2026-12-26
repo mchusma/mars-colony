@@ -315,7 +315,6 @@ function discover(state){
 }
 function showDiscovery(id){
  news(names[id]+' · '+(tech[id][3].map(k=>types[k].name).join(' + ')||tech[id][4]));
- changed=true;
 }
 function research(){
  for(const id of discover(c))showDiscovery(id);
@@ -332,6 +331,7 @@ const sites=[
 const programs=[
  ['Rover rally','Two markets · 36 residents'],['First harvest','Two farms'],['Mars after dark','A park · 24 residents']
 ];
+const highlight={pit:'ore',works:'ore',pump:'ice',dig:'find'};
 const finds=['Meteorite','Opal vein','Lava tube crystal','Ice core','Basalt glass','Ancient river stone'];
 const cargo=[
  ['Settlers',8,20,'people'],['Alloy',40,20,'alloy'],['Supplies',420,10,'local'],
@@ -760,9 +760,10 @@ function outbound(){
    c.aired.push(show);c.active=true;c.show=0;
    if(!c.shows.includes(show)){
     c.shows.push(show);support(1,programs[show][0]+' premiere');
+    const venue=['market','garden','park'][show];
+    for(const b of c.buildings)if(b?.k===venue)mark(b);
    }else news(programs[show][0]+' · Encore');
    c.program=([0,1,2].find(i=>!c.aired.includes(i)&&readyShow(i))??show);
-   changed=true;
   }
  }
 }
@@ -799,7 +800,7 @@ function flightWindow(){
  if(skip){
   nextCycle();if(!c.won)news('Locally supplied · Flight waived');
  }else{
-  cancelGesture();hideGuide();c.due=true;tool='';changed=true;
+  cancelGesture();hideGuide();c.due=true;setTool('');
   if(photo)setPhoto(false);
   openSheet('flight');
  }
@@ -820,7 +821,7 @@ function month(){
   const {settled,returned}=step.delivery;
   c.freight=null;c.visits++;
   news(returned?returned+' returned · No beds':'Touchdown'+(settled?' · +'+settled+' residents':''));
-  landing=performance.now();changed=true;
+  landing=performance.now();
  }
  for(const id of step.learned)showDiscovery(id);
  if(dust(c.month)!==dust(c.month-1)){
@@ -834,7 +835,7 @@ function month(){
  outbound();
  for(const sample of step.samples){
   lastEdit=null;c.samples.push(sample);
-  news(finds[sample]+' recovered');changed=true;
+  news(finds[sample]+' recovered');mark(terrainPoint(c.terrain.indexOf('find'+sample)));
  }
  if(!c.won){
   if(c.pop>=120&&!c.shortage&&!c.freight&&stats.healthy&&report(34).healthy){
@@ -854,9 +855,10 @@ function rememberEdit(id,charged){
 function undoEdit(){
  if(!lastEdit||c.due||panel)return;
  const {id,before,roads,charged}=lastEdit;
+ const after=c.buildings[id];
  if(id!=null)c.buildings[id]=before||null;
  c.roads=roads;c.alloy+=charged;lastEdit=null;
- rebuild();tell('Undone');
+ rebuild([before,after]);tell('Undone');
 }
 function footprint(p,k,id=-1){
  const r=radius(k);
@@ -881,10 +883,36 @@ function quote(p,k,id=-1){
 }
 function rise(p){
  if(!reduced&&popEffects.length<18)popEffects.push({p,time:performance.now()});
- changed=true;
+ mark(p);
 }
-function rebuild(){
- network();stats=report();changed=true;update();save();
+function rebuild(sites){
+ const oldRoads=roads,oldStreets=streets,oldSpurs=spurs,oldService=connected;
+ network();stats=report();
+ if(!sites)changed=true;
+ if(!changed){
+  for(const p of sites)if(p)mark(p);
+  // A new road can reconnect an entire neighborhood. Check both the old
+  // and new junctions, including homes that now have a shorter driveway.
+  if(roads.length!==oldRoads.length){
+   const state=(all,active)=>{
+    const paths=new Map(all.map(r=>[r.path,false]));
+    for(const r of active)paths.set(r.path,true);
+    return paths;
+   };
+   const before=state(oldRoads,oldStreets),after=state(roads,streets);
+   for(const [path,open] of before)if(open!==after.get(path))for(const p of path)mark(p,.55);
+   for(const path of after.keys())if(!before.has(path))for(const p of path)mark(p,.55);
+   const doors=new Map(oldSpurs.map(path=>[path.at(-1),path[0]]));
+   for(const path of spurs){
+    const b=path.at(-1),p=doors.get(b);
+    if(!p||p.x!==path[0].x||p.y!==path[0].y)mark(b);
+    doors.delete(b);
+   }
+   for(const b of doors.keys())mark(b);
+   c.buildings.forEach((b,i)=>{if(b&&connected.has(i)!==oldService.has(i))mark(b)});
+  }
+ }
+ update();save();
 }
 function place(p,k=tool,id=-1){
  if(!c.founded||c.due||!types[k]||k==='road'||k==='clear'||k==='pad'||!unlocked(k))return false;
@@ -898,7 +926,7 @@ function place(p,k=tool,id=-1){
  if(k==='dig'&&id<0)Object.assign(b,findSurvey(p));
  Object.assign(b,{x:p.x,y:p.y});c.buildings[slot]=b;
  if(link.cost)c.roads.push({path:link.path,paid:link.cost});
- c.alloy-=price;rise(b);rebuild();
+ c.alloy-=price;rise(b);rebuild([lastEdit.before,b]);
  if(k==='dig'&&id<0)tell('Survey · '+b.duration+' months');
  else if(k==='studio'&&id<0)openSheet('earth');
  return true;
@@ -909,7 +937,7 @@ function demolish(id,road=false){
  const refund=Math.floor((road?c.roads[id].paid:types[c.buildings[id].k].cost)/2);
  rememberEdit(road?null:id,-refund);
  if(road)c.roads.splice(id,1);else c.buildings[id]=null;
- c.alloy+=refund;rebuild();return true;
+ c.alloy+=refund;rebuild([lastEdit.before]);return true;
 }
 function bidRoad(points){
  if(!points.length||points.some(p=>!validPoint(p)))return {fail:'Choose a site'};
@@ -948,19 +976,20 @@ function pave(points){
  if(c.due||!c.founded)return false;
  const {path,paid,fail}=bidRoad(points);
  if(fail){tell(fail);return false}
- rememberEdit(null,paid);c.roads.push({path,paid});c.alloy-=paid;rebuild();return true;
+ rememberEdit(null,paid);c.roads.push({path,paid});c.alloy-=paid;rebuild([]);return true;
 }
 function upgrade(i){
  const b=c.buildings[i];
  if(c.due||!canGrow(b)||c.alloy<upgradePrice(i))return;
- lastEdit=null;c.alloy-=upgradePrice(i);b.t++;rise(b);rebuild();
+ lastEdit=null;c.alloy-=upgradePrice(i);b.t++;rise(b);rebuild([b]);
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 network();stats=report();
 </script>
 <script>
 // Rotate around the camera. Placement and picking share one continuous plane.
-const base=$('ground').getContext('2d',{alpha:false}),front=$('action').getContext('2d');
+let base=$('ground').getContext('2d',{alpha:false});
+const front=$('action').getContext('2d');
 const rotate=(x,y,r=cam.rot)=>r===0?[x,y]:r===1?[-y,x]:r===2?[-x,-y]:[y,-x];
 function project(x,y){
  const [u,v]=rotate(x-cam.x,y-cam.y);
@@ -1027,6 +1056,28 @@ function onMap(x,y){
  const [u,v]=rotate(x,y);
  return [origin[0]+(u-v)*paintedUnit,origin[1]+(u+v)*paintedUnit*.5];
 }
+// Keep edits in the coordinates of the cached map, even during a pinch.
+// Include the roof, shadow and the longest possible free driveway.
+let edits=null;
+function mark(p,r=2.5){
+ if(changed)return;
+ const [x,y]=onMap(p.x,p.y),d=r*paintedUnit+2;
+ edits??={l:x,t:y,r:x,b:y};
+ edits.l=Math.min(edits.l,x-d);edits.r=Math.max(edits.r,x+d);
+ edits.t=Math.min(edits.t,y-d);edits.b=Math.max(edits.b,y+d);
+ moved=true;
+}
+function repaint(ctx){
+ const {a,d,e,f}=ctx.getTransform();
+ // Align the clip to actual pixels so a repeated edit cannot leave a fringe.
+ const x=Math.max(0,Math.floor(edits.l*a+e)),y=Math.max(0,Math.floor(edits.t*d+f));
+ const right=Math.min(ctx.canvas.width,Math.ceil(edits.r*a+e));
+ const bottom=Math.min(ctx.canvas.height,Math.ceil(edits.b*d+f));
+ if(right<=x||bottom<=y)return;
+ const l=(x-e)/a,t=(y-f)/d,w=(right-x)/a,h=(bottom-y)/d;
+ ctx.save();ctx.beginPath();ctx.rect(l,t,w,h);ctx.clip();
+ paintMap(ctx,{l,t,w,h},null);ctx.restore();
+}
 function shiftTerrain(){
  if(!paintedUnit){changed=true;return}
  const [x,y]=project(0,0),r=unit/paintedUnit;
@@ -1067,19 +1118,63 @@ function shiftTerrain(){
   if(!ctx){changed=true;return}
   const sx=canvas.width/vw,sy=canvas.height/vh;
   ctx.setTransform(sx,0,0,sy,-u*sx,-v*sy);
-  paintMap(ctx,{l:u,t:v,w:vw,h:vh});
+  paintMap(ctx,{l:u,t:v,w:vw,h:vh},[],2);
   patches.set(key,canvas);stage.appendChild(canvas);painted++;
  }
 }
-function scenery(){
- horizon();preparing=false;changed=false;
- origin=project(0,0);paintedUnit=unit;zoomUntil=0;
+function alignGround(){
+ origin=project(0,0);paintedUnit=unit;preparing=false;zoomUntil=0;
  stage.style.transform='none';
  for(const canvas of patches.values())recycle(canvas);
  patches.clear();
+}
+function scenery(){
+ discardDetail();horizon();changed=false;edits=null;
+ alignGround();
  paintMap(base,{l:-margin,t:-margin,w:W+2*margin,h:H+2*margin});
 }
+// While a pinch is in progress the whole scene follows a single transform.
+// Once it stops, replace that scaled image a strip at a time. Keep the
+// original intact so the very next touch can interrupt a refresh safely.
+let detail=null;
+function discardDetail(){
+ if(!detail)return;
+ const layer=detail.ctx.canvas;
+ layer.remove();layer.width=layer.height=0;detail=null;
+}
+function sharpen(){
+ if(!detail){
+  const layer=document.createElement('canvas');
+  layer.width=base.canvas.width;layer.height=base.canvas.height;
+  const ctx=layer.getContext('2d',{alpha:false});
+  if(!ctx){layer.width=layer.height=0;changed=true;return}
+  ctx.setTransform(base.getTransform());
+  layer.style.cssText=base.canvas.style.cssText;
+  layer.style.position='absolute';layer.style.pointerEvents='none';
+  stage.after(layer);
+  detail={ctx,row:0,targets:[]};
+ }
+ const {ctx,row,targets}=detail,layer=ctx.canvas;
+ const step=Math.max(1,Math.ceil(145000/layer.width));
+ const end=Math.min(layer.height,row+step),scale=ctx.getTransform().d;
+ const area={l:-margin,t:row/scale-margin,w:W+2*margin,h:(end-row)/scale};
+ const oldOrigin=origin,oldUnit=paintedUnit;
+ origin=project(0,0);paintedUnit=unit;
+ ctx.save();ctx.beginPath();ctx.rect(area.l,area.t,area.w,area.h);ctx.clip();
+ paintMap(ctx,area,targets);ctx.restore();
+ origin=oldOrigin;paintedUnit=oldUnit;
+ if(end<layer.height){
+  detail.row=end;
+  layer.style.clipPath='inset(0 0 '+(100-end/layer.height*100)+'% 0)';
+  return;
+ }
+ const old=base.canvas;
+ layer.style.cssText=old.style.cssText;
+ old.replaceWith(layer);old.width=old.height=0;
+ layer.id='ground';base=ctx;detail=null;alignGround();
+}
 function resize(){
+ discardDetail();
  W=innerWidth;H=innerHeight;
  margin=clamp(Math.ceil(Math.min(W,H)*.24),94,188);
  pixel=Math.min(devicePixelRatio,2,Math.sqrt(2200000/((W+margin*2)*(H+margin*2))));
@@ -1175,6 +1270,25 @@ function rocket(x,y,s){
  oval('#173a55',-3,-39,4,4.6);oval('#73e6ff',-4,-40,2.6,2.4);
  poly('#fc6c41',-3,-4,0,-23,3,-5,2,4,-2,4);g.restore();
 }
+// Bake people at the airlocks into the same miniature as the building.
+function settler(x,y,facing,trim,wave=false){
+ g.save();g.translate(x,y);g.scale(facing,1);
+ oval('#42233c62',3*facing,0,6,1.65);
+ for(const side of [-1,1]){
+  line('#36445b',2,side*1.5,-2,side*1.7,.3);
+  line('#fff0d8',1.8,side,-4,side*1.6,-1);
+ }
+ line('#74859e',2.1,-2.3,-6.6,-2.3,-3.2);
+ oval('#fff4dd',0,-5,2.45,2.9);
+ line(trim,1.6,-1,-5,.9,-4.8);
+ line('#f9eddb',1.55,1.7,-5.6,3.3,-4.6,4.8,wave?-7.8:-3.1);
+ oval(trim,4.8,wave?-7.9:-3,1,1);
+ oval('#7985a1',-.25,-7.8,3.2,2.9);
+ oval('#fffbef',-.35,-8.4,3.1,2.75);
+ oval('#22364b',.9,-8.3,2.38,1.85);
+ oval('#85e8ff',1.36,-9,1.13,.59);
+ g.restore();
+}
 function building(k,t=1,variant=0,buried=c.founded){
  if(k==='pad'&&buried){
   // The hull lies under the berm. Its hatch and dock remain at grade.
@@ -1184,6 +1298,8 @@ function building(k,t=1,variant=0,buried=c.founded){
   box(1,10,13,13,enamel);box(1,12,9,10,glass);box(1,1,12,3,orange);
   line('#edfbff',2,-14,-20,-14,-54);poly('#ff6637',-14,-54,6,-51,-14,-44);
   line('#ffce72',2,-14,-54,5,-51);oval('#fffdde',-14,-55,1.8,1.8);
+  box(-23,7,7,5,brass);box(-23,2,7,1,enamel);
+  settler(18,13,1,'#ee5933',true);settler(30,8,-1,'#27a4bc');
   return;
  }
  if(k==='pad'){
@@ -1275,6 +1391,8 @@ function building(k,t=1,variant=0,buried=c.founded){
     poly(i%2?'#fff0d4':'#ef5942',x-5,6-Math.abs(x-5)/2,x-3,1-Math.abs(x-3)/2,x+3,1-Math.abs(x+3)/2,x+5,6-Math.abs(x+5)/2);
    }
    tree(-23,3,.79);tree(18,7,.66);
+   settler(-11,15,1,'#2ba3c5');
+   if(t>1)settler(23,10,-1,'#fa9537');
   }
   box(2,11,8,8,glass);box(2,4,9,2,trim);return;
  }
@@ -1488,7 +1606,8 @@ function dunes(cx,cy,z,area){
   }
  }
 }
-function deposits(cx,cy,z,inView,area){
+const resourcesByCanvas=new WeakMap();
+function deposits(cx,cy,z,inView,area,targets,inset){
  // Enumerate just the visible diagonals. Outer deposits come from the
  // site seed, so an unbounded map needs no extra save data.
  const unit=paintedUnit,edge=unit*2.5;
@@ -1502,13 +1621,16 @@ function deposits(cx,cy,z,inView,area){
   const v=Math.floor(noise(i)*24);
   if(k==='sand'&&unit<26&&v%(unit<17?10:4))continue;
   const spread=k==='sand'||k==='rock'?.98:.18;
-  const [x,y]=onMap(a+(noise(i,33)-.5)*spread,b+(noise(i,11)-.5)*spread);
+  const worldX=a+(noise(i,33)-.5)*spread,worldY=b+(noise(i,11)-.5)*spread;
+  const [x,y]=onMap(worldX,worldY);
   if(!inView(x,y,k==='sand'?.72:1.7))continue;
+  if(targets&&k!=='sand'&&k!=='rock'){
+   // The seam belongs to only one patch. A partial repaint keeps its index.
+   if(x>=area.l+inset&&x<area.l+area.w-inset&&y>=area.t+inset&&y<area.t+area.h-inset)
+    targets.push({x:worldX,y:worldY,k,id:k==='find'?+c.terrain[i].slice(4):-1});
+  }
   g.save();g.translate(x,y);
   const r=z*(k==='rock'?.72+noise(i,4)*.6:1);g.scale(r,r);
-  if((tool==='pit'||tool==='works')&&k==='ore'||tool==='pump'&&k==='ice'||tool==='dig'&&k==='find'){
-   oval('#fff3ac',0,1,37,18);oval('#7c373f',0,1,34,15);
-  }
   sprite('ground'+k+v%(k==='sand'?24:5),()=>landform(k,k==='sand'?v:v%5));
   g.restore();
  }
@@ -1535,13 +1657,14 @@ function decorations(k){
   poly('#75e7be',12,-45,27,-41,12,-37);
  }
 }
-function paintMap(ctx,area){
+function paintMap(ctx,area,targets=[],inset=0){
  g=ctx;g.save();
  const unit=paintedUnit,[cx,cy]=origin,z=unit/48;
  const {l,t,w,h}=area;
  const inView=(x,y,r=2.6)=>x>=l-r*unit&&x<=l+w+r*unit&&y>=t-r*unit&&y<=t+h+r*unit;
  dunes(cx,cy,z,area);
- deposits(cx,cy,z,inView,area);
+ deposits(cx,cy,z,inView,area,targets,inset);
+ if(targets)resourcesByCanvas.set(ctx.canvas,targets);
  // Skip lines entirely on one side of this patch, including their rims.
  function touches(pts){
   const edge=unit*.48;
@@ -1682,8 +1805,23 @@ function traffic(now){
   }
  }
 }
+function showResources(){
+ const kind=highlight[tool];
+ if(!kind||photo)return;
+ // Choosing a tool changes only the outlines, leaving the landscape intact.
+ g.beginPath();
+ for(const canvas of stage.children)for(const p of resourcesByCanvas.get(canvas)||[]){
+  if(p.k!==kind||p.id>=0&&(c.sent.includes(p.id)||c.samples.includes(p.id)))continue;
+  const [x,y]=project(p.x,p.y);
+  if(x< -unit||x>W+unit||y< -unit||y>H+unit||footprint(p,tool))continue;
+  g.moveTo(x+unit*.77,y);g.ellipse(x,y,unit*.77,unit*.37,0,0,tau);
+ }
+ g.lineWidth=Math.max(3,unit*.085);g.strokeStyle='#78343fcc';g.stroke();
+ g.lineWidth=Math.max(1.5,unit*.043);g.strokeStyle=kind==='ice'?'#acffff':'#fff3ac';g.stroke();
+}
 function overlay(now){
  g=front;g.clearRect(0,0,W,H);
+ showResources();
  const z=unit/48;
  if(!reduced){
   traffic(now);
@@ -1753,7 +1891,7 @@ function dock(){
  const v=c.known.join('-')+night;
  if(v!==dockVersion){
   dockVersion=v;
-  const tools=['road','pit','pump','home','solar','works','garden','air','market','park','studio','lab','shop','board','fab','core','dig','clear'].filter(unlocked);
+  const tools=['road','solar','pit','pump','home','works','garden','air','market','park','studio','lab','shop','board','fab','core','dig','clear'].filter(unlocked);
   $('dock').innerHTML=tools.map(k=>'<button class="build" data-tool="'+k+'" aria-label="'+types[k].name+'">'+
   (k==='clear'?icon('clear'):'<canvas width="124" height="92"></canvas>')+'<span>'+types[k].name+'</span>'+label(types[k].cost||'½ back')+'</button>').join('');
   for(const b of $('dock').children){
@@ -1790,12 +1928,16 @@ function update(){
  $('camera').querySelector('[data-cam=undo]').disabled=!lastEdit;
  $('hint').hidden=!tool;
  $('action').classList.toggle('tool',!!tool);
- if(tool)$('hint').textContent=types[tool].tip+(types[tool].w>0?'  −'+types[tool].w+' power':'');
+ if(tool)$('hint').textContent=types[tool].tip.replace(/\.$/,'')+(types[tool].w>0?' · −'+types[tool].w+' power':'');
  dock();if(panel)renderSheet();
+}
+function setTool(k){
+ if(highlight[k]!==highlight[tool])moved=true;
+ tool=k;
 }
 function choose(k){
  if(!c.founded||c.due||k&&!unlocked(k))return;
- cancelGesture();hideSheet();tool=k;changed=true;update();
+ cancelGesture();hideSheet();setTool(k);update();
 }
 function hideSheet(){
  if(c.due)return;
@@ -2031,11 +2173,14 @@ sheet.addEventListener('click',e=>{
 });
 function setPhoto(v){
  if(c.due&&v)return;
- cancelGesture();photo=v;$('game').classList.toggle('photo',v);$('game').classList.toggle('placing',!!tool&&!v);$('restore').hidden=!v;changed=true;
+ moved=true;
+ cancelGesture();photo=v;$('game').classList.toggle('photo',v);$('game').classList.toggle('placing',!!tool&&!v);$('restore').hidden=!v;
+ if(fitted&&panel!=='won')frameCity();
 }
 function recenter(){
+ if(cam.rot!==0)changed=true;
  fitted=false;
- cam={x:0,y:0,z:c.founded?(W<600?1.36:1):(W<600?2.2:1.65),rot:0};scaleMap();
+ cam={x:0,y:0,z:c.founded?(W<600?1.36:1):(W<600?2.2:1.65),rot:0};scaleMap(true);
 }
 // A settlement may grow along one mineral vein or across the whole valley.
 // Frame the buildings, including roofs, in the free space between the controls.
@@ -2055,7 +2200,7 @@ function frameCity(celebrating=false){
  const end=celebrating?sheet.getBoundingClientRect().top-8:photo?H-18:$('dock').getBoundingClientRect().top-14;
  const width=W-14-side,height=Math.max(85,end-start);
  const size=Math.min(width/(right-left),height/(bottom-top));
- cam.z=clamp(size/(unit/cam.z),.24,2.3);scaleMap();
+ cam.z=clamp(size/(unit/cam.z),.24,2.3);scaleMap(true);
  const u=(left+right)/4,v=(top+bottom)/2;
  panTo(...rotate(v+u,v-u,(4-cam.rot)%4),14+width/2,start+height/2);
  fitted=true;
@@ -2218,20 +2363,28 @@ function animate(now){
   elapsed+=dt*speed;
   if(elapsed>=4000){elapsed-=4000;month()}
  }
- if(zoomUntil&&now>=zoomUntil){
-  if(Math.abs(unit-paintedUnit)>.001)changed=true;
-  zoomUntil=0;
+ if(detail&&(changed||moved||gesture||!guide.hidden)){
+  discardDetail();zoomUntil=now+140;
+ }
+ if(zoomUntil&&now>=zoomUntil&&!gesture&&!changed&&!moved&&guide.hidden){
+  if(unit>paintedUnit*1.14||unit<paintedUnit*.8)sharpen();
+  else zoomUntil=0;
  }
  if(guide.hidden&&(changed||moved||preparing||lastHover!==hover||(!reduced&&!c.due&&c.founded&&(popEffects.length||streets.length||now<Math.max(landing,departure)+2400)&&now-lastPaint>=32))){
   if((moved||preparing)&&!changed)shiftTerrain();
   if(changed)scenery();
+  if(edits){
+   repaint(base);
+   for(const canvas of patches.values())repaint(canvas.getContext('2d'));
+   edits=null;
+  }
   moved=false;overlay(now);lastPaint=now;lastHover=hover;
  }
  frame=requestAnimationFrame(animate);
 }
 document.addEventListener('visibilitychange',()=>{
  cancelAnimationFrame(frame);last=0;
- if(document.hidden){cancelGesture();save()}else frame=requestAnimationFrame(animate);
+ if(document.hidden){cancelGesture();discardDetail();save()}else frame=requestAnimationFrame(animate);
 });
 addEventListener('blur',cancelGesture);
 addEventListener('pagehide',()=>{cancelGesture();save()});

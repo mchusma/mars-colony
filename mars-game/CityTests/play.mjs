@@ -130,6 +130,59 @@ try{
   assert.deepEqual(await p.evaluate(()=>[c.buildings[2],groundAt(20,-5),connected.has(2)]),outpost);
   console.log('Curved roads, rotated picking, moving, undo and reloading passed');
 
+  // A local edit must leave exactly the same buildings and connections as
+  // repainting every cached surface. Allow small antialiasing differences.
+  const paintCheck=await player(395,660);
+  const differences=await paintCheck.evaluate(async()=>{
+    const tick=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    const checks=[];
+    const reference=document.createElement('canvas');
+    const ref=reference.getContext('2d',{alpha:false,willReadFrequently:true});
+    async function compare(name){
+      do{await tick()}while(changed||moved||preparing);
+      let unexpected=0;
+      for(const canvas of stage.children){
+        const ctx=canvas.getContext('2d'),m=ctx.getTransform();
+        reference.width=canvas.width;reference.height=canvas.height;
+        ref.setTransform(m);
+        paintMap(ref,{l:-m.e/m.a,t:-m.f/m.d,w:canvas.width/m.a,h:canvas.height/m.d});
+        const pixels=g=>g.getImageData(0,0,canvas.width,canvas.height).data;
+        const a=pixels(ctx),b=pixels(ref);
+        for(let i=0;i<a.length;i+=4){
+          if(Math.max(Math.abs(a[i]-b[i]),Math.abs(a[i+1]-b[i+1]),Math.abs(a[i+2]-b[i+2]))>32)unexpected++;
+        }
+      }
+      checks.push([name,unexpected]);
+    }
+    settle();c.alloy=2000;c.known=tech.map((_,i)=>i);await tick();
+    if(!place(point(1.17,.39),'home'))throw Error('Missing first house');
+    await compare('driveway');
+    zoomBy(1.28);await tick();
+    zoomUntil=1;await tick();
+    if(!detail)throw Error('Expected sharper map to be in progress');
+    panTo(.28,.17,W/2,H*.52);await tick();
+    if(detail)throw Error('Pan failed to interrupt zoom refresh');
+    zoomUntil=1;
+    for(let i=0;i<20&&zoomUntil;i++)await tick();
+    if(zoomUntil||unit!==paintedUnit||stage.firstChild!==base.canvas)throw Error('Unfinished zoom');
+    await compare('zoom released');
+    upgrade(1);await compare('extra floor');
+    pave([point(0,0),point(.71,1.8),point(3.04,1.42)]);
+    await compare('rerouted driveway');
+    if(!place(point(3.4,1.65),'home',1))throw Error('Move rejected');
+    await compare('moved house');
+    demolish(0,true);await compare('road removed');
+    undoEdit();await compare('junction restored');
+    panTo(6.7,.43,W/2,H/2);await tick();
+    if(!patches.size||!place(point(7.21,.23),'lab'))throw Error('Missing outer lab');
+    await compare('private road across cache boundary');
+    undoEdit();await compare('lab removed');
+    return checks;
+  });
+  console.log('Pixels differing from full repaint',JSON.stringify(differences));
+  assert(differences.every(([,n])=>n<40));
+  await paintCheck.close();
+
   // A legacy city with road islands, upgrades, a survey and a pending order.
   const legacy=await p.evaluate(()=>{
     const old=start(0);
@@ -401,22 +454,23 @@ try{
   await fresh.setViewportSize({width:1200,height:820});
   await fresh.waitForFunction(()=>W===1200&&H===820);
   await fresh.evaluate(()=>recenter());
-  await fresh.waitForFunction(()=>!changed&&!moved);
+  await fresh.waitForFunction(()=>!changed&&!moved&&!zoomUntil&&!preparing);
   const cdp=await fresh.context().newCDPSession(fresh);
   await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
   // Diagnostic only. Shared virtual machines and physical mobile GPUs differ.
   const motion=await fresh.evaluate(async()=>{
     const results=[];
     const paint=paintMap;
-    let work=0,redraws=0,partial=0,peak=0;
+    let work=0,redraws=0,partial=0,full=0,peak=0;
     paintMap=(...args)=>{
       const begin=performance.now();
-      if(args[0]!==base)partial++;
+      if(args[0]===base&&args[1].w>=W+margin*2)full++;
+      else partial++;
       paint(...args);redraws++;work+=performance.now()-begin;
     };
     async function measure(title,n,move){
       const times=[],paintTimes=[],stalls=[];
-      partial=0;peak=0;
+      partial=0;peak=0;full=0;
       let lastFrame=performance.now();
       for(let i=0;i<n;i++){
         const old=redraws;
@@ -431,7 +485,7 @@ try{
       }
       times.sort((a,b)=>a-b);
       const ms=t=>Math.round(t*10)/10;
-      results.push({title,frames:n,partial,peak,median:ms(times[Math.floor(n*.5)]),p95:ms(times[Math.floor(n*.95)]),
+      results.push({title,frames:n,partial,full,peak,median:ms(times[Math.floor(n*.5)]),p95:ms(times[Math.floor(n*.95)]),
         max:ms(times.at(-1)),redraws:paintTimes.length,paintMax:ms(Math.max(0,...paintTimes)),slow:stalls.length,stalls:stalls.slice(0,6)});
     }
     await measure('Pan',72,i=>panTo(Math.sin(i/10),cam.y,W/2,H*.52));
@@ -439,7 +493,7 @@ try{
     await measure('Recenter',2,i=>{if(!i)recenter()});
     await measure('Zoom',48,i=>zoomBy(i<24?1.025:1/1.025));
     // Also time the release, after the camera stops at a different scale.
-    await measure('Stop after zoom',30,i=>{if(i<8)zoomBy(.975)});
+    await measure('Stop after zoom',38,i=>{if(i<8)zoomBy(1.032)});
     await measure('Fit and turn',36,i=>{
       if(!i)camera('focus');
       else if(i%8===0)camera('turn');
@@ -448,7 +502,9 @@ try{
       if(i===0)choose('solar');
       if(i===8&&!place(point(6.18,.83)))throw Error('Expected free ground');
       if(i===16)undoEdit();
-      if(i===24)choose('');
+      if(i===20)choose('pump');
+      if(i===24)choose('pit');
+      if(i===28)choose('');
     });
     // A separate stress fixture. The playthrough above has already completed
     // and all gallery shots come from that unassisted city.
@@ -476,6 +532,9 @@ try{
   for(const result of motion)console.log('Motion',JSON.stringify(result));
   assert(motion[1].partial>0&&motion[1].peak<50);
   assert(motion[3].redraws<10);
+  const release=motion.find(m=>m.title==='Stop after zoom');
+  assert(release.partial>0&&release.full===0);
+  assert.equal(motion.find(m=>m.title==='Plan and build').full,0);
   const gaps=await fresh.evaluate(async()=>{
     const holes=[];
     for(const [a,b] of [[-4.8,.31],[2.73,-3.9],[-.9,5.23],[0,0]]){
@@ -489,68 +548,5 @@ try{
     return holes;
   });
   assert.deepEqual(gaps,[]);
-  // Isolate rendering costs when the frame trace detects stalls. The browser
-  // can defer rasterization until after the JavaScript drawing calls return.
-  if(motion.some(r=>r.max>50)){
-    const layers=await fresh.evaluate(async()=>{
-      const result={},frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-      const terrain=sprite,road=lanes,ellipse=oval,vehicles=overlay;
-      const depositsLayer=deposits;
-      for(const mode of ['all','no lanes','no dashes','no sprites','no ellipses','no deposits','no sand','no smoothing','no motion','sky only']){
-        const blank=()=>{};
-        sprite=mode==='no sprites'||mode==='sky only'?blank:mode==='no sand'?
-          (key,draw)=>{if(!key.startsWith('groundsand'))terrain(key,draw)}:terrain;
-        deposits=mode==='no deposits'?blank:depositsLayer;
-        base.imageSmoothingEnabled=mode!=='no smoothing';
-        lanes=mode==='no lanes'||mode==='sky only'?blank:mode==='no dashes'?
-          (lines,style)=>road(lines,style.filter(s=>!s[2])):road;
-        oval=mode==='no ellipses'||mode==='sky only'?blank:ellipse;
-        overlay=mode==='no motion'||mode==='sky only'?blank:vehicles;
-        result[mode]=[];
-        for(let i=0;i<4;i++){
-          const begin=performance.now();
-          cam.z=1+.04*i;scaleMap();await frame();await frame();
-          result[mode].push(Math.round(performance.now()-begin));
-        }
-      }
-      sprite=terrain;lanes=road;oval=ellipse;overlay=vehicles;deposits=depositsLayer;
-      base.imageSmoothingEnabled=true;
-      return result;
-    });
-    console.log('Map layers, repaint and hold one frame (ms)',JSON.stringify(layers));
-    // Separate the cost of browser rasterization from JavaScript work.
-    // Repaint the same view in place with a full and a local update.
-    const raster=await fresh.evaluate(async()=>{
-      const results={},frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-      const size={l:-margin,t:-margin,w:W+2*margin,h:H+2*margin};
-      const patch={l:W/2-110,t:H/2-110,w:220,h:220};
-      const test=async (name,scale,cpu)=>{
-        const layer=document.createElement('canvas');
-        layer.width=Math.ceil(size.w*scale);layer.height=Math.ceil(size.h*scale);
-        layer.style.cssText='left:'+size.l+'px;top:'+size.t+'px;width:'+size.w+'px;height:'+size.h+'px';
-        const ctx=layer.getContext('2d',{alpha:false,willReadFrequently:cpu});
-        ctx.setTransform(scale,0,0,scale,margin*scale,margin*scale);
-        stage.appendChild(layer);
-        const samples=[];
-        for(const area of [size,size,size,patch,patch,patch]){
-          await frame();
-          const start=performance.now();
-          ctx.save();
-          ctx.beginPath();ctx.rect(area.l,area.t,area.w,area.h);ctx.clip();
-          paintMap(ctx,area);ctx.restore();
-          await frame();
-          samples.push(Math.round(performance.now()-start));
-        }
-        results[name]=samples;
-        layer.remove();layer.width=layer.height=0;
-      };
-      await test('default',pixel,false);
-      await test('readable',pixel,true);
-      await test('reduced',pixel*.72,false);
-      await test('reduced readable',pixel*.72,true);
-      return results;
-    });
-    console.log('Map rasterization, three full draws then three local edits (ms)',JSON.stringify(raster));
-  }
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}

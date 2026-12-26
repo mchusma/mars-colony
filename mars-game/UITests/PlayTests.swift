@@ -14,6 +14,13 @@ final class PlayTests: XCTestCase {
     private func button(_ text: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", text)).firstMatch }
     private func command(_ text: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label ==[c] %@", text)).firstMatch }
 
+    // A selected build tool exposes aria-pressed. WebKit may report a toggle
+    // or switch instead of a button, while keeping the same accessible name.
+    private func cityControl(_ text: String) -> XCUIElement {
+        app.webViews.firstMatch.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS[c] %@", text)).firstMatch
+    }
+
     private func tap(_ b: XCUIElement, _ what: String) {
         XCTAssertTrue(b.waitForExistence(timeout: 30), "cannot find \(what)")
         b.tap()
@@ -22,7 +29,11 @@ final class PlayTests: XCTestCase {
     // Use the visible center of a WebKit control, including on small screens
     // where an accessibility activation point may sit against its edge.
     private func pressCityControl(_ control: XCUIElement) {
-        XCTAssertTrue(control.waitForExistence(timeout: 30))
+        guard control.waitForExistence(timeout: 30) else {
+            print("PLAY missing control \(control)\n\(app.webViews.firstMatch.debugDescription.prefix(7000))")
+            XCTFail("Missing City control \(control)")
+            return
+        }
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in control.isHittable }, object: control)
         wait(for: [ready], timeout: 15)
         print("PLAY City \(control.label) at \(control.frame)")
@@ -56,6 +67,7 @@ final class PlayTests: XCTestCase {
         pressCityControl(bury)
         XCTAssertTrue(bury.waitForNonExistence(timeout: 10))
         XCTAssertTrue(command("Plan resupply").waitForExistence(timeout: 15))
+        XCTAssertTrue(cityControl("Solar").waitForExistence(timeout: 10))
         picture("city")
         pressCityControl(command("City menu"))
         pressCityControl(command("Landing sites"))
@@ -70,15 +82,15 @@ final class PlayTests: XCTestCase {
         let bury = command("Bury Starship")
         pressCityControl(bury)
         XCTAssertTrue(bury.waitForNonExistence(timeout: 10))
-        pressCityControl(command("Solar"))
+        pressCityControl(cityControl("Solar"))
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.74, dy: 0.46)).tap()
-        XCTAssertTrue(command("Power +18").waitForExistence(timeout: 10))
+        XCTAssertTrue(cityControl("Power +18").waitForExistence(timeout: 10))
         picture("solar-array")
 
-        pressCityControl(command("5×"))
-        let order = command("More Alloy")
+        pressCityControl(cityControl("5×"))
+        let order = cityControl("More Alloy")
         pressCityControl(order)
-        let launch = command("Request · 100")
+        let launch = cityControl("Request · 100")
         XCTAssertTrue(launch.waitForExistence(timeout: 10))
         picture("resupply")
         pressCityControl(launch)

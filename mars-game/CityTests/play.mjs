@@ -395,36 +395,30 @@ try{
   });
   console.log('4x CPU slowdown (ms). Stalls list frame, interval and scene paint');
   for(const result of motion)console.log('Motion',JSON.stringify(result));
-  // Compare the accelerated compositor with a software-backed canvas on
-  // the same endgame save. Sample full repaints, independent of zoom caching.
-  const saved=await fresh.evaluate(()=>JSON.stringify(c));
-  for(const surface of ['default','sprites','software']){
-    const test=await browser.newPage({viewport:{width:1200,height:820}});
-    test.on('pageerror',e=>errors.push(String(e)));
-    await test.addInitScript(({saved,surface})=>{
-      window.citySave=saved;
-      if(surface==='default')return;
-      const get=HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext=function(type,options){
-        if(type==='2d'&&(!this.id||surface==='software'&&this.id==='ground'))options={...options,willReadFrequently:true};
-        return get.call(this,type,options);
-      };
-    },{saved,surface});
-    await test.goto(url);
-    const device=await test.context().newCDPSession(test);
-    await device.send('Emulation.setCPUThrottlingRate',{rate:4});
-    const repaints=await test.evaluate(async()=>{
-      const t=[],frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-      await frame();await frame();
-      for(let j=0;j<10;j++){
-        const begin=performance.now();
-        cam.z=1+j*.01;scaleMap();await frame();await frame();
-        t.push(Math.round(performance.now()-begin));
+  // Isolate rendering costs when the frame trace detects stalls. The browser
+  // can defer rasterization until after the JavaScript drawing calls return.
+  if(motion.some(r=>r.max>50)){
+    const layers=await fresh.evaluate(async()=>{
+      const result={},frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+      const terrain=sprite,road=lanes,ellipse=oval,vehicles=overlay;
+      for(const mode of ['all','no lanes','no dashes','no sprites','no ellipses','no motion','sky only']){
+        const blank=()=>{};
+        sprite=mode==='no sprites'||mode==='sky only'?blank:terrain;
+        lanes=mode==='no lanes'||mode==='sky only'?blank:mode==='no dashes'?
+          (lines,style)=>road(lines,style.filter(s=>!s[2])):road;
+        oval=mode==='no ellipses'||mode==='sky only'?blank:ellipse;
+        overlay=mode==='no motion'||mode==='sky only'?blank:vehicles;
+        result[mode]=[];
+        for(let i=0;i<4;i++){
+          const begin=performance.now();
+          cam.z=1+.04*i;scaleMap();await frame();await frame();
+          result[mode].push(Math.round(performance.now()-begin));
+        }
       }
-      return t;
+      sprite=terrain;lanes=road;oval=ellipse;overlay=vehicles;
+      return result;
     });
-    console.log('Map repaint and next frame',surface,JSON.stringify(repaints));
-    await test.close();
+    console.log('Map layers, repaint and hold one frame (ms)',JSON.stringify(layers));
   }
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}

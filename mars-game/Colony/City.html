@@ -189,7 +189,7 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
  #game:not(.start) #hint{bottom:calc(var(--bottom) + 154px);left:39%;max-width:65%}
  #game:not(.start) #toast{max-width:73%}
 }
-#game.celebrating>:is(#hud,#below,#science,#dock,#camera,#toast,#hint,#restore){display:none}
+#game.celebrating>:is(#topControls,#science,#dock,#camera,#toast,#hint,#restore){display:none}
 #game.celebrating #scrim{background:linear-gradient(transparent 58%,#17152caa)}
 #game.celebrating #sheet{top:auto;bottom:var(--bottom);left:50%;right:auto;transform:translateX(-50%);text-align:center;background:none;border:0;box-shadow:none;text-shadow:0 2px 10px #431e29}
 #game.celebrating h2{font-size:clamp(30px,6.5vw,44px)}
@@ -1205,7 +1205,7 @@ function shiftTerrain(){
  const width=W+2*margin,height=H+2*margin;
  // Limit new work by backing pixels. A 2× phone otherwise has to draw
  // four times the area when the same part of the map scrolls into view.
- const edge=Math.min(260,300/pixel);
+ const edge=Math.min(244,244/pixel);
  const cols=Math.ceil(width/edge),rows=Math.ceil(height/edge),w=width/cols,h=height/rows;
  const target=new Set(),missing=[];
  for(let i=Math.floor((l+margin-lead)/w);i<=(right+margin+lead)/w;i++){
@@ -1236,6 +1236,7 @@ function shiftTerrain(){
   const sx=canvas.width/vw,sy=canvas.height/vh;
   ctx.setTransform(sx,0,0,sy,-u*sx,-v*sy);
   paintMap(ctx,{l:u,t:v,w:vw,h:vh},[],2);
+  paintedLastFrame=true;
   patches.set(key,canvas);stage.appendChild(canvas);painted++;
  }
 }
@@ -1252,13 +1253,14 @@ function scenery(){
  const w=W+2*margin,h=H+2*margin;
  const jump=zoomUntil&&paintedUnit&&(unit<paintedUnit*.78||unit>paintedUnit*1.9);
  const cameraChange=cam.rot!==paintedRotation||jump;
- const scale=cameraChange&&performance.now()<slowUntil?Math.min(pixel,Math.sqrt(420000/(w*h))):pixel;
+ const preview=cameraChange&&(performance.now()<slowUntil||live.length>=24);
+ const scale=preview?Math.min(pixel,Math.sqrt(300000/(w*h))):pixel;
  coarse=scale<pixel;
  sizeLayer(base,margin,scale);
  alignGround();
  paintMap(base,{l:-margin,t:-margin,w,h});
  paintedLastFrame=true;
- if(coarse)zoomUntil=performance.now()+70;
+ if(coarse)zoomUntil=performance.now()+140;
 }
 // While a pinch is in progress the whole scene follows a single transform.
 // Once it stops, replace that scaled image a strip at a time. Keep the
@@ -1631,7 +1633,7 @@ function releaseSprites(){
  for(const image of sprites.values())image.close?.();
  sprites.clear();
 }
-function sprite(key,draw){
+function sprite(key,draw,u=0,v=0,scale=1){
  // The terrain has many more pebbles than buildings. Crop each reusable
  // model to its own footprint and flatten its drawing commands once.
  const [x,y,w,h]=key.startsWith('groundsand')?[32,16,64,32]:
@@ -1643,7 +1645,7 @@ function sprite(key,draw){
   g.lineJoin=g.lineCap='round';draw();g=old;
   sprites.set(key,bitmapSprites?a.transferToImageBitmap():a);
  }
- g.drawImage(sprites.get(key),-x,-y,w,h);
+ g.drawImage(sprites.get(key),u-x*scale,v-y*scale,w*scale,h*scale);
 }
 // An insulated shell over a recessed, illuminated transit bore. Short airlocks
 // use the same skin, with a narrower opening than a shared tunnel.
@@ -1782,7 +1784,7 @@ function dunes(cx,cy,z,area){
  }
 }
 const resourcesByCanvas=new WeakMap();
-function deposits(cx,cy,z,inView,area,targets,inset){
+function deposits(cx,cy,z,inView,area,targets,inset,preview){
  // Enumerate just the visible diagonals. Outer deposits come from the
  // site seed, so an unbounded map needs no extra save data.
  const unit=paintedUnit,edge=unit*2.5;
@@ -1793,6 +1795,7 @@ function deposits(cx,cy,z,inView,area,targets,inset){
   const i=surveyed(a,b)?at(a,b):Math.imul(a,8999)+b;
   let k=groundAt(a,b);
   if(k.startsWith('find'))k=c.sent.includes(+k.slice(4))||c.samples.includes(+k.slice(4))?'sand':'find';
+  if(preview&&k==='sand')continue;
   const v=Math.floor(noise(i)*24);
   if(k==='sand'&&unit<26&&v%(unit<17?10:4))continue;
   const spread=k==='sand'||k==='rock'?.98:.18;
@@ -1804,10 +1807,8 @@ function deposits(cx,cy,z,inView,area,targets,inset){
    if(x>=area.l+inset&&x<area.l+area.w-inset&&y>=area.t+inset&&y<area.t+area.h-inset)
     targets.push({x:worldX,y:worldY,k,id:k==='find'?+c.terrain[i].slice(4):-1});
   }
-  g.save();g.translate(x,y);
-  const r=z*(k==='rock'?.72+noise(i,4)*.6:1);g.scale(r,r);
-  sprite('ground'+k+v%(k==='sand'?24:5),()=>landform(k,k==='sand'?v:v%5));
-  g.restore();
+  const r=z*(k==='rock'?.72+noise(i,4)*.6:1);
+  sprite('ground'+k+v%(k==='sand'?24:5),()=>landform(k,k==='sand'?v:v%5),x,y,r);
  }
 }
 function decorations(k){
@@ -1832,31 +1833,43 @@ function decorations(k){
   poly('#75e7be',12,-45,27,-41,12,-37);
  }
 }
+// The centerlines are immutable. Store bounds along the two diagonals of
+// the map so a new edge patch can reject an entire tunnel in one comparison.
+const boundsByPath=new WeakMap();
+function tunnelBounds(path){
+ const cached=boundsByPath.get(path);
+ if(cached)return cached;
+ let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
+ for(const {x,y} of path){
+  l=Math.min(l,x-y);r=Math.max(r,x-y);
+  t=Math.min(t,x+y);b=Math.max(b,x+y);
+ }
+ const bounds={l,r,t,b};boundsByPath.set(path,bounds);return bounds;
+}
 function paintMap(ctx,area,targets=[],inset=0){
  g=ctx;g.save();
  const unit=paintedUnit,[cx,cy]=origin,z=unit/48;
  const {l,t,w,h}=area;
+ const preview=coarse&&ctx!==detail?.ctx;
  const inView=(x,y,r=2.6)=>x>=l-r*unit&&x<=l+w+r*unit&&y>=t-r*unit&&y<=t+h+r*unit;
  dunes(cx,cy,z,area);
- deposits(cx,cy,z,inView,area,targets,inset);
+ deposits(cx,cy,z,inView,area,targets,inset,preview);
  if(targets)resourcesByCanvas.set(ctx.canvas,targets);
- // Skip lines entirely on one side of this patch, including their rims.
+ // Inverse-rotate the patch once, including room for the pressure shell.
+ const corner=(x,y)=>rotate((x-cx)/unit,2*(y-cy)/unit,(4-cam.rot)%4);
+ const margin=unit*.48;
+ const [x1,y1]=corner(l-margin,t-margin),[x2,y2]=corner(l+w+margin,t+h+margin);
+ const left=Math.min(x1,x2),right=Math.max(x1,x2),top=Math.min(y1,y2),bottom=Math.max(y1,y2);
  function touches(pts){
-  const edge=unit*.48;
-  let side=15;
-  for(const p of pts){
-   const [x,y]=onMap(p.x,p.y);
-   side&=(x<l-edge?1:x>l+w+edge?2:0)|(y<t-edge?4:y>t+h+edge?8:0);
-   if(!side)return true;
-  }
-  return false;
+  const a=tunnelBounds(pts);
+  return a.l<=right&&a.r>=left&&a.t<=bottom&&a.b>=top;
  }
  const drawTubes=(lines,style)=>tubeLines(lines.filter(touches),style,onMap,unit);
  const open=new Set(activeTunnels.map(r=>r.id));
  drawTubes(tunnels.filter(r=>!open.has(r.id)).map(r=>r.path),[[16,'#804744'],[12,'#b96355'],[3,'#ffa07b','rib']]);
- drawTubes(spurs,shell(true));
- drawTubes(activeTunnels.map(r=>r.path),shell());
- for(const {path} of activeTunnels)for(const p of [path[0],path.at(-1)]){
+ drawTubes(spurs,preview?[[8,'#44617a'],[4,'#b6eced']]:shell(true));
+ drawTubes(activeTunnels.map(r=>r.path),preview?[[16,'#eac798'],[13,'#466276'],[8,'#92dfe7']]:shell());
+ if(!preview)for(const {path} of activeTunnels)for(const p of [path[0],path.at(-1)]){
   const [x,y]=onMap(p.x,p.y);
   if(!inView(x,y))continue;
   oval('#713f40',x,y+z,12*z,7*z);oval('#fde2b7',x,y-z,12*z,7*z);

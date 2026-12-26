@@ -466,7 +466,7 @@ try{
   const cdp=await fresh.context().newCDPSession(fresh);
   await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
   // Diagnostic only. Shared virtual machines and physical mobile GPUs differ.
-  const motion=await fresh.evaluate(async()=>{
+  const measureCity=async()=>{
     const results=[];
     const paint=paintMap;
     let work=0,redraws=0,partial=0,full=0,peak=0;
@@ -536,7 +536,8 @@ try{
     c=previous;rebuild();recenter();
     paintMap=paint;
     return results;
-  });
+  };
+  const motion=await fresh.evaluate(measureCity);
   console.log('4x CPU slowdown (ms). Stalls list frame, interval and scene paint');
   for(const result of motion)console.log('Motion',JSON.stringify(result));
   assert(motion[1].partial>0&&motion[1].peak<50);
@@ -557,5 +558,15 @@ try{
     return holes;
   });
   assert.deepEqual(gaps,[]);
+  // Fewer CSS pixels do not necessarily mean less rendering work. A small
+  // high-density phone needs many more pixels per road and building.
+  await cdp.send('Emulation.setDeviceMetricsOverride',{width:375,height:667,deviceScaleFactor:2,mobile:true});
+  await fresh.waitForFunction(()=>W===375&&H===667&&devicePixelRatio===2);
+  await fresh.evaluate(()=>{recenter();scenery()});
+  await fresh.waitForFunction(()=>!changed&&!moved&&!zoomUntil&&!preparing);
+  await snap(fresh,'retina');
+  const compact=await fresh.evaluate(measureCity);
+  for(const result of compact)console.log('Phone motion',JSON.stringify(result));
+  assert(compact.every(r=>r.peak<50));
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}

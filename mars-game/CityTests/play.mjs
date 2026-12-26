@@ -173,6 +173,14 @@ try{
     await compare('moved house');
     demolish(0,true);await compare('road removed');
     undoEdit();await compare('junction restored');
+    // Simulate a slow frame and check that reduced resolution is temporary.
+    const originalWidth=base.canvas.width;
+    slowUntil=performance.now()+3000;camera('turn');await tick();
+    if(!coarse||base.canvas.width>=originalWidth)throw Error('Expected a smaller first pass');
+    zoomUntil=1;
+    for(let i=0;i<20&&zoomUntil;i++)await tick();
+    if(coarse||base.canvas.width!==originalWidth)throw Error('Low resolution persisted');
+    await compare('turn restored to full detail');
     panTo(6.7,.43,W/2,H/2);await tick();
     if(!patches.size||!place(point(7.21,.23),'lab'))throw Error('Missing outer lab');
     await compare('private road across cache boundary');
@@ -494,10 +502,11 @@ try{
     await measure('Zoom',48,i=>zoomBy(i<24?1.025:1/1.025));
     // Also time the release, after the camera stops at a different scale.
     await measure('Stop after zoom',38,i=>{if(i<8)zoomBy(1.032)});
-    await measure('Fit and turn',36,i=>{
+    await measure('Fit and turn',65,i=>{
       if(!i)camera('focus');
-      else if(i%8===0)camera('turn');
+      else if(i<=32&&i%8===0)camera('turn');
     });
+    if(coarse||detail)throw Error('Camera never settled');
     await measure('Plan and build',36,i=>{
       if(i===0)choose('solar');
       if(i===8&&!place(point(6.18,.83)))throw Error('Expected free ground');

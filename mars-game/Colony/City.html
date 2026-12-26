@@ -1023,7 +1023,8 @@ function pick(p){
  const near=closest(p,roads,false);
  return {id:near.d<.25?near.index:-1,road:near.d<.25,p};
 }
-let paintedUnit=0,zoomUntil=0;
+let paintedUnit=0,paintedRotation=0,zoomUntil=0;
+let paintedLastFrame=false,slowUntil=0,coarse=false;
 function zoomBy(f,x=W/2,y=H*.52){
  const [a,b]=unproject(x,y);
  cam.z=clamp(cam.z*f,.24,3.1);scaleMap(true);
@@ -1123,15 +1124,24 @@ function shiftTerrain(){
  }
 }
 function alignGround(){
- origin=project(0,0);paintedUnit=unit;preparing=false;zoomUntil=0;
+ origin=project(0,0);paintedUnit=unit;paintedRotation=cam.rot;preparing=false;zoomUntil=0;
  stage.style.transform='none';
  for(const canvas of patches.values())recycle(canvas);
  patches.clear();
 }
 function scenery(){
  discardDetail();horizon();changed=false;edits=null;
+ // After a slow frame, show the new angle immediately at a lower pixel
+ // count. Only the ground changes resolution. The UI and hit map don't.
+ const w=W+2*margin,h=H+2*margin;
+ const turning=cam.rot!==paintedRotation;
+ const scale=turning&&performance.now()<slowUntil?Math.min(pixel,Math.sqrt(420000/(w*h))):pixel;
+ coarse=scale<pixel;
+ sizeLayer(base,margin,scale);
  alignGround();
- paintMap(base,{l:-margin,t:-margin,w:W+2*margin,h:H+2*margin});
+ paintMap(base,{l:-margin,t:-margin,w,h});
+ paintedLastFrame=true;
+ if(coarse)zoomUntil=performance.now()+70;
 }
 // While a pinch is in progress the whole scene follows a single transform.
 // Once it stops, replace that scaled image a strip at a time. Keep the
@@ -1145,23 +1155,23 @@ function discardDetail(){
 function sharpen(){
  if(!detail){
   const layer=document.createElement('canvas');
-  layer.width=base.canvas.width;layer.height=base.canvas.height;
+  layer.width=Math.round((W+2*margin)*pixel);layer.height=Math.round((H+2*margin)*pixel);
   const ctx=layer.getContext('2d',{alpha:false});
   if(!ctx){layer.width=layer.height=0;changed=true;return}
-  ctx.setTransform(base.getTransform());
-  layer.style.cssText=base.canvas.style.cssText;
+  sizeLayer(ctx,margin,pixel);
   layer.style.position='absolute';layer.style.pointerEvents='none';
   stage.after(layer);
   detail={ctx,row:0,targets:[]};
  }
  const {ctx,row,targets}=detail,layer=ctx.canvas;
- const step=Math.max(1,Math.ceil(145000/layer.width));
+ const step=Math.max(1,Math.ceil(100000/layer.width));
  const end=Math.min(layer.height,row+step),scale=ctx.getTransform().d;
  const area={l:-margin,t:row/scale-margin,w:W+2*margin,h:(end-row)/scale};
  const oldOrigin=origin,oldUnit=paintedUnit;
  origin=project(0,0);paintedUnit=unit;
  ctx.save();ctx.beginPath();ctx.rect(area.l,area.t,area.w,area.h);ctx.clip();
  paintMap(ctx,area,targets);ctx.restore();
+ paintedLastFrame=true;
  origin=oldOrigin;paintedUnit=oldUnit;
  if(end<layer.height){
   detail.row=end;
@@ -1171,20 +1181,22 @@ function sharpen(){
  const old=base.canvas;
  layer.style.cssText=old.style.cssText;
  old.replaceWith(layer);old.width=old.height=0;
- layer.id='ground';base=ctx;detail=null;alignGround();
+ layer.id='ground';base=ctx;detail=null;coarse=false;alignGround();
+}
+function sizeLayer(layer,pad,scale){
+ const wide=W+2*pad,high=H+2*pad,a=layer.canvas;
+ const w=Math.round(wide*scale),h=Math.round(high*scale);
+ if(a.width!==w)a.width=w;
+ if(a.height!==h)a.height=h;
+ a.style.width=wide+'px';a.style.height=high+'px';a.style.left=a.style.top=-pad+'px';
+ layer.setTransform(w/wide,0,0,h/high,pad*w/wide,pad*h/high);
 }
 function resize(){
  discardDetail();
  W=innerWidth;H=innerHeight;
  margin=clamp(Math.ceil(Math.min(W,H)*.24),94,188);
  pixel=Math.min(devicePixelRatio,2,Math.sqrt(2200000/((W+margin*2)*(H+margin*2))));
- for(const layer of [base,front]){
-  const pad=layer===base?margin:0,wide=W+2*pad,high=H+2*pad;
-  const a=layer.canvas;
-  a.width=Math.round(wide*pixel);a.height=Math.round(high*pixel);
-  a.style.width=wide+'px';a.style.height=high+'px';a.style.left=a.style.top=-pad+'px';
-  layer.setTransform(a.width/wide,0,0,a.height/high,pad*a.width/wide,pad*a.height/high);
- }
+ sizeLayer(front,0,pixel);
  scaleMap();
 }
 // The miniature models use a 96 × 48 diamond. Bake the lit geometry once per variant.
@@ -2359,6 +2371,8 @@ let last=0,lastPaint=0,lastHover=null;
 function animate(now){
  if(document.hidden)return;
  const dt=last?Math.min(now-last,500):0;last=now;
+ if(paintedLastFrame&&dt>38&&dt<400)slowUntil=now+30000;
+ paintedLastFrame=false;
  if(c.founded&&!c.due){
   elapsed+=dt*speed;
   if(elapsed>=4000){elapsed-=4000;month()}
@@ -2367,7 +2381,7 @@ function animate(now){
   discardDetail();zoomUntil=now+140;
  }
  if(zoomUntil&&now>=zoomUntil&&!gesture&&!changed&&!moved&&guide.hidden){
-  if(unit>paintedUnit*1.14||unit<paintedUnit*.8)sharpen();
+  if(coarse||unit>paintedUnit*1.14||unit<paintedUnit*.8)sharpen();
   else zoomUntil=0;
  }
  if(guide.hidden&&(changed||moved||preparing||lastHover!==hover||(!reduced&&!c.due&&c.founded&&(popEffects.length||streets.length||now<Math.max(landing,departure)+2400)&&now-lastPaint>=32))){

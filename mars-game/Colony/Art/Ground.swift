@@ -80,14 +80,14 @@ enum Ground {
 
     // MARK: Color
 
-    /// Shadowed soil, sunlit soil, bright dust and dark sand. Mars is butterscotch, ocher and slate at least as often as it is red.
+    /// Shadowed soil, sunlit soil, bright dust and dark sand. Mars is ochre dunes, ocher and slate at least as often as it is red.
     static func palette(_ site: String) -> [Int] {
         switch site {
-        case "AP-9": [0xa8745c, 0xd3a585, 0xeed9c4, 0x6b7a94]      // rose dust over a glacier
-        case "EM-16": [0x7f6a78, 0xb39a96, 0xddcfc4, 0x4f6484]     // violet hills
-        case "PM-1": [0xa98d5e, 0xd6bb86, 0xf3e6bd, 0x6d8472]      // golden, with olive sand
-        case "MER": [0xb27a6c, 0xdba993, 0xf4d8c2, 0x55618c]       // salmon plains, blue-gray hematite
-        default: [0xb58d6c, 0xdcba94, 0xf3e3c6, 0x74849f]          // butterscotch
+        case "AP-9": [0x923f3a, 0xd48561, 0xffc9a2, 0x785876]      // rose dust over a glacier
+        case "EM-16": [0x764357, 0xc37465, 0xeeb69b, 0x594664]     // violet hills
+        case "PM-1": [0x9e5635, 0xe79659, 0xffc987, 0x866657]      // golden, with olive sand
+        case "MER": [0x9e423c, 0xe67959, 0xffb784, 0x51425d]       // salmon plains, blue-gray hematite
+        default: [0xa04a34, 0xe58754, 0xffbf81, 0x874c52]          // ochre dunes
         }
     }
 
@@ -168,8 +168,8 @@ enum Ground {
 
     float big = gf(gp * 0.16 + 2.0), mid = gf(gp * 0.9), fine = gf(gp * 9.0);
     float3 col = mix(low, high, smoothstep(0.3, 0.72, big));
-    col = mix(col, pale, 0.55 * smoothstep(0.52, 0.8, mid));
-    col *= 0.80 + 0.36 * fine;
+    col = mix(col, pale, 0.45 * smoothstep(0.54, 0.8, mid));
+    col *= 0.85 + 0.28 * fine;
     // Dark volcanic sand drifts across the plain in long streaks.
     float drift = gf(float2(gp.x * 0.22 + gp.y * 0.10, gp.y * 0.62 - gp.x * 0.30) + 13.0);
     col = mix(col, sand * (0.8 + 0.4 * fine), 0.75 * smoothstep(0.55, 0.72, drift));

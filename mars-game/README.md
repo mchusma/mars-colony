@@ -14,7 +14,7 @@ The game works offline. A single colony is saved locally. Starting a new one rep
 - **Five real landing sites.** Four are candidate Starship sites in the north, and Meridiani Planum is the hard one. Water, iron, sunlight and terrain differ.
 - **Learn your way to independence.** There are 18 technologies, each marked by how proven it is today.
 - **Corridors are the roads.** Build next to a pad or run a corridor out from it. Green diamonds connect immediately. Amber deposits still need a corridor. Use the scope on a well or refinery to find the nearest usable deposit.
-- **Open the town book.** Try a solar field east of the landing pad and a corridor south of it. Both touch the corridor, counting corners. Tap the book, choose the arrival deck, then tap a green diamond. Each of the six landmarks lifts the morale target by two while connected. Clearing one leaves the road in place. A green dot on the book marks a project you can build. The illustrated skyline reflects the site and the landmarks you have built. Revisit opening days in Stories.
+- **Open the town book.** Try a solar field east of the landing pad and a corridor south of it. Both touch the corridor, counting corners. Tap the book, choose the arrival deck, then tap a green diamond. Each of the six landmarks lifts the morale target by two while connected. Clearing one leaves the road in place. A green dot on the book marks a project you can build. The illustrated skyline reflects the site and the landmarks you have built. Revisit opening days in Stories, along with the panoramic illustrations for the landing, the first crew and the millionth resident.
 - **Frame a view.** The camera pauses the calendar. Pan, turn and zoom, try different times of day, and tap Done to restore the original light and speed.
 - **Buildings grow.** Outpost, town, district, city. Population and technology unlock each step.
 - **Starships grow too.** V3 lands 100 tonnes, V4 lands 200 from 2034, and an 18 meter wide Starship lands 800 from 2060.
@@ -43,7 +43,7 @@ In a Debug copy, use `-compact` to force the reduced settings and `-stats` to se
 
 ## Test tools
 
-[Colony on GitHub Actions](https://github.com/mchusma/mars-colony/actions/workflows/colony.yml) runs three jobs in parallel on GitHub-hosted runners. Use the Linux job for fast rules feedback. It runs `swift test -c release` against the same engine as the app, including ten scripted campaigns across five sites. The Mac jobs check the unsigned release size and play the app in an iPhone simulator. The simulator job also loads grown colonies on iPhone and iPad and uploads screenshots. Simulator memory figures and frame times do not establish physical device performance.
+[Colony on GitHub Actions](https://github.com/mchusma/mars-colony/actions/workflows/colony.yml) runs three jobs in parallel on GitHub-hosted runners. Use the Linux job for fast rules feedback. It runs `swift test -c release` against the same engine as the app, including ten scripted campaigns across five sites. The Mac jobs check the unsigned release size and play the app in an iPhone simulator. Download `tested-simulator-app` for the exact debug app, `touch-screenshots` for the UI tests, and `screenshots` for grown colonies on iPhone and iPad. Simulator memory figures and frame times do not establish physical device performance.
 
 [Browser preview](https://github.com/mchusma/mars-colony/actions/workflows/web.yml) is a separate Linux job. It runs the Swift engine ahead of time and embeds a small tree of outcomes in one offline HTML file. Chrome taps through five sites, both construction orders, three cargo splits and all three special loads per window. Download the `first-landing` artifact and open `first-landing.html` to try the opening. This preview ends at the first resupply. The full campaign, SwiftUI controls and SceneKit renderer run in the iOS app.
 
@@ -60,5 +60,7 @@ In a Debug copy, use `-compact` to force the reduced settings and `-stats` to se
 Colony is available under the [MIT License](../LICENSE).
 
 ## Credits
+
+The app icon and three chapter illustrations were generated for Colony with OpenAI image generation. The skyline in the town book is drawn in SwiftUI from the current settlement.
 
 The Mars map uses the public-domain [Viking MDIM 2.1 color mosaic](https://commons.wikimedia.org/wiki/File:Mars_Viking_MDIM21_ClrMosaic_1km.jpg) by NASA and USGS, via Wikimedia Commons.

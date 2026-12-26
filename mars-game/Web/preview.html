@@ -5,19 +5,27 @@
 <title>Colony · First landing</title>
 <style>
 * {box-sizing:border-box}
-body {margin:0; background:#0b0e24; color:#fff6de; font:16px/1.45 system-ui,sans-serif}
+body {margin:0; min-height:100vh; background:radial-gradient(ellipse at 50% 0, #342645, #12142f 48%, #090c21 90%); color:#fff6de; font:16px/1.45 system-ui,sans-serif}
 main {max-width:640px; margin:auto; padding:20px clamp(16px,4vw,28px) 32px}
 header,aside,footer {display:flex; align-items:center; justify-content:space-between; gap:12px}
 header {margin-bottom:16px}
-strong {letter-spacing:.16em; text-transform:uppercase; font-size:17px}
+strong {letter-spacing:.12em; text-transform:uppercase; font-size:22px; font-weight:900; text-shadow:0 2px #ae4637}
 small,footer,aside {font-size:13px; color:#babed7}
-svg {display:block; width:100%; border-radius:20px; background:#242245}
+svg, img {display:block; width:100%; border-radius:18px; background:#242245; box-shadow:0 1px 0 #ffbd8655}
+details {margin-top:14px; border-top:1px solid #323651; padding-top:14px}
+summary {cursor:pointer; color:#ffcd7c; font-size:15px; font-weight:600}
+details img {margin-top:12px}
+#site {color:#ffc889; font-size:13px; font-weight:600; letter-spacing:.02em}
+#reset {flex:none}
 aside {padding:14px 0; border-bottom:1px solid #323651; gap:5px}
 aside b {display:block; color:#ffd675; font-size:18px; font-variant-numeric:tabular-nums}
 h1 {font-size:clamp(24px,5vw,32px); line-height:1.08; letter-spacing:-.035em; margin:18px 0 8px}
 p {margin:0 0 16px; color:#ddd9e9}
-button {text-align:left; font:inherit; background:#1b2041; border:1px solid #373d62; border-radius:14px; color:inherit; cursor:pointer; touch-action:manipulation}
-nav button {display:block; width:100%; margin:8px 0; padding:11px 16px; font-weight:650}
+button {text-align:left; font:inherit; background:linear-gradient(115deg,#25294b,#191c39); border:1px solid #414262; border-radius:14px; color:inherit; cursor:pointer; touch-action:manipulation}
+nav button {position:relative; display:block; width:100%; margin:8px 0; padding:11px 32px 11px 16px; font-weight:650}
+nav button::after {content:"›"; color:#ffbd75; position:absolute; right:14px; top:50%; transform:translateY(-55%); font-size:24px}
+nav button:only-child {background:#ffbf6d; color:#191327; border-color:#ffe7ad; box-shadow:0 3px #b74d38}
+nav button:only-child small, nav button:only-child::after {color:#4e2630}
 button small {display:block; font-weight:400; margin-top:1px}
 button:hover,button:focus-visible {border-color:#ffcb65; background:#272953}
 button:focus-visible {outline:2px solid #ffcb65}
@@ -29,8 +37,9 @@ footer {margin-top:16px; flex-wrap:wrap}
 @media(prefers-reduced-motion:reduce) {#flight {animation:none}}
 </style>
 <main>
-<header><strong>Colony</strong><button id="reset">Start over</button></header>
-<svg viewBox="0 0 600 212" role="img" aria-label="A ship on Mars at sunrise">
+<header><strong>Colony</strong><span id="site"></span><button id="reset">Start over</button></header>
+<img id="cover" alt="The survey rover and first Starship at sunrise" src="data:image/jpeg;base64,/*landfall*/">
+<svg hidden viewBox="0 0 600 212" role="img" aria-label="A ship on Mars at sunrise">
 <defs>
  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#191a43"/><stop offset=".57" stop-color="#754784"/><stop offset="1" stop-color="#ff9765"/></linearGradient>
  <g id="ship">
@@ -64,6 +73,9 @@ footer {margin-top:16px; flex-wrap:wrap}
 </aside>
 <section aria-live="polite"><h1></h1><p></p></section>
 <nav aria-label="Mission choices"></nav>
+<details hidden><summary>Look ahead to a million residents</summary>
+<img alt="A city of towers, gardens under glass and a golden train around the first landing pad" src="data:image/jpeg;base64,/*million*/">
+</details>
 <footer><small>First landing · Browser preview</small><button id="back" hidden>Back</button></footer>
 </main>
 <script>
@@ -73,6 +85,11 @@ const path = [];
 function render() {
   const turn = path.at(-1);
   const landed = turn && !turn.choices.length;
+  find("#cover").hidden = !!turn;
+  find("svg").toggleAttribute("hidden", !turn);
+  find("#site").textContent = path[0]?.label ?? "Mars  /  2031";
+  find("details").open = false;
+  find("details").hidden = !landed;
   for (const part of ["solar","corridor","deck","flight"])
     find("#"+part).toggleAttribute("hidden", !(part === "flight" ? landed : turn?.[part]));
   find("aside").hidden = find("#back").hidden = find("#reset").hidden = !turn;

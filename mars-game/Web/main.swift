@@ -77,5 +77,9 @@ let sites = try Site.all.map { site in
 }
 let data = try JSONEncoder().encode(sites)
 let json = String(decoding: data, as: UTF8.self).replacingOccurrences(of: "<", with: "\\u003c")
-let template = try String(contentsOfFile: "Web/preview.html", encoding: .utf8)
+var template = try String(contentsOfFile: "Web/preview.html", encoding: .utf8)
+for chapter in ["landfall", "million"] {
+    let art = try Data(contentsOf: URL(fileURLWithPath: "Colony/\(chapter).jpg"))
+    template = template.replacingOccurrences(of: "/*\(chapter)*/", with: art.base64EncodedString())
+}
 print(template.replacingOccurrences(of: "/*TURNS*/", with: json))

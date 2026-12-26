@@ -7,15 +7,17 @@ Land one ship on Mars. Build the place a million people will call home.
 
 Colony is an offline city builder for iPhone and iPad. Every 26 months the planets line up. Choose what to send, then live with that decision for six months before the fleet comes down. Run a corridor to the ice, hang a market over a junction, or save enough material for the first flight out of town.
 
-![The same landing pad on arrival and at one million residents](../mars-game/Docs/skyline.png)
+![The first landing at dawn](../mars-game/Colony/landfall.jpg)
 
 ## Try it
 
 - **In a browser** — Download `first-landing` from a successful [Browser preview run](https://github.com/mchusma/mars-colony/actions/workflows/web.yml), unzip it and open `first-landing.html`. Play from touchdown to the first resupply ship. All five landing sites work offline.
 - **On iPhone or iPad** — Open [Colony.xcodeproj](../mars-game/Colony.xcodeproj) in Xcode 16 or later. Choose the Colony scheme and an iOS 17 or later simulator. To run on a device, set your signing team and bundle identifier.
-- **In Simulator without building** — Download `simulator-app` from a successful [Simulator copy run](https://github.com/mchusma/mars-colony/actions/workflows/simulator.yml). Unzip the artifact and its inner archive, then drag `Colony.app` onto a running iPhone or iPad simulator on an Apple silicon Mac.
+- **In Simulator without building** — Download `tested-simulator-app` from a successful [Colony run](https://github.com/mchusma/mars-colony/actions/workflows/colony.yml). Unzip the artifact and its inner archive, then drag `Colony.app` onto a running iPhone or iPad simulator on an Apple silicon Mac.
 
 The [player and developer guide](../mars-game/README.md) covers controls, landmarks, save behavior, performance and tests.
+
+![The same valley with a million residents](../mars-game/Colony/million.jpg)
 
 ## Contribute
 

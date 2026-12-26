@@ -391,11 +391,19 @@ private struct StoryCard: View {
 
     private var letter: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if story.id == "landfall" || story.id == "won" || story.id == "beyond-stars" {
+            if ChapterArt.hasPrint(story.id) {
+                ChapterArt(chapter: story.id)
+                    .padding(.horizontal, -22).padding(.top, -22)
+            }
+            if story.id == "won" || story.id == "beyond-stars" {
                 Skyline(population: game.city.population, siteID: game.city.siteID,
                         places: Set(game.city.tiles.compactMap { $0?.landmark })).frame(height: 106)
             }
-            Text(String(game.city.year)).font(.label(15)).tracking(2).foregroundStyle(Ink.sun)
+            HStack(spacing: 8) {
+                Image(systemName: "sparkle")
+                Text("\(game.city.site.name)  /  \(String(game.city.year))").textCase(.uppercase)
+            }
+            .font(.label(14)).tracking(1.5).foregroundStyle(Ink.sun)
             Text(story.title).font(.poster(46)).textCase(.uppercase).minimumScaleFactor(0.6)
             Rectangle().fill(Ink.coral).frame(width: 60, height: 5)
             Text(story.body).font(.system(.body, design: .serif)).lineSpacing(5).fixedSize(horizontal: false, vertical: true)
@@ -406,9 +414,10 @@ private struct StoryCard: View {
             if story.choices.isEmpty { choice(story.id == "beyond-stars" ? "Keep building" : "Continue", nil, Ink.sun) }
             else { ForEach(Array(story.choices.enumerated()), id: \.offset) { k, c in choice(c.label, c, k == 0 ? Ink.sun : Ink.sky) } }
         }
-        .padding(24)
-        .background(LinearGradient(colors: [Ink.night, Color(rgb: 0x4B2A78)], startPoint: .top, endPoint: .bottom), in: .rect(cornerRadius: 26))
-        .overlay { RoundedRectangle(cornerRadius: 26).strokeBorder(Ink.cream.opacity(0.2), lineWidth: 1.5) }
+        .padding(22)
+        .background(LinearGradient(colors: [Color(rgb: 0x36345F), Ink.night, Ink.deep], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .clipShape(.rect(cornerRadius: 26))
+        .overlay { RoundedRectangle(cornerRadius: 26).strokeBorder(Ink.cream.opacity(0.22), lineWidth: 1) }
         .frame(maxWidth: 440).padding(18)
     }
 

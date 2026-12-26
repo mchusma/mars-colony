@@ -66,7 +66,7 @@ final class CityScene {
         light.intensity = Self.daylight
         light.castsShadow = true
         light.shadowMode = .deferred
-        light.shadowColor = hex(0x2a1028, 0.62)
+        light.shadowColor = hex(0x381735, 0.72)
         light.shadowRadius = 3
         light.shadowBias = 2
         light.orthographicScale = 14
@@ -311,14 +311,14 @@ final class CityScene {
     private struct Sky { var at: Double; var sun: V3; var power: Float; var fill: V3; var glow: Float; var sky: Float; var height: Float }
     /// On Mars the day is butterscotch and the sunset is blue: fine dust scatters blue light forward, around the low sun.
     private static let skies: [Sky] = [
-        Sky(at: 0.00, sun: [1.00, 0.93, 0.82], power: 1450, fill: [0.72, 0.74, 0.95], glow: 260, sky: 0.95, height: 34),
-        Sky(at: 0.17, sun: [1.00, 0.80, 0.55], power: 1350, fill: [0.80, 0.66, 0.92], glow: 260, sky: 0.80, height: 22),
-        Sky(at: 0.27, sun: [0.55, 0.76, 1.00], power: 1250, fill: [0.62, 0.56, 0.95], glow: 430, sky: 0.45, height: 13),
-        Sky(at: 0.36, sun: [0.50, 0.62, 1.00], power: 520, fill: [0.36, 0.42, 0.95], glow: 560, sky: 0.26, height: 26),
-        Sky(at: 0.62, sun: [0.50, 0.62, 1.00], power: 520, fill: [0.36, 0.42, 0.95], glow: 560, sky: 0.26, height: 26),
+        Sky(at: 0.00, sun: [1.00, 0.93, 0.82], power: 1420, fill: [0.70, 0.73, 1.00], glow: 285, sky: 0.89, height: 28),
+        Sky(at: 0.17, sun: [1.00, 0.71, 0.44], power: 1420, fill: [0.63, 0.57, 0.98], glow: 315, sky: 0.72, height: 16),
+        Sky(at: 0.27, sun: [0.61, 0.81, 1.00], power: 1150, fill: [0.84, 0.45, 0.82], glow: 380, sky: 0.40, height: 12),
+        Sky(at: 0.36, sun: [0.50, 0.62, 1.00], power: 490, fill: [0.31, 0.44, 0.95], glow: 490, sky: 0.22, height: 26),
+        Sky(at: 0.62, sun: [0.50, 0.62, 1.00], power: 490, fill: [0.31, 0.44, 0.95], glow: 490, sky: 0.22, height: 26),
         Sky(at: 0.72, sun: [0.60, 0.80, 1.00], power: 800, fill: [0.60, 0.52, 1.00], glow: 330, sky: 0.45, height: 13),
         Sky(at: 0.83, sun: [1.00, 0.84, 0.70], power: 1300, fill: [0.80, 0.70, 0.95], glow: 260, sky: 0.80, height: 24),
-        Sky(at: 1.00, sun: [1.00, 0.93, 0.82], power: 1450, fill: [0.72, 0.74, 0.95], glow: 260, sky: 0.95, height: 34),
+        Sky(at: 1.00, sun: [1.00, 0.93, 0.82], power: 1420, fill: [0.70, 0.73, 1.00], glow: 285, sky: 0.89, height: 28),
     ]
 
     private func light() {

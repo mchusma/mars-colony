@@ -45,15 +45,40 @@ jobs:
         working-directory: mars-game
     steps:
       - uses: actions/checkout@v4
-      - name: Play it with real touches
+      - name: Build the app and tests while the iPhone starts
         run: |
           mkdir -p "$PWD/shots"
           id=$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ \(' | grep -oE '[0-9A-F-]{36}' | tail -1)
           test -n "$id"
+          xcrun simctl boot "$id"
+          xcodebuild build-for-testing -quiet -project Colony.xcodeproj -scheme Colony -destination "id=$id" -derivedDataPath "$RUNNER_TEMP/dd"
           echo "PHONE=$id" >> "$GITHUB_ENV"
-          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
-          TEST_RUNNER_SHOTS="$PWD/shots" xcodebuild test -project Colony.xcodeproj -scheme Colony -destination "id=$id" -derivedDataPath "$RUNNER_TEMP/dd" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Play.xcresult" 2>&1 | tee "$RUNNER_TEMP/play.log" | grep -E "Test Case|error:|XCTAssert|TEST |PLAY|Executed [0-9]+ tests"
+          ditto -c -k --keepParent "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Colony.app" "$RUNNER_TEMP/Colony.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tested-simulator-app
+          path: ${{ runner.temp }}/Colony.zip
+      - name: Play it with real touches
+        run: |
+          xcrun simctl bootstatus "$PHONE" -b
+          xcodebuild test-without-building -project Colony.xcodeproj -scheme Colony -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/Play.xcresult" 2>&1 | tee "$RUNNER_TEMP/play.log" | grep -E "Test Case|error:|XCTAssert|TEST |PLAY|Executed [0-9]+ tests"
         shell: bash -eo pipefail {0}
+      - uses: actions/upload-artifact@v4
+        if: always() && env.PHONE != ''
+        with:
+          name: simulator-log
+          path: ${{ runner.temp }}/play.log
+      - name: Collect touch test screenshots
+        if: always() && env.PHONE != ''
+        run: |
+          if test -d "$RUNNER_TEMP/Play.xcresult"; then
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Play.xcresult" --output-path "$RUNNER_TEMP/attachments"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always() && env.PHONE != ''
+        with:
+          name: touch-screenshots
+          path: ${{ runner.temp }}/attachments
       - name: Pictures of grown colonies, on a phone and an iPad
         if: ${{ !cancelled() && env.PHONE != '' }}
         run: |
@@ -61,7 +86,7 @@ jobs:
           xcrun swiftc -O "$RUNNER_TEMP/main.swift" -o "$RUNNER_TEMP/grow"
           for c in EM-16,2046 AP-9,2085 PM-1,2100; do "$RUNNER_TEMP/grow" "$RUNNER_TEMP/$c.json" "$c"; done
           pad=$(xcrun simctl list devices available | grep -E 'iPad' | grep -oE '[0-9A-F-]{36}' | head -1)
-          xcrun simctl boot "$pad"; xcrun simctl bootstatus "$pad" -b
+          xcrun simctl boot "$pad"
           app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/Colony.app"
           shoot() { # device, name, save, hour
             xcrun simctl install "$1" "$app"
@@ -77,18 +102,8 @@ jobs:
           shoot "$PHONE" town EM-16,2046 0
           shoot "$PHONE" city AP-9,2085 0.5
           shoot "$PHONE" million PM-1,2100 0.27
+          xcrun simctl bootstatus "$pad" -b
           shoot "$pad" ipad AP-9,2085 0
-      - name: Collect simulator diagnostics
-        if: always()
-        run: |
-          if test -d "$RUNNER_TEMP/Play.xcresult"; then
-            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Play.xcresult" --output-path "$PWD/shots/attachments"
-          fi
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: simulator-log
-          path: ${{ runner.temp }}/play.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

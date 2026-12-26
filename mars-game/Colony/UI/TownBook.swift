@@ -196,7 +196,7 @@ struct TownBook: View {
                     }.pickerStyle(.segmented)
                     if memories {
                         ForEach(Story.timeline.filter { c.seen.contains($0.id) }, id: \.id) { entry in
-                            page(entry.title, entry.body)
+                            page(entry.title, entry.body, chapter: entry.id)
                         }
                         ForEach(Landmark.allCases.filter { c.seen.contains("place-\($0.rawValue)") }) { place in
                             page(place.plan.name, place.plan.memory)
@@ -252,8 +252,9 @@ struct TownBook: View {
         .padding(16).card()
     }
 
-    private func page(_ title: String, _ body: String) -> some View {
+    private func page(_ title: String, _ body: String, chapter: String = "") -> some View {
         VStack(alignment: .leading, spacing: 6) {
+            ChapterArt(chapter: chapter).clipShape(.rect(cornerRadius: 12))
             Text(title).font(.poster(25)).foregroundStyle(Ink.sun)
             Text(body).font(.system(.body, design: .serif)).lineSpacing(4)
         }.frame(maxWidth: .infinity, alignment: .leading).padding(16).card()

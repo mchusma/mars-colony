@@ -42,6 +42,8 @@ final class PlayTests: XCTestCase {
         XCTAssertTrue(command("Land here").waitForExistence(timeout: 60))
         picture("1-title")
         command("Land here").tap()
+        XCTAssertTrue(command("Continue").waitForExistence(timeout: 30))
+        picture("landfall")
         tap(command("Continue"), "the first story")
         tap(command("Pause"), "pause while building")
         sleep(3)

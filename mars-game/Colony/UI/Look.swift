@@ -159,3 +159,20 @@ struct Patch: View {
         .accessibilityLabel("Mission patch, \(mission.name), flight \(mission.number)")
     }
 }
+
+/// A view through the same airlock as the town grows. Only load a print for
+/// the chapters that have one, and keep the illustration's full composition.
+struct ChapterArt: View {
+    let chapter: String
+
+    static func hasPrint(_ id: String) -> Bool {
+        id == "landfall" || id == "crew" || id == "million"
+    }
+
+    @ViewBuilder var body: some View {
+        if Self.hasPrint(chapter) {
+            Image(chapter + ".jpg")
+                .resizable().scaledToFit().accessibilityHidden(true)
+        }
+    }
+}

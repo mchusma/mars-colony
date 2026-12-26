@@ -19,7 +19,7 @@ enum Models {
         if kind != .corridor, kind != .pad { slab(m, tier) }
         switch kind {
         case .corridor: corridor(m, sides)
-        case .habitat: habitat(m, tier)
+        case .habitat: habitat(m, tier, variant: variant)
         case .solar: solar(m, tier)
         case .well: well(m, tier)
         case .airplant: airplant(m, tier)
@@ -186,7 +186,7 @@ enum Models {
 
     // MARK: Homes
 
-    private static func habitat(_ m: Mesh, _ t: Int) {
+    private static func habitat(_ m: Mesh, _ t: Int, variant: Int) {
         switch t {
         case 0:
             printedDome(m, 0.27, at: [-0.08, 0.03, -0.08], paint)
@@ -229,9 +229,13 @@ enum Models {
             m.lattice(0.137, at: [0, y, 0], thick: 0.0035, white)
             airlock(m, at: [0.31, 0.03, 0.31], turn: .pi / 4, scale: 1.1)
         default:
-            tower(m, 0.17, 1.25, at: [-0.2, 0.03, -0.2], paint)
-            tower(m, 0.145, 0.95, at: [0.23, 0.03, -0.19], white)
-            tower(m, 0.135, 0.72, at: [-0.2, 0.03, 0.23], paint2)
+            // Move floors between towers to vary the roofline at the same geometry budget.
+            let heights: [V3] = [[1.50, 0.76, 0.66], [0.95, 1.29, 0.68], [1.02, 0.78, 1.12],
+                                 [1.26, 0.98, 0.68], [1.12, 1.16, 0.64], [1.35, 0.71, 0.86]]
+            let h = heights[variant % heights.count]
+            tower(m, 0.17, h.x, at: [-0.2, 0.03, -0.2], paint)
+            tower(m, 0.145, h.y, at: [0.23, 0.03, -0.19], white)
+            tower(m, 0.135, h.z, at: [-0.2, 0.03, 0.23], paint2)
             for (a, b) in [(V3(-0.1, 0.62, -0.2), V3(0.14, 0.62, -0.19)), (V3(-0.2, 0.46, -0.08), V3(-0.2, 0.46, 0.13))] {
                 m.rod(a, b, 0.028, sides: 10, white, .matte)
                 m.rod(a + [0, 0.004, 0], b + [0, 0.004, 0], 0.0285, sides: 6, amber, .glow, gain: 0.8)
@@ -741,7 +745,22 @@ enum Models {
         // Scorched by many landings.
         m.lathe([[0.2, 0.0352], [0, 0.0352]], sides: 24, 0x33303c, .matte)
         m.ring(8, phase: 0.2) { _ in m.cylinder(0.014, 0.05, at: [0, 0.02, 0.45], sides: 8, graphite); m.ball(0.014, at: [0, 0.075, 0.45], sides: 6, amber, .glow, gain: 2) }
-        guard t > 0 else { return }
+        guard t > 0 else {
+            // The original survey rover, cargo and a blue strip on the relay mast.
+            // All stay within the pad's footprint and share its existing draw batches.
+            m.at([0.34, 0.008, -0.34], turn: -0.35, scale: 1.45) {
+                rover(m, at: .zero, turn: 0)
+                m.rod([0, 0.06, -0.03], [0, 0.145, -0.03], 0.006, sides: 5, steel, .metal)
+                m.at([0, 0.145, -0.03], tilt: 0.8) {
+                    m.lathe([[0.005, 0], [0.045, 0.013], [0.045, 0.018], [0, 0.006]], sides: 10, bone, .matte)
+                }
+            }
+            crates(m, at: [-0.41, 0.005, 0.32], 4)
+            m.rod([-0.345, 0, 0.36], [-0.345, 0.26, 0.36], 0.009, sides: 6, graphite, .matte)
+            m.box(0.085, 0.04, 0.012, at: [-0.38, 0.202, 0.36], bevel: 0, 0x389af7)
+            m.ball(0.018, at: [-0.345, 0.263, 0.36], sides: 6, amber, .glow, gain: 1.6)
+            return
+        }
         // The tower that catches them, with its two long arms.
         let h: Float = [0, 1.05, 1.45, 1.8][t]
         m.at([-0.37, 0.02, -0.37], turn: .pi / 4) {

@@ -16,6 +16,9 @@ try {
   const choose = index => buttons.nth(index).tap();
   const heading = () => page.locator("h1").textContent();
   assert.equal(await buttons.count(), 5);
+  assert(await page.locator("#cover").isVisible());
+  assert(await page.evaluate(() => [...document.images].every(img => img.naturalWidth > 0)));
+  await page.screenshot({ path: "landing-sites.png", fullPage: true });
   let routes = 0;
   for (let site = 0; site < 5; site++) {
     for (let first = 0; first < 2; first++) {
@@ -41,7 +44,11 @@ try {
           assert(Number(await read("materials")) > 199);
           assert(await page.locator("#flight").isVisible());
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-          if (!routes) await page.screenshot({ path: "first-flight.png", fullPage: true });
+          if (!routes) {
+            await page.locator("summary").tap();
+            assert(await page.locator("details img").isVisible());
+            await page.screenshot({ path: "first-flight.png", fullPage: true });
+          }
           routes++;
           await page.locator("#back").tap();
         }

@@ -2,7 +2,7 @@ name: Browser preview
 on:
   workflow_dispatch:
   push:
-    paths: &preview ["mars-game/Web/**", "mars-game/Colony/Engine/**", ".github/workflows/web.yml"]
+    paths: &preview ["mars-game/Web/**", "mars-game/Colony/*.jpg", "mars-game/Colony/Engine/**", ".github/workflows/web.yml"]
   pull_request:
     paths: *preview
 permissions:
@@ -32,5 +32,6 @@ jobs:
           name: first-landing
           path: |
             mars-game/first-landing.html
+            mars-game/landing-sites.png
             mars-game/arrival-deck.png
             mars-game/first-flight.png

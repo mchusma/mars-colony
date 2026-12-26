@@ -1,3 +1,4 @@
+import ImageIO
 import SwiftUI
 
 /// The look: a space poster printed in a few flat inks.
@@ -160,19 +161,36 @@ struct Patch: View {
     }
 }
 
-/// A view through the same airlock as the town grows. Only load a print for
-/// the chapters that have one, and keep the illustration's full composition.
+/// Read the bundled JPEG directly. The story and the town book share the same print.
 struct ChapterArt: View {
     let chapter: String
 
-    static func hasPrint(_ id: String) -> Bool {
-        id == "landfall" || id == "crew" || id == "million"
+    private static func read(_ name: String) -> CGImage? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "jpg"),
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(source, 0, nil)
+    }
+
+    // Static lets are lazy, so an early colony only loads the first picture.
+    private static let landing = read("landfall")
+    private static let arrival = read("crew")
+    private static let city = read("million")
+
+    private var art: (CGImage?, String) {
+        switch chapter {
+        case "landfall": (Self.landing, "A survey rover rolls away from the first ship at sunrise.")
+        case "crew": (Self.arrival, "The crew sees the rover from the open airlock.")
+        case "million": (Self.city, "The original rover stands beside a busy train line.")
+        default: (nil, "")
+        }
     }
 
     @ViewBuilder var body: some View {
-        if Self.hasPrint(chapter) {
-            Image(chapter + ".jpg")
-                .resizable().scaledToFit().accessibilityHidden(true)
+        let (image, description) = art
+        if let image {
+            Image(image, scale: 1, label: Text(description))
+                .resizable().aspectRatio(CGFloat(image.width) / CGFloat(image.height), contentMode: .fit)
+                .accessibilityIdentifier("illustration-" + chapter)
         }
     }
 }

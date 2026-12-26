@@ -11,6 +11,9 @@ struct GameView: View {
             if game.onTitle { TitleView(game: game).transition(.opacity) } else { play }
         }
         .preferredColorScheme(.dark)
+        #if os(iOS)
+        .statusBarHidden(game.sightseeing)
+        #endif
         .animation(.easeInOut(duration: 0.5), value: game.onTitle)
         .sensoryFeedback(.impact(weight: .light), trigger: game.builds)
         .sensoryFeedback(.success, trigger: game.city.goals.count)
@@ -222,7 +225,7 @@ private struct Goals: View {
     @State private var open = false
 
     var body: some View {
-        let goals = game.city.openGoals
+        let goals = game.city.openGoals.filter { $0.progress(game.city, game.report) < 1 }
         if !goals.isEmpty {
             Button { withAnimation(.spring(duration: 0.3)) { open.toggle() } } label: {
                 VStack(alignment: .leading, spacing: 7) {
@@ -403,7 +406,7 @@ private struct StoryCard: View {
 
     private var letter: some View {
         VStack(alignment: .leading, spacing: 14) {
-            if ChapterArt.hasPrint(story.id) {
+            if ["landfall", "crew", "million"].contains(story.id) {
                 ChapterArt(chapter: story.id)
                     .padding(.horizontal, -22).padding(.top, -22)
             }

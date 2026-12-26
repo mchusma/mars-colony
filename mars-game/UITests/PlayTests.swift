@@ -46,6 +46,9 @@ final class PlayTests: XCTestCase {
         XCTAssertTrue(command("Land here").waitForNonExistence(timeout: 15))
         // The accessibility tree can switch before the last title frame fades.
         sleep(2)
+        let illustration = app.images["illustration-landfall"]
+        XCTAssertTrue(illustration.waitForExistence(timeout: 15))
+        XCTAssertGreaterThan(illustration.frame.width, 2 * illustration.frame.height)
         picture("landfall")
         tap(command("Continue"), "the first story")
         tap(command("Pause"), "pause while building")
@@ -79,6 +82,7 @@ final class PlayTests: XCTestCase {
 
         tap(command("Normal speed"), "resume after building")
         XCTAssertTrue(command("Pick a special load").waitForExistence(timeout: 90), "the launch window should open")
+        sleep(2)
         picture("5-launch")
         let loads = ["A university class", "An orchestra", "Heavy machinery", "A flat-pack village", "The seed vault", "A longer passenger list", "Flywheels", "A great telescope"]
         let offered = loads.filter { button($0).exists }
@@ -106,6 +110,7 @@ final class PlayTests: XCTestCase {
         picture("9-moved")
         tap(command("Fastest"), "the fastest speed")
         XCTAssertTrue(command("Pick a special load").waitForExistence(timeout: 60), "the next window should open by itself")
+        sleep(2)
         picture("10-next-window")
 
         app.terminate()

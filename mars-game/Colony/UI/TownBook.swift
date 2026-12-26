@@ -203,7 +203,7 @@ struct TownBook: View {
                         }
                         ForEach(c.beyond) { b in page(b.name, b.sendoff) }
                     } else {
-                        Text("Build on a connected corridor touching both. Corners count. +2 morale target each.")
+                        Text("Corridor beside both · Corners count · +2 morale target")
                             .font(.subheadline).lineSpacing(2)
                         ForEach(Landmark.allCases) { place in project(place, in: c) }
                     }
@@ -249,6 +249,7 @@ struct TownBook: View {
                     .font(.footnote).opacity(0.85)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16).card()
     }
 
@@ -273,21 +274,28 @@ struct ScenicView: View {
 
     var body: some View {
         VStack {
-            if !hidden {
-                HStack {
+            HStack {
+                if !hidden {
                     Button("Done") { game.sightseeing = false }
+                        .frame(minWidth: 56, minHeight: 48)
                     Spacer()
                     Text(game.city.site.name).font(.poster(21)).textCase(.uppercase)
-                    Spacer()
-                    Button { hidden = true } label: { Image(systemName: "eye.slash") }.accessibilityLabel("Hide controls")
                 }
-                .padding().card()
+                Spacer()
+                // Keep the toggle in the same place in both modes. Its whole
+                // frame receives touches, including the space around the eye.
+                Button { hidden.toggle() } label: {
+                    Image(systemName: hidden ? "eye" : "eye.slash")
+                        .font(.headline).frame(width: 52, height: 52)
+                        .background(Ink.deep.opacity(hidden ? 0.42 : 0.01), in: .circle)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(hidden ? "Show controls" : "Hide controls")
             }
+            .padding(.leading, 10)
+            .background(hidden ? .clear : Ink.night.opacity(0.92), in: .rect(cornerRadius: 24))
             Spacer()
-            if hidden {
-                Button { hidden = false } label: { Image(systemName: "eye").frame(width: 44, height: 44).card(22) }
-                    .opacity(0.5).accessibilityLabel("Show controls")
-            } else {
+            if !hidden {
                 HStack(spacing: 8) {
                     light("Noon", "sun.max.fill", 0)
                     light("Dusk", "sunset.fill", 0.24)

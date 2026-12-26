@@ -6,10 +6,11 @@ import { chromium } from 'playwright-core';
 const browser = await chromium.launch({channel:'chrome'});
 const url = pathToFileURL('Colony/City.html').href;
 const errors=[];
-async function player(width,height){
-  const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
+async function player(width,height,deviceScaleFactor=1,saved=''){
+  const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor});
   page.setDefaultTimeout(4000);
   page.on('pageerror',e=>{errors.push(String(e));console.log(e.stack)});
+  if(saved)await page.addInitScript(data=>{window.citySave=data},saved);
   await page.goto(url);
   return page;
 }
@@ -560,12 +561,22 @@ try{
   assert.deepEqual(gaps,[]);
   // Fewer CSS pixels do not necessarily mean less rendering work. A small
   // high-density phone needs many more pixels per road and building.
-  await cdp.send('Emulation.setDeviceMetricsOverride',{width:375,height:667,deviceScaleFactor:2,mobile:true});
-  await fresh.waitForFunction(()=>W===375&&H===667&&devicePixelRatio===2);
-  await fresh.evaluate(()=>{recenter();scenery()});
-  await fresh.waitForFunction(()=>!changed&&!moved&&!zoomUntil&&!preparing);
-  await snap(fresh,'retina');
-  const compact=await fresh.evaluate(measureCity);
+  const saved=await fresh.evaluate(()=>JSON.stringify(c));
+  await fresh.close();
+  // A dedicated context keeps screenshots from resetting CDP viewport overrides.
+  const retina=await player(375,667,2,saved);
+  await retina.waitForFunction(()=>c.won&&!changed&&!moved&&!zoomUntil&&!preparing);
+  await snap(retina,'retina');
+  const dimensions=()=>retina.evaluate(()=>[W,H,devicePixelRatio,front.canvas.width,front.canvas.height]);
+  const expected=[375,667,2,750,1334];
+  assert.deepEqual(await dimensions(),expected);
+  await retina.evaluate(()=>{recenter();scenery()});
+  await retina.waitForFunction(()=>!changed&&!moved&&!zoomUntil&&!preparing);
+  const smallScreen=await retina.context().newCDPSession(retina);
+  await smallScreen.send('Emulation.setCPUThrottlingRate',{rate:4});
+  const compact=await retina.evaluate(measureCity);
+  assert.deepEqual(await dimensions(),expected);
+  console.log('Verified phone viewport and backing pixels',expected);
   for(const result of compact)console.log('Phone motion',JSON.stringify(result));
   assert(compact.every(r=>r.peak<50));
   assert.deepEqual(errors,[]);

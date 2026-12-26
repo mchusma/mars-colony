@@ -1,6 +1,18 @@
 # Colony
 
-A Mars city builder for iPhone and iPad, set in the *After the Singularity* timeline. It opens with the first Starship landing in November 2031. You win with a million residents, every need made on Mars, and 26 months with the port to Earth closed. After that, the ships leave from Mars.
+## Build a city
+
+[City guide](Docs/City.md) · [Tech tree](Docs/progression.png) · [Building upgrades](Docs/buildings.png)
+
+Open the downloaded [City.html](Colony/City.html) offline or choose **Build a city** on iOS. Both run the same simulation. Bury a ship for shelter, mine alloy, research local technology and plan shipments. Earn Earth support with broadcasts and samples. Time runs while you plan. Only a pending supply request stops it. Each site has its own save.
+
+![A playthrough from a buried Starship to an independent settlement](Docs/journey.png)
+
+[City tests](https://github.com/mchusma/mars-colony/actions/workflows/city.yml) play both opening strategies and a complete city in Chrome. The game caches miniature models, batches road painting and redraws terrain when the view or buildings change. The animation layer runs at up to 30 fps, with fewer effects under Reduce Motion. Chrome CPU throttling is a diagnostic. Smoothness on older physical devices still needs measurement.
+
+## Land here
+
+The separate iPhone and iPad campaign is set in the *After the Singularity* timeline. It opens with the first Starship landing in November 2031. You win with a million residents, every need made on Mars, and 26 months with the port to Earth closed. After that, the ships leave from Mars.
 
 Open `Colony.xcodeproj` in Xcode 16 or later and run on iOS 17 or later. Set your own team and bundle identifier to run on a device.
 
@@ -8,7 +20,7 @@ The game works offline. A single colony is saved locally. Starting a new one rep
 
 ![Town book illustrations at landing and at one million residents](Docs/skyline.png)
 
-## How it plays
+## How the campaign plays
 
 - **The launch is your turn.** The planets line up every 26 months. The clock stops while you choose what the Starships carry, plus one special load out of three. The fleet lands six months later and the city keeps running in between.
 - **Five real landing sites.** Four are candidate Starship sites in the north, and Meridiani Planum is the hard one. Water, iron, sunlight and terrain differ.
@@ -23,7 +35,7 @@ Before the port closes, the town checks whether births could outpace local suppl
 
 One finger builds while a tool is held and moves the map otherwise. Two fingers move, zoom and turn it.
 
-## Layout
+## Campaign layout
 
 - `Colony/Engine`: the rules, with no graphics.
 - `Colony/Art` and `CityScene.swift`: the land, the models and the light. Every model is generated in code.
@@ -31,7 +43,7 @@ One finger builds while a tool is held and moves the map otherwise. Two fingers 
 - `Colony/Sound.swift`: effects and music, synthesized as the game runs.
 - `Colony/Game.swift`: connects them and keeps the clock.
 
-## Performance and device checks
+## Campaign performance and device checks
 
 The normal target is 60 fps. Devices below 5 GiB of memory and devices starting in Low Power Mode use simpler meshes, fewer shadow samples and a lighter terrain shader. This compact mode targets 30 fps and caps 3D rendering at roughly 950,000 pixels. Low Power Mode or serious thermal pressure during play also lowers the frame target, resolution and shadow quality, and turns off multisampling, HDR and bloom. SwiftUI stays at the display’s native scale.
 

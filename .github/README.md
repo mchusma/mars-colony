@@ -1,25 +1,22 @@
 # Colony
 
 [![Colony iOS and engine tests](https://github.com/mchusma/mars-colony/actions/workflows/colony.yml/badge.svg)](https://github.com/mchusma/mars-colony/actions/workflows/colony.yml)
-[![Browser preview](https://github.com/mchusma/mars-colony/actions/workflows/web.yml/badge.svg)](https://github.com/mchusma/mars-colony/actions/workflows/web.yml)
+[![City browser tests](https://github.com/mchusma/mars-colony/actions/workflows/city.yml/badge.svg)](https://github.com/mchusma/mars-colony/actions/workflows/city.yml)
 
-An offline Mars city builder for iPhone and iPad. One ship, five landing sites and a million future neighbors.
+Bury one Starship. Connect your first mine. Grow a city that can let the next shipment pass.
 
-![The first landing at dawn](../mars-game/Colony/landfall.jpg)
+![One city from eight settlers to independence](../mars-game/Docs/journey.png)
 
-<p align="center">
-  <img width="32%" src="../mars-game/Docs/Preview/title.jpg" alt="Pick a landing site on Mars">
-  <img width="32%" src="../mars-game/Docs/Preview/build.jpg" alt="A new solar field beside the landing pad">
-  <img width="32%" src="../mars-game/Docs/Preview/million.jpg" alt="A million people in Phlegra Montes">
-</p>
+[Research map](../mars-game/Docs/progression.png) · [Building upgrades](../mars-game/Docs/buildings.png) · [City guide](../mars-game/Docs/City.md)
 
 ## Play
 
-- **Browser** — Unzip `first-landing` from [Browser preview](https://github.com/mchusma/mars-colony/actions/workflows/web.yml) and open `first-landing.html`. Play through the first resupply.
+- **Browser** — [Download City.html](https://raw.githubusercontent.com/mchusma/mars-colony/mars-game/mars-game/Colony/City.html) and open the saved file offline. The [City workflow](https://github.com/mchusma/mars-colony/actions/workflows/city.yml) also provides the game and map captures.
+- **iPhone and iPad** — Pick a site and choose **Build a city**. **Land here** opens the separate million-resident campaign.
 - **Simulator** — Unzip `tested-simulator-app` from [Colony](https://github.com/mchusma/mars-colony/actions/workflows/colony.yml), then extract `Colony.zip`. Drag `Colony.app` onto a running simulator on an Apple silicon Mac.
 - **Xcode** — Open [Colony.xcodeproj](../mars-game/Colony.xcodeproj) in Xcode 16 or later. Choose an iOS 17+ simulator, or set your team and bundle identifier for a device.
 
-[Guide](../mars-game/README.md) · [Web preview screenshot](../mars-game/Docs/Preview/web.png) · [Landfall](../mars-game/Docs/Preview/landfall.jpg) · [Night view](../mars-game/Docs/Preview/night.jpg) · [iPad](../mars-game/Docs/Preview/ipad.jpg)
+[Campaign guide](../mars-game/README.md) · [Campaign preview](https://github.com/mchusma/mars-colony/actions/workflows/web.yml) · [Landfall](../mars-game/Docs/Preview/landfall.jpg) · [Night view](../mars-game/Docs/Preview/night.jpg) · [iPad](../mars-game/Docs/Preview/ipad.jpg)
 
 ![The same valley with a million residents](../mars-game/Colony/million.jpg)
 

@@ -81,7 +81,7 @@ try{
     for(let i=0;i<tech.length;i++){c.target=i;research()}
     check(c.known.length===12,'tech tree');
     for(const y of [-2,1,4])for(let x=-3;x<=4;x++)build(x,y,'road');
-    for(const x of [-3,0,4])for(const y of [-1,0,2,3])build(x,y,'road');
+    for(const x of [-3,0,4])for(const y of [-1,0,2,3])if(x||y)build(x,y,'road');
     const rows=[
       [-3,['pump','solar','core','core','pump','pump']],
       [-1,['home','park','market','home','studio']],

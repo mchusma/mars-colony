@@ -37,6 +37,12 @@ try{
   const solar=await phone.evaluate(()=>c.buildings[1]);
   assert(Math.abs(solar.x-1.27)<.04&&Math.abs(solar.y-.31)<.04);
   assert.equal(await phone.evaluate(()=>c.alloy),68);
+  assert.equal(await phone.locator('#home').innerText(),'Arcadia');
+  assert.match(await phone.locator('#earth').innerText(),/^Launch · \d+ mo$/);
+  assert.deepEqual(await phone.locator('.metric').allInnerTexts(),['8','68','+18','44%']);
+  assert.deepEqual(await phone.locator('.metric').evaluateAll(items=>items.map(b=>b.getAttribute('aria-label'))),
+    ['People 8','Alloy 68','Power +18','Local 44%']);
+  await snap(phone,'first-solar');
   await tap('[data-cam=undo]');
   assert.equal(await phone.evaluate(()=>c.alloy),80);
   await tap('[data-tool=road]');
@@ -50,6 +56,8 @@ try{
   await tap('#earth');
   await phone.waitForFunction(()=>c.month>=1,null,{timeout:8000});
   assert.equal(await phone.evaluate(()=>panel),'flight');
+  assert.match(await phone.locator('#sheet').innerText(),/Earth · Level 3/);
+  assert.match(await phone.locator('#sheet').innerText(),/100 credits/);
   await phone.getByRole('button',{name:'Save plan'}).tap();
   await phone.evaluate(()=>{while(c.month<3)month()});
   await tap('[data-tool=pit]');
@@ -442,6 +450,11 @@ try{
     const collisions=await fresh.evaluate(()=>{
       const areas=['home','metrics','earth','clock','mission','dock','camera','science'].map(id=>[id,$(id).getBoundingClientRect()]);
       const issues=[];
+      for(const item of document.querySelectorAll('.metric')){
+        if(!item.querySelector('svg')?.getBoundingClientRect().width)issues.push('missing icon '+item.title);
+        if(item.scrollWidth>item.clientWidth+1)issues.push(item.title+' clipped');
+      }
+      if($('hud').offsetHeight>90)issues.push('tall status bar');
       for(const [i,[id,r]] of areas.entries()){
         if(r.left<0||r.top<0||r.right>W+1||r.bottom>H+1)issues.push(id);
         if(id!=='dock'&&$(id).scrollWidth>$(id).clientWidth+1)issues.push(id+' clipped');

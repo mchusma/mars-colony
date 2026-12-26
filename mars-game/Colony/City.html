@@ -27,21 +27,22 @@ svg{width:20px;height:20px;flex:none;vertical-align:middle;stroke:currentColor;f
 small,.label{font-size:11px;letter-spacing:.08em;font-weight:750;color:#b0bfd1;text-transform:uppercase}
 b,strong{font-weight:780;font-variant-numeric:tabular-nums}
 .gold{color:var(--gold)}.mint{color:var(--mint)}.bad{color:var(--red)}.blue{color:var(--blue)}
-#hud{position:absolute;top:var(--top);left:var(--pad);right:var(--pad);pointer-events:none;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start}
-#hud>*{pointer-events:auto}
-#home{padding:9px 15px 9px 10px;text-align:left;gap:9px}
+#topControls{position:absolute;top:var(--top);left:var(--pad);right:var(--pad);pointer-events:none;display:grid;gap:8px}
+#hud{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+#hud>*{pointer-events:auto;min-height:48px}
+#home{padding:5px 15px 5px 7px;text-align:left;gap:9px;justify-self:start}
 #home b{font-size:17px;letter-spacing:-.03em;display:block}
 .planet{width:37px;height:37px;flex:none;border-radius:50%;background:radial-gradient(ellipse at 26% 24%,#ffd784,#ee794c 40%,#bc453c 66%,#572c41);position:relative;overflow:hidden;box-shadow:inset 1px 1px #ffd8a4}
 .planet:before,.planet:after{content:"";position:absolute;top:14px;left:-7px;width:44px;height:5px;border-radius:50%;background:#86353780;transform:rotate(-16deg);box-shadow:7px 8px #933c3f70,-6px -5px #ffe09250}
 .planet:after{background:#ffe69a;top:-2px;left:3px;width:20px;height:6px;box-shadow:none}
-#metrics{display:flex;justify-self:center;padding:7px 4px}
-.metric{display:flex;align-items:center;gap:9px;min-width:101px;padding:2px 13px;text-align:left;position:relative}
-.metric+.metric{border-left:1px solid var(--line)}
-.metric svg{width:22px;height:22px}.metric strong{display:block;font-size:17px;line-height:1.15}.metric small{font-size:10px}
-#earth{padding:9px 14px;min-width:178px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;text-align:left;gap:9px}
-#earth>svg:first-child{width:29px;height:29px;color:#83d5ff}
-#earth b{display:block;font-size:15px}#earth small{color:var(--blue)}
-#below{position:absolute;left:var(--pad);right:var(--pad);top:calc(var(--top) + 73px);pointer-events:none;display:flex;align-items:flex-start;justify-content:space-between}
+#metrics{display:flex;justify-self:center;padding:0 4px}
+.metric{display:flex;align-items:center;justify-content:center;gap:7px;min-width:88px;padding:0 14px;position:relative}
+.metric+.metric:before{content:"";position:absolute;left:0;height:50%;border-left:1px solid var(--line)}
+.metric span{display:flex}.metric svg{width:21px;height:21px}.metric strong{font-size:17px;line-height:1.15}
+#earth{padding:5px 10px 5px 13px;display:flex;justify-self:end;align-items:center;gap:9px}
+#earth>svg:first-child{width:26px;height:26px;color:var(--blue)}
+#earth b{font-size:15px;white-space:nowrap}
+#below{display:flex;align-items:flex-start;justify-content:space-between}
 #below button{pointer-events:auto}
 #mission,#clock{display:flex;align-items:center;gap:8px;padding:5px 9px;min-height:42px;font-size:13px;font-weight:700;border-radius:14px}
 #mission{padding:10px 13px;text-align:left;max-width:56vw}#mission svg{color:var(--gold);width:17px}
@@ -84,18 +85,19 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
 .chip{font-size:12px;padding:6px 9px;border-radius:8px;font-weight:750;background:#ffffff10}
 .chip.on{color:var(--deep);background:var(--gold)}
 @media(hover:hover){button:not(:disabled):not(.on):not(.active):hover{filter:brightness(1.17)}.build:not(.active):hover,#camera button:hover{background:#ffffff17}}
-@media(max-width:1000px){.metric{min-width:74px;padding:3px 8px;gap:5px}.metric svg{width:18px}.metric strong{font-size:15px}#earth{min-width:154px}#home{padding-right:10px}.planet{width:31px;height:31px}#home b{font-size:15px}.build{width:66px}}
+@media(max-width:1000px){.metric{min-width:74px;padding:0 8px;gap:5px}.metric svg{width:18px;height:18px}.metric strong{font-size:15px}#home{padding-right:10px}.planet{width:31px;height:31px}#home b{font-size:15px}.build{width:66px}}
 @media(max-width:800px){
  :root{--pad:9px;--top:max(9px,env(safe-area-inset-top));--bottom:max(9px,env(safe-area-inset-bottom))}
- #hud{grid-template-columns:1fr 1fr;gap:6px}
- #home,#earth{min-width:0;padding:7px 10px;gap:6px;border-radius:14px}
- #home small,#earth small{font-size:9px;letter-spacing:.05em}
+ #topControls{gap:6px}
+ #hud{grid-template-columns:1fr auto;gap:6px}
+ #home,#earth{min-height:44px;padding:4px 10px;gap:7px;border-radius:14px}
+ #home{padding:4px 13px 4px 6px}
  #home b,#earth b{font-size:14px;white-space:nowrap;letter-spacing:-.035em}
  #earth>svg:first-child{width:24px;height:24px}
- #metrics{grid-column:1/-1;grid-row:2;width:100%;border-radius:14px;padding:5px 1px}
- .metric{flex:1;min-width:0;gap:5px;justify-content:center;padding:2px 3px}
- .metric svg{width:16px}.metric small{font-size:9px;letter-spacing:.045em}.metric strong{font-size:14px}
- #below{top:calc(var(--top) + 111px);gap:6px}
+ #metrics{grid-column:1/-1;grid-row:2;width:100%;min-height:38px;border-radius:14px;padding:0 1px}
+ .metric{flex:1;min-width:0;gap:5px;padding:0 3px}
+ .metric svg{width:17px;height:17px}.metric strong{font-size:14px}
+ #below{gap:6px}
  #mission,#clock{border-radius:12px;font-size:11px;min-height:39px}
  #mission{padding:7px 8px;gap:5px;max-width:51%}
  #date{padding:0 3px;min-width:60px}.speed{min-width:26px;padding:5px}
@@ -103,10 +105,10 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
  .build{width:62px;height:76px}.build canvas{height:41px;width:55px}
  .build span{font-size:11px}#hint{bottom:calc(var(--bottom) + 95px);max-width:calc(100% - 84px);font-size:12px;left:46%}
  #camera{bottom:calc(var(--bottom) + 96px);gap:2px;padding:3px}#camera button{height:39px;width:39px}
- #toast{top:calc(var(--top) + 165px);font-size:12px}
+ #toast{font-size:12px}
  #sheet{padding:16px;left:50%;transform:translateX(-50%)}
 }
-@media(max-width:365px){.metric svg,#earth>svg:last-child{display:none}#home b{font-size:12px}.planet{width:26px;height:26px}#date{font-size:10px;min-width:54px}#mission{max-width:46%}}
+@media(max-width:365px){.metric{flex:auto;gap:4px}.metric svg{width:16px;height:16px}#earth>svg:last-child{display:none}#home b{font-size:13px}.planet{width:27px;height:27px}#date{font-size:10px;min-width:54px}#mission{max-width:46%}}
 @media(max-height:600px){#camera{bottom:calc(var(--bottom) + 84px);grid-template-columns:1fr 1fr}#camera #zoom{display:none}.build{height:62px}.build canvas{height:30px;width:42px}#hint{bottom:calc(var(--bottom) + 85px)}}
 #science{position:absolute;bottom:calc(var(--bottom) + 114px);left:var(--pad);padding:11px 15px;min-width:130px;text-align:left;font-size:13px}
 #science small{display:block;font-size:10px;margin-bottom:3px}
@@ -117,14 +119,12 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
 #game.start #mission{max-width:250px}
 #game.start [data-cam=undo],#game.start [data-cam=turn],#game.start #zoom{display:none}
 #game.start #camera{gap:4px}
-#game:not(.start) #toast{top:calc(var(--top) + 136px)}
 #sheet header button{margin:0;width:40px}
 #sheet .choice{position:sticky;bottom:-3px;z-index:1;background:#1b2b42;box-shadow:0 2px 10px #0b1425b5}
 #sheet .choice button{min-height:40px}
 @media(max-width:800px){
- #game:not(.start) #toast{top:calc(var(--top) + 163px)}
+ #game:not(.start) #toast{top:calc(var(--top) + 142px)}
  #game:not(.start) #zoom{display:none}
- #clock,#mission{margin-top:4px}
 }
 @media(max-height:660px){
  #camera{gap:1px}
@@ -140,7 +140,6 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
 .node.done{background:#19484d;color:var(--mint)}.node.queued{border-color:var(--gold)}.node.chosen{box-shadow:0 0 0 2px var(--blue)}
 .node.locked{background:#172337;color:#bdc9da}
 .node:is(:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(7),:nth-child(10),:nth-child(11),:nth-child(12)):before{content:'';position:absolute;width:1px;height:11px;background:#ffffff60;left:50%;bottom:100%}
-#game.start #below{top:calc(var(--top) + 70px)}
 #game.start #camera{bottom:calc(var(--bottom) + 116px)}
 @media(max-width:800px){
  #science{bottom:calc(var(--bottom) + 96px);padding:8px 10px;min-width:105px;font-size:12px}
@@ -174,15 +173,14 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
 }
 @media(max-height:600px) and (min-width:530px){
  #hud{grid-template-columns:auto 1fr auto;gap:5px}
- #metrics{grid-area:1/2;max-width:280px}
- .metric{min-width:0;padding:0 2px}
- .metric svg{width:16px}
- .metric small,#earth>svg:last-child,#home small{display:none}
- #earth,#home{min-width:0;padding:5px 8px;gap:5px}
+ #topControls{gap:5px}
+ #metrics{grid-area:1/2;max-width:300px;min-height:38px;width:100%}
+ .metric{flex:auto;min-width:0;padding:0 2px}
+ .metric svg{width:16px;height:16px}
+ #earth>svg:last-child{display:none}
+ #earth,#home{min-height:38px;padding:5px 8px;gap:5px}
  #home b,#earth b{font-size:13px}
- #earth small{display:block;font-size:9px;line-height:1.15}
  #home .planet{height:25px;width:25px}
- #below,#game.start #below{top:calc(var(--top) + 51px)}
  #mission,#clock{font-size:11px;padding:3px 6px;margin:0;min-height:34px}
  .speed{min-height:26px;padding:4px}
  #game:not(.start) #toast{top:calc(var(--top) + 49px);max-width:36%;font-size:11px;padding:6px}
@@ -209,14 +207,16 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
 <body>
 <main id="game">
  <div id="stage"><canvas id="ground"></canvas></div><canvas id="vista"></canvas><canvas id="action" aria-label="Mars city map" tabindex="0"></canvas><div id="shade"></div>
- <div id="hud">
-  <button id="home" class="row glass" aria-label="City menu"><i class="planet"></i><span><small>Colony</small><b id="cityName"></b></span></button>
-  <div id="metrics" class="glass"></div>
-  <button class="glass" id="earth" aria-label="Plan resupply"></button>
- </div>
- <div id="below">
-  <button class="glass" id="mission" aria-label="Colony report"></button>
-  <div class="glass" id="clock"><b id="date"></b><button class="speed" data-rate="1">1×</button><button class="speed" data-rate="2">2×</button><button class="speed" data-rate="5">5×</button></div>
+ <div id="topControls">
+  <div id="hud">
+   <button id="home" class="row glass" aria-label="City menu"><i class="planet"></i><b id="cityName"></b></button>
+   <div id="metrics" class="glass"></div>
+   <button class="glass" id="earth" aria-label="Plan resupply"></button>
+  </div>
+  <div id="below">
+   <button class="glass" id="mission" aria-label="Colony report"></button>
+   <div class="glass" id="clock"><b id="date"></b><button class="speed" data-rate="1">1×</button><button class="speed" data-rate="2">2×</button><button class="speed" data-rate="5">5×</button></div>
+  </div>
  </div>
  <button class="glass" id="science"></button>
  <button class="primary" id="bury">Bury Starship</button>
@@ -1924,8 +1924,9 @@ function dock(){
 }
 function update(){
  $('game').classList.toggle('start',!c.founded);
- $('cityName').textContent=siteName;
- $('home').querySelector('small').textContent=storageOK?'Colony':'Not saved';
+ $('cityName').textContent=storageOK?siteName:'Not saved';
+ $('cityName').classList.toggle('bad',!storageOK);
+ $('home').setAttribute('aria-description',storageOK?siteName:siteName+' · Not saved');
  $('bury').hidden=c.founded;$('science').hidden=$('dock').hidden=!c.founded;
  $('date').textContent=dateText(c.month);
  for(const b of document.querySelectorAll('.speed'))b.classList.toggle('on',+b.dataset.rate===speed);
@@ -1936,9 +1937,12 @@ function update(){
  $('metrics').innerHTML=[['people','People',c.pop,c.pop>stats.beds?'bad':'blue'],['alloy','Alloy',c.alloy,'gold'],
   ['power','Power',signed(stats.made-stats.used),stats.made<stats.used?'bad':'gold'],
   ['local','Local',stats.local+'%',c.shortage?'bad':'mint']].map(([key,name,value,color])=>
-  '<button class="metric" aria-label="'+name+' '+value+'">'+el('span',color,icon(key))+'<span>'+label(name)+'<strong>'+value+'</strong></span></button>').join('');
- $('earth').innerHTML=icon('earth')+'<span>'+label('Earth '+c.support+' · '+budget())+'<b>'+
-  (c.due?'Request now':c.freight?'Arrival · '+(c.freight.at-c.month)+' mo':(localWindow()?'Auto':'Launch')+' · '+(c.next-c.month)+' mo')+'</b></span>'+icon('arrow');
+  '<button class="metric" title="'+name+'" aria-label="'+name+' '+value+'">'+el('span',color,icon(key))+'<strong>'+value+'</strong></button>').join('');
+ const flight=c.due?'Request now':c.freight?'Arrival · '+(c.freight.at-c.month)+' mo':(localWindow()?'Auto':'Launch')+' · '+(c.next-c.month)+' mo';
+ const earth=$('earth');
+ earth.innerHTML=icon('earth')+'<b>'+flight+'</b>'+icon('arrow');
+ earth.title='Earth · Level '+c.support+' · '+budget()+' credits';
+ earth.setAttribute('aria-description',flight+' · '+earth.title);
  $('mission').innerHTML=icon('target')+priority()[0];
  $('game').classList.toggle('placing',!!tool&&!photo);
  $('camera').querySelector('[data-cam=undo]').disabled=!lastEdit;

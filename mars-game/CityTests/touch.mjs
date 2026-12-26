@@ -31,6 +31,8 @@ try{
   await tap('[data-tool=solar]');
   await at(1.235,.117);
   assert.equal(await page.evaluate(()=>stats.made),18);
+  assert.equal(await page.getByRole('button',{name:'Power +18',exact:true}).innerText(),'+18');
+  assert.equal(await page.locator('#hud small').count(),0);
   await tap('[data-tool=solar]');
   await page.mouse.move(...await screen(1.235,.117));
   await page.mouse.down();
@@ -78,6 +80,7 @@ try{
   page=await openCity('{"version":2,"buildings":');
   await tap('#bury');
   assert(await page.evaluate(()=>protectedSave&&!window.saved));
+  assert.equal(await page.locator('#home').innerText(),'Not saved');
   await tap('#home');
   await tap('[data-do=reset]');
   await tap('[data-do=erase]');

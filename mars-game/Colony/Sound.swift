@@ -11,7 +11,7 @@ enum Sound {
     // Audio session startup can take longer than the first frame. Pass
     // requests in order so a mute or background event also silences taps
     // queued while AVFoundation was connecting the output device.
-    private enum Request: Sendable { case active(Bool), effect(Effect) }
+    private enum Request: Sendable { case active(Bool), effect(Effect), prepared(Effect) }
     private static let requests: AsyncStream<Request>.Continuation = {
         let (stream, continuation) = AsyncStream<Request>.makeStream()
         Task { @AudioWorker in
@@ -19,6 +19,7 @@ enum Sound {
                 switch request {
                 case .active(let on): Playback.setActive(on)
                 case .effect(let effect): Playback.play(effect)
+                case .prepared(let effect): Playback.finish(effect)
                 }
             }
         }
@@ -26,6 +27,7 @@ enum Sound {
     }()
 
     private static func update() { requests.yield(.active(!muted && isAwake)) }
+    fileprivate static func didPrepare(_ effect: Effect) { requests.yield(.prepared(effect)) }
 
     static func play(_ effect: Effect) {
         if !muted && isAwake { requests.yield(.effect(effect)) }
@@ -49,7 +51,9 @@ enum Sound {
     private static var cache: [Effect: AVAudioPCMBuffer] = [:]
     // Synthesize samples serially away from the render and UI threads.
     private static let synthesis = DispatchQueue(label: "colony.synthesis", qos: .userInitiated)
-    private static var preparing = Set<Effect>()
+    // A pending buffer can still be cached after muting. Only a fresh tap
+    // after resuming can request playback of that buffer again.
+    private static var playWhenReady: [Effect: Bool] = [:]
     private static let toneCache: NSCache<NSNumber, AVAudioPCMBuffer> = {
         let cache = NSCache<NSNumber, AVAudioPCMBuffer>()
         cache.totalCostLimit = 8 * 1024 * 1024
@@ -59,14 +63,13 @@ enum Sound {
 
     static func play(_ e: Effect) {
         guard ready() else { return }
-        guard let b = cache[e] else {
-            guard preparing.insert(e).inserted else { return }
+        guard let b = cache[e], playWhenReady[e] == nil else {
+            guard playWhenReady.updateValue(true, forKey: e) == nil else { return }
             synthesis.async {
                 let sound = make(e)
                 Task { @AudioWorker in
-                    preparing.remove(e)
                     cache[e] = sound
-                    if engine.isRunning { play(e) }
+                    await Sound.didPrepare(e)
                 }
             }
             return
@@ -78,9 +81,14 @@ enum Sound {
         p.play()
     }
 
+    static func finish(_ e: Effect) {
+        if playWhenReady.removeValue(forKey: e) == true && active { play(e) }
+    }
+
     static func setActive(_ on: Bool) {
         active = on
         if !active {
+            playWhenReady = playWhenReady.mapValues { _ in false }
             guard !effects.isEmpty else { return }
             band?.cancel()
             band = nil

@@ -7,11 +7,11 @@ on:
     paths: *game
 permissions:
   contents: read
-concurrency:
-  group: colony-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
   rules:
+    concurrency:
+      group: colony-rules-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -20,6 +20,9 @@ jobs:
         working-directory: mars-game
         run: swift test -c release
   release:
+    concurrency:
+      group: colony-release-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: macos-26
     timeout-minutes: 60
     defaults:
@@ -38,6 +41,9 @@ jobs:
           echo "Colony.app is $kb KB uncompressed" | tee -a "$GITHUB_STEP_SUMMARY"
           test "$kb" -lt 100000
   simulator:
+    concurrency:
+      group: colony-simulator-${{ github.ref }}
+      cancel-in-progress: false
     runs-on: macos-26
     timeout-minutes: 45
     defaults:

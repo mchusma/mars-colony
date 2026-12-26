@@ -102,6 +102,17 @@ section{margin:auto;width:min(100%,760px);position:relative;text-align:center}
  #tools svg{height:32px}
  #styles button{min-height:34px;padding:7px 16px}
 }
+@media(max-height:530px) and (min-width:550px){
+ header{padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+ #controls{right:max(0px,env(safe-area-inset-right) - 8px)}
+ [data-tab="art"] #styleArt{bottom:0}
+ [data-tab="art"] #controls{bottom:8px;grid-template-columns:1fr}
+ #styles{bottom:8px;left:max(0px,env(safe-area-inset-left) - 8px);right:auto;display:grid;padding:4px}
+ #styles button{font-size:11px;min-height:36px;padding:5px 7px;justify-content:flex-start}
+}
+@media(max-height:530px) and (max-width:799px){
+ #styles button{font-size:0;gap:0;padding:6px 9px}
+}
 </style></head>
 <body data-tab="art">
 <div id="world"></div>
@@ -359,9 +370,11 @@ function village(){
  v+=scene.sort((a,b)=>a[0]-b[0]).map(a=>a[1]).join('');
  return v+'<g id="ghost" pointer-events="none"></g>';
 }
+// Reserve enough vertical space for the tallest buildings on wide screens.
+const mapWidth=()=>Math.max(1000,440*stage.clientWidth/stage.clientHeight)/zoom;
 function position(){
  const svg=stage.firstChild;
- const w=1000/zoom,h=w*stage.clientHeight/stage.clientWidth;
+ const w=mapWidth(),h=w*stage.clientHeight/stage.clientWidth;
  svg.setAttribute('viewBox',[focus.x-w/2,focus.y*stretch-h/2,w,h].join(' '));
 }
 function paint(){
@@ -440,7 +453,7 @@ stage.onpointermove=e=>{
  if(Math.abs(dx)+Math.abs(dy)<4&&!d.moved)return;
  d.moved=true;
  if(d.pan){
-  const scale=1000/stage.clientWidth/zoom;
+  const scale=mapWidth()/stage.clientWidth;
   focus={x:d.pivot.x-dx*scale,y:d.pivot.y-dy*scale/stretch};position();return;
  }
  if(d.road){
@@ -489,7 +502,7 @@ stage.onkeydown=e=>{
 function zoomAt(value,x,y,anchor){
  zoom=Math.max(.5,Math.min(3.5,value));
  if(anchor){
-  const rect=stage.getBoundingClientRect(),scale=1000/(zoom*rect.width);
+  const rect=stage.getBoundingClientRect(),scale=mapWidth()/rect.width;
   focus={x:anchor[0]-(x-rect.left-rect.width/2)*scale,y:anchor[1]-(y-rect.top-rect.height/2)*scale/stretch};
  }
  position();

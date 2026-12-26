@@ -437,7 +437,7 @@ try{
   await fresh.getByRole('button',{name:'Fit city'}).tap();
   for(const [width,height] of [[320,568],[375,667],[667,375],[844,390]]){
     await fresh.setViewportSize({width,height});
-    await fresh.waitForFunction(([w,h])=>W===w&&H===h&&!changed&&!moved,[width,height]);
+    await fresh.waitForFunction(([w,h])=>W===w&&H===h&&!changed&&!moved&&!zoomUntil,[width,height]);
     await snap(fresh,'compact-'+width);
     const collisions=await fresh.evaluate(()=>{
       const areas=['home','metrics','earth','clock','mission','dock','camera','science'].map(id=>[id,$(id).getBoundingClientRect()]);

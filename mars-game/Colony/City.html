@@ -1090,7 +1090,10 @@ function shiftTerrain(){
  preparing=false;
  if(!patches.size&&Math.min(l+margin,t+margin,W+margin-right,H+margin-bottom)>lead)return;
  const width=W+2*margin,height=H+2*margin;
- const cols=Math.ceil(width/260),rows=Math.ceil(height/260),w=width/cols,h=height/rows;
+ // Limit new work by backing pixels. A 2× phone otherwise has to draw
+ // four times the area when the same part of the map scrolls into view.
+ const edge=Math.min(260,300/pixel);
+ const cols=Math.ceil(width/edge),rows=Math.ceil(height/edge),w=width/cols,h=height/rows;
  const target=new Set(),missing=[];
  for(let i=Math.floor((l+margin-lead)/w);i<=(right+margin+lead)/w;i++){
   for(let j=Math.floor((t+margin-lead)/h);j<=(bottom+margin+lead)/h;j++){
@@ -1134,8 +1137,9 @@ function scenery(){
  // After a slow frame, show the new angle immediately at a lower pixel
  // count. Only the ground changes resolution. The UI and hit map don't.
  const w=W+2*margin,h=H+2*margin;
- const turning=cam.rot!==paintedRotation;
- const scale=turning&&performance.now()<slowUntil?Math.min(pixel,Math.sqrt(420000/(w*h))):pixel;
+ const jump=zoomUntil&&paintedUnit&&(unit<paintedUnit*.78||unit>paintedUnit*1.9);
+ const cameraChange=cam.rot!==paintedRotation||jump;
+ const scale=cameraChange&&performance.now()<slowUntil?Math.min(pixel,Math.sqrt(420000/(w*h))):pixel;
  coarse=scale<pixel;
  sizeLayer(base,margin,scale);
  alignGround();
@@ -2371,7 +2375,7 @@ let last=0,lastPaint=0,lastHover=null;
 function animate(now){
  if(document.hidden)return;
  const dt=last?Math.min(now-last,500):0;last=now;
- if(paintedLastFrame&&dt>38&&dt<400)slowUntil=now+30000;
+ if(paintedLastFrame&&dt>25&&dt<400)slowUntil=now+30000;
  paintedLastFrame=false;
  if(c.founded&&!c.due){
   elapsed+=dt*speed;

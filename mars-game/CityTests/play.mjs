@@ -297,7 +297,7 @@ try{
     for(const path of [
       [[0,0],[-1,.3],[-2.6,1.8],[-3.7,.1],[-3,-2.6],[-1,-2.6],[.5,-2.6],[2,-3.7],[4,-2.3],[3.5,-.5],[2.1,.3],[2.2,1.5],[1.5,3.2],[-1,3.4],[-2,2.7],[-2.2,1.3]],
       [[0,0],[.8,-1.4],[.4,-2.6]],[[0,0],[.4,1.6],[1.6,3.2]]
-    ])check(bore(path.map(([x,y])=>point(x,y))),'boring');
+    ])check(bore(path.map(([x,y])=>point(x,y))),'tunnel construction');
     for(const [k,x,y,t=1] of [
       ['pit',2,0],['pump',-2,0,2],['works',3,.6,2],['shop',3.35,-1.65],['fab',2.8,-2.94],
       ['core',1.7,-2.54],['lab',.9,-3.2],['air',-1.18,-1.8,2],['garden',-2.45,1.1,2],
@@ -312,6 +312,15 @@ try{
     c.pop=120;c.month=20;c.next=34;tool='';hideSheet();rebuild();
     check(stats.healthy,'late city '+JSON.stringify(stats));
     check(materialKeys.every(k=>stats[k]>0),'missing output');
+    // Drinking water first, then eight units for the fab and two for polymers.
+    const supply=output();
+    for(let extra=-1;extra<=11;extra++){
+      const result=capacity({...supply,water:c.pop+extra},c.pop,34);
+      const fabWater=extra>=8?8:0,chemWater=extra-fabWater>=2?2:0;
+      check(result.water===c.pop+extra-fabWater-chemWater,'drinking water allocation');
+      check(result.controlsLocal===!!fabWater&&result.polymer===(chemWater?3:0),'industrial water');
+      check(result.healthy===(extra>=10),'independence before all materials are local');
+    }
     for(const [machine,k] of [['chem','polymer'],['kiln','glass'],['pit','rare']]){
       const id=c.buildings.findIndex(b=>b?.k===machine);
       demolish(id);check(!stats.healthy&&!stats[k],machine+' still producing');

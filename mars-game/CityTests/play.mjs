@@ -31,39 +31,61 @@ try{
   await tap('#guideClose');
   await doTap('close');
   await tap('#bury');
+  await tap('[data-tool=solar]');
+  await lot(1.27,.31);
+  const solar=await phone.evaluate(()=>c.buildings[1]);
+  assert(Math.abs(solar.x-1.27)<.04&&Math.abs(solar.y-.31)<.04);
+  assert.equal(await phone.evaluate(()=>c.alloy),68);
+  await tap('[data-cam=undo]');
+  assert.equal(await phone.evaluate(()=>c.alloy),80);
   await tap('[data-tool=road]');
-  await lot(1,0);
-  assert.equal(await phone.evaluate(()=>c.tiles[at(1,0)]?.k),'road');
+  await lot(1.07,.13);
+  assert.equal(await phone.evaluate(()=>streets.length),1);
   await tap('#science');
   await doTap('preview9');
   assert.deepEqual(await phone.evaluate(()=>route(preview)),[0,3,1,6,2,8,9]);
   await snap(phone,'tech');
   await doTap('close');
   await tap('#earth');
-  await phone.waitForFunction(()=>c.month>=1);
+  await phone.waitForFunction(()=>c.month>=1,null,{timeout:8000});
   assert.equal(await phone.evaluate(()=>panel),'flight');
   await phone.getByRole('button',{name:'Save plan'}).tap();
   await phone.evaluate(()=>{while(c.month<3)month()});
   await tap('[data-tool=pit]');
-  await lot(2,0);
+  await lot(2,.05);
   assert.equal(await phone.evaluate(()=>stats.alloy),3);
-  await phone.evaluate(()=>{while(!c.due)month()});
+  // A second finger while paving must abandon the entire pending road.
+  const cdpPhone=await phone.context().newCDPSession(phone);
+  async function touch(type,points){
+    await cdpPhone.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id}))});
+  }
+  await tap('[data-tool=road]');
+  const before=await phone.evaluate(()=>[c.roads.length,c.alloy,cam.z]);
+  await touch('touchStart',[[135,410]]);
+  await touch('touchMove',[[96,333]]);
+  await touch('touchStart',[[96,333],[225,470]]);
+  await touch('touchMove',[[74,303],[261,546]]);
+  await touch('touchEnd',[]);
+  const after=await phone.evaluate(()=>[c.roads.length,c.alloy,cam.z]);
+  assert.equal(before[0],after[0]);assert.equal(before[1],after[1]);assert(after[2]>before[2]);
+  await phone.evaluate(()=>{fieldGuide(1);while(!c.due)month()});
+  assert(await phone.evaluate(()=>guide.hidden&&!$('game').inert));
   await snap(phone,'request');
   await phone.reload();
   await phone.keyboard.press('Escape');
-  await phone.evaluate(()=>month());
-  assert.deepEqual(await phone.evaluate(()=>[c.month,c.due,panel]),[8,true,'flight']);
-  await doTap('inc1');await doTap('inc1');
+  await phone.evaluate(()=>{month();pave([point(2,3)]);place(point(5,5),'solar');sendFind()});
+  assert.deepEqual(await phone.evaluate(()=>[c.month,c.due,panel,streets.length,c.buildings.filter(Boolean).length]),[8,true,'flight',1,2]);
+  await doTap('inc1');
   assert(await phone.locator('[data-do=inc1]').isDisabled());
   await doTap('request');
   assert.equal(await phone.evaluate(()=>c.freight.at),14);
   await phone.evaluate(()=>{for(let i=0;i<6;i++)month()});
-  assert.deepEqual(await phone.evaluate(()=>[c.freight,c.pop]),[null,12]);
+  assert.deepEqual(await phone.evaluate(()=>[c.freight,c.pop,c.visits]),[null,12,1]);
   await tap('[data-cam=plus]');await tap('[data-cam=turn]');
   assert(await phone.evaluate(()=>cam.rot===1&&cam.z>1));
   await tap('[data-cam=focus]');
   await phone.close();
-  console.log('Phone opening, live planning, frozen window, reload and shipment passed');
+  console.log('Phone opening, free placement, pinch cancellation, live planning, frozen window, reload and shipment passed');
 
   const p=await player(1366,860);
   await p.locator('#bury').click();
@@ -74,58 +96,155 @@ try{
   assert(await p.evaluate(()=>base.canvas.style.transform.includes('-100px')));
   await p.mouse.wheel(0,-100);await p.waitForFunction(()=>cam.z>1);
   await p.locator('[data-cam=focus]').click();
+  const xy=(x,y)=>p.evaluate(([x,y])=>project(x,y),[x,y]);
+  const select=k=>p.locator('[data-tool='+k+']').click();
+  const drag=async(a,...rest)=>{
+    await p.mouse.move(...await xy(...a));await p.mouse.down();
+    for(const b of rest)await p.mouse.move(...await xy(...b),{steps:7});
+    await p.mouse.up();
+  };
+  await select('road');
+  await drag([0,0],[.49,1.26],[1.75,2.48],[3.5,1.2]);
+  const path=await p.evaluate(()=>c.roads[0].path);
+  assert(path.length>10&&path.some(v=>v.y>2));
+  await select('solar');
+  await p.mouse.click(...await xy(1.31,.2));
+  await select('solar');
+  await p.locator('[data-cam=turn]').click();
+  await drag([1.31,.2],[1.34,-1.76]);
+  const moved=await p.evaluate(()=>c.buildings[1]);
+  assert(Math.abs(moved.y+1.76)<.02);
+  await p.keyboard.press('Control+z');
+  const restored=await p.evaluate(()=>c.buildings[1]);
+  assert(Math.abs(restored.x-1.31)<.02&&Math.abs(restored.y-.2)<.02);
+  await p.reload();
+  assert.deepEqual(await p.evaluate(()=>[c.roads[0].path,c.buildings[1]]),[path,restored]);
+  console.log('Curved roads, rotated picking, moving, undo and reloading passed');
+
+  // A legacy city with road islands, upgrades, a survey and a pending order.
+  const legacy=await p.evaluate(()=>{
+    const old=start(0);
+    for(const key of ['version','filters','controls','roads','buildings','visits','shows'])delete old[key];
+    old.tiles=Array(N*N).fill(null);
+    for(const [x,y,k,t=1] of [[0,0,'pad'],[1,0,'road'],[2,0,'pit',2],[4,3,'road'],[5,3,'solar'],[-1,2,'dig']]){
+      old.tiles[at(x,y)]={k,t,age:k==='dig'?2:0};
+    }
+    old.order=[1,1,2];old.founded=true;old.known=[0,3];old.target=null;old.due=true;old.month=old.next=8;
+    const due=restoreCity(structuredClone(old));
+    old.freight={at:14,load:[0,2,1]};old.next=34;old.due=false;old.month=13;
+    c=restoreCity(old);rebuild();
+    const offline=c.buildings.findIndex(b=>b.k==='solar');
+    const pit=c.buildings.find(b=>b.k==='pit');
+    const wasConnected=connected.has(offline);
+    const alloy=c.alloy;month();
+    return [due.due,due.next,due.order,pit.t,wasConnected,c.roads.length,streets.length,c.alloy-alloy,c.visits,c.freight,c.filters,c.controls];
+  });
+  assert.deepEqual(legacy,[true,8,[1,1,2,0,0],2,false,2,1,86,1,null,51,153]);
+  console.log('Legacy stops, drafts, flight, floors and detached roads passed');
   const data=await p.evaluate(()=>{
     function check(v,message){if(!v)throw Error(message)}
-    const build=(x,y,k)=>{tool=k;check(place(at(x,y)),k+' at '+[x,y]+' failed')};
+    const build=(x,y,k)=>{
+      check(place(point(x,y),k),k+' at '+[x,y]+' failed');
+      if(panel)hideSheet();
+      return c.buildings.findIndex(b=>b&&b.x===x&&b.y===y);
+    };
     const tick=n=>{for(let i=0;i<n;i++)month()};
-    const reset=site=>{c=start(site);rebuild();found()};
+    const reset=site=>{c=start(site);lastEdit=null;tool='';hideSheet();rebuild();found()};
     for(let i=0;i<sites.length;i++){
       reset(i);c.target=1;tick(4);check(has(1)&&!has(0),'ice-first');
-      build(-1,0,'road');build(-2,0,'pump');check(stats.water>=8,'ice output');
+      build(-2,.1,'pump');check(stats.water>=8,'ice output');
       tick(4);check(c.due&&c.month===8,'first stop');request(true);
       tick(26);check(c.due&&c.support===2,'dependent cycle');
       request(true);tick(26);check(c.support===1&&cost()<=budget(),'budget floor');
     }
-    reset(0);build(0,1,'road');build(-1,1,'road');build(-1,2,'dig');
+    reset(0);
+    const dig=build(-1,2,'dig');
     tick(4);check(c.samples[0]===0,'survey');sendFind();check(c.support===4&&budget()===120,'return');
-    tool='clear';place(at(-1,2));tool='dig';check(!place(at(-1,2)),'no repeat find');
-    // A furnished late save exercises the tech gates, neighborhood effects and endgame.
-    reset(0);c.science=500;c.alloy=5000;
-    for(let i=0;i<tech.length;i++){c.target=i;research()}
-    check(c.known.length===12,'tech tree');
-    for(const y of [-2,1,4])for(let x=-3;x<=4;x++)build(x,y,'road');
-    for(const x of [-3,0,4])for(const y of [-1,0,2,3])if(x||y)build(x,y,'road');
-    const rows=[
-      [-3,['pump','solar','core','core','pump','pump']],
-      [-1,['home','park','market','home','studio']],
-      [0,['home','home','home','pit','works']],
-      [2,['air','garden','garden','home','market']],
-      [3,['air','lab','garden','garden','air']]
-    ];
-    for(const [y,keys] of rows){
-      const xs=y===-3?[-4,-3,-2,0,2,3]:[-2,-1,1,2,3];
-      keys.forEach((k,i)=>{
-        const x=xs[i];if(x===-4) return;
-        if(k==='pump'&&c.terrain[at(x,y)]!=='ice')k='solar';
-        if(k==='pump'&&!linked(at(x,y)))return;
-        build(x,y,k);
-        if(['home','pump','air','garden','pit','works'].includes(k))upgrade(at(x,y));
-      });
+    demolish(dig);const second=build(-1,2,'dig');
+    check(c.buildings[second].sample!==0&&c.buildings[second].duration>4,'duplicate or instant sample');
+    check(!place(point(.01,.01),'solar'),'overlap with the ship');
+    check(!place(point(1,0),'fab'),'locked fab');
+    // Draw two intersecting routes. Removing one end must leave the other connected.
+    reset(0);
+    check(pave([point(0,0),point(1.06,1.9),point(3.61,1.45)]),'curve');
+    check(pave([point(0,0),point(2,-1),point(3,2.2)]),'crossing');
+    const far=build(4.25,1.36,'solar');
+    check(connected.has(far)&&streets.length===2,'far solar');
+    demolish(0,true);check(streets.length===1,'safe junction removal');
+    undoEdit();check(streets.length===2&&connected.has(far),'undo junction removal');
+
+    // A mature city exercises industry dependencies, Earth projects and long dust windows.
+    reset(0);c.science=500;c.alloy=5000;c.target=14;research();
+    check(has(14)&&has(12)&&has(13)&&!has(5),'prerequisites');
+    c.target=5;research();
+    check(c.known.length===tech.length,'tech tree');
+    for(const path of [
+      [[0,0],[-1,.3],[-2.6,1.8],[-3.7,.1],[-3,-2.6],[-1,-2.6],[.5,-2.6],[2,-3.7],[4,-2.3],[3.5,-.5],[2.1,.3],[2.2,1.5],[1.5,3.2],[-1,3.4],[-2,2.7],[-2.2,1.3]],
+      [[0,0],[.8,-1.4],[.4,-2.6]],[[0,0],[.4,1.6],[1.6,3.2]]
+    ])check(pave(path.map(([x,y])=>point(x,y))),'paving');
+    for(const [k,x,y,t=1] of [
+      ['pit',2,0],['pump',-2,0,2],['works',3,.6,2],['shop',3.35,-1.65],['fab',2.8,-2.94],
+      ['core',1.7,-2.54],['lab',.9,-3.2],['air',-1.18,-1.8,2],['garden',-2.45,1.1,2],
+      ['garden',-2.63,-.94,2],['park',-1.2,2.28],['home',-.54,1.1,3],['market',.12,2.3,2],
+      ['home',-1.3,3.27,3],['home',1,1.32,3],['studio',-.2,-1.3],['home',1.8,-.95,3],
+      ['board',-2.5,-2],['solar',-3.87,-1.4],['solar',-4.24,-.37],['solar',-4.3,.7],
+      ['core',1.9,2.66],['pump',2,-3.74,2],['air',-.49,3.93,2],['market',1.13,3.95]
+    ]){
+      const id=build(x,y,k);
+      for(let i=1;i<t;i++)upgrade(id);
     }
     c.pop=120;c.month=20;c.next=34;tool='';hideSheet();rebuild();
     check(stats.healthy,'late city '+JSON.stringify(stats));
-    tick(3);check(c.support===4,'broadcast');
+    const fab=c.buildings.findIndex(b=>b.k==='fab');
+    demolish(fab);check(stats.controlUse===1&&!stats.controlsLocal,'imported chips');
+    c.controls=2;check(!safeCycle(),'do not skip with 2 months left');
+    undoEdit();check(stats.controlsLocal&&stats.controlUse===0,'local controllers');
+    tick(3);check(c.support===4&&c.shows.includes(1),'first harvest');
     tick(11);check(!c.due&&c.next===60,'safe window during dust');
-    tick(12);check(c.won,'26 month trial');hideSheet();
+    tick(12);check(c.won&&c.support===5,'26 month trial');
+    hideSheet();
     c.skip=true;tick(14);check(c.due,'manual request override');request(true);
+    const level=c.support;tick(3);check(c.support===level,'no premiere replay reward');
     return [c.pop,c.known.length];
   });
   console.log('Late city',data);
-  await p.evaluate(()=>{tool='';$('toast').hidden=true;update();changed=true});
+  await p.evaluate(()=>{tool='';$('toast').hidden=true;update();changed=true;cam.z=.95;scaleMap()});
   await p.waitForFunction(()=>!popEffects.length);
   await snap(p,'city');
   await p.locator('[data-cam=sun]').click();
   await snap(p,'night');
+  // Carry the actual clock to the next delivery boundary. The planner must
+  // predict all three stocks, even after crew return, shortages or new floors.
+  const cases=await p.evaluate(()=>{
+    let count=0;
+    function check(ok,msg){if(!ok)throw Error(msg+' case '+count)}
+    for(const pop of [8,11,23])for(const site of [0,4])for(const month0 of [8,34])for(const filters of [1,9,37])for(const controls of [9,95])for(const cargo of [0,1]){
+      c=start(site);c.founded=true;c.month=c.next=month0;
+      c.pop=pop;c.stock=177;c.filters=filters;c.controls=controls;
+      c.known=[0,1,2,3,4,5,7,8];c.target=11;c.science=10;
+      c.buildings.push(...[
+        ['home',1,0],['market',1,1],['park',0,1],['solar',-1,0],
+        ['pump',-2,0],['garden',-1,-1],['air',0,-1],['pit',1,-1],['dig',-1,2]
+      ].map(([k,x,y])=>({k,x,y,t:1,age:0,...(k==='dig'?{sample:0,duration:4}:{})})));
+      c.roads=[{path:[point(0,0),point(-2,0)],paid:2},{path:[point(0,0),point(-1,2)],paid:2}];
+      c.due=true;c.order=[1,0,1,2,1];rebuild();
+      const state=JSON.stringify(c),trip=forecast(cargo?c.order:null);
+      check(JSON.stringify(c)===state,'preview mutated the city');
+      request(!cargo);
+      let firstShortage=0;
+      while(c.month<trip.through){
+        if(c.due)request(true);
+        month();if(c.shortage&&!firstShortage)firstShortage=c.month;
+      }
+      check(trip.people===c.pop&&trip.reserve===c.stock&&trip.filters===c.filters&&trip.controls===c.controls,'projection diverged');
+      const first=Math.min(...['Supplies','Air filters','Controllers'].map(k=>trip.losses[k]||Infinity));
+      check(firstShortage===(Number.isFinite(first)?first:0),'wrong warning date');
+      count++;
+    }
+    return count;
+  });
+  console.log(cases,'live forecast comparisons passed');
+  await p.close();
   // A second city grows entirely through player actions. Only the clock is accelerated.
   const fresh=await player(1200,820);
   const run=await fresh.evaluate(()=>{
@@ -139,7 +258,9 @@ try{
       cam.z=zoom;scaleMap();scenery();
       const x=20+index%2*810,y=20+Math.floor(index/2)*610;
       ink.save();ink.beginPath();ink.roundRect(x,y,790,505,18);ink.clip();
-      ink.drawImage(base.canvas,margin,margin+29,1200,767,x,y,790,505);
+      const dpr=base.canvas.width/(W+margin*2);
+      ink.drawImage(base.canvas,margin*dpr,(margin+29)*dpr,W*dpr,767*dpr,x,y,790,505);
+      ink.drawImage($('vista'),0,29*pixel,W*pixel,$('vista').height-29*pixel,x,y,790,($('vista').height/pixel-29)*505/767);
       ink.restore();
       ink.textBaseline='middle';ink.fillStyle='#fff7e7';ink.font='bold 33px Arial';
       ink.fillText(title,x+6,y+550);
@@ -149,68 +270,83 @@ try{
       cam.z=old;scaleMap();
     }
     let requests=0;
-    function check(ok,message){if(!ok)throw Error(message+' at month '+c.month+' with '+c.alloy+' alloy, '+c.pop+' residents, '+JSON.stringify(stats))}
+    function check(ok,message){
+      if(!ok)throw Error(message+' at month '+c.month+' with '+c.alloy+' alloy, '+c.pop+' residents, '+JSON.stringify(stats));
+    }
     function step(){
       check(c.month<440,'deadline');
       if(c.due){
-        const people=c.month===8||c.month===34?1:0;
-        c.order=[people,Math.floor((budget()-20*people-20)/20),2];
+        if(c.month===8)c.order=[1,3,1,2,0];
+        else if(c.month===34)c.order=[0,1,1,0,2];
+        else c.order=[1,0,0,0,2];
+        check(cost()<=budget(),'draft exceeds budget');
         request(false);requests++;
       }
       month();
-      check(!c.shortage,'ran out of food or water');
+      check(!c.shortage,'missing '+c.shortage);
     }
     function build(k,x,y){
-      while(c.alloy<types[k].cost||c.due)step();
-      tool=k;
-      check(place(at(x,y)),k+' '+x+','+y);
+      const p=point(x,y),before=c.buildings.length;
+      while(c.alloy<types[k].cost+linkAt(p).cost||c.due)step();
+      check(place(p,k),k+' '+x+','+y);
       if(panel)hideSheet();
-      check(connected.has(at(x,y)),'no road at '+x+','+y);
-      tool='';
+      check(connected.has(before),'no access at '+x+','+y);
+      return before;
+    }
+    function road(...xy){
+      const path=xy.map(([x,y])=>point(x,y));
+      while(c.alloy<bidRoad(path).paid||c.due)step();
+      check(pave(path),'road');
     }
     function learn(i){
       c.target=i;research();
       while(!has(i))step();
       history.push([names[i],c.month]);
     }
-    function expand(x,y,t=2){
-      const i=at(x,y);
-      while(c.tiles[i].t<t){
-        check(canGrow(c.tiles[i]),'cannot upgrade');
-        while(c.due||c.alloy<upgradePrice(i))step();
-        upgrade(i);
+    function expand(id,t=2){
+      while(c.buildings[id].t<t){
+        check(canGrow(c.buildings[id]),'cannot upgrade');
+        while(c.due||c.alloy<upgradePrice(id))step();
+        if(c.buildings[id].t<t)upgrade(id);
       }
     }
-    found();capture(0,'Buried Starship',2.55);
-    for(const [x,y] of [[1,0],[-1,0],[0,-1],[0,1],[-1,1]])build('road',x,y);
-    build('solar',-1,-1);build('dig',-1,2);
+    found();capture(0,'Buried Starship',2.76);
+    road([0,0],[-.48,1.32],[-2.8,1.82],[-3.1,-.12],[-2.63,-1.36]);
+    build('solar',-3.75,1.65);build('dig',-1,2);
+    learn(0);build('pit',2,.08);
     learn(1);sendFind();build('pump',-2,0);
-    learn(0);build('pit',2,0);
-    learn(2);build('home',1,-1);capture(1,'First mine',1.85);
-    for(const x of [-2,-3,1,2,3,4])build('road',x,1);
-    learn(4);build('garden',-2,2);
-    for(const x of [0,1,2,3,4,-1,-2,-3])build('road',x,-2);
-    build('solar',-1,-3);build('solar',-2,-3);
-    build('garden',3,0);
-    learn(7);build('air',0,-3);
-    learn(5);build('market',2,-1);build('park',1,2);build('studio',2,2);
-    capture(2,'Studio district',1.14);c.skip=true;
-    learn(3);build('works',3,2);
-    build('home',-2,-1);build('home',3,-1);
-    learn(8);build('lab',1,-3);
-    learn(6);expand(3,2);
-    learn(9);build('core',-3,-3);
+    learn(2);const homes=[build('home',1.07,-.33)];capture(1,'First mine',1.4);
+    learn(4);const farms=[build('garden',-2.15,1.24)];
+    learn(12);
+    road([0,0],[1,-.92],[2.42,-.34],[3.72,.31],[3.38,2.42],[1.81,3.75],[.53,2.91],[-.1,1.4],[0,0]);
+    build('shop',4.19,.66);
+    build('solar',-4.65,1.15);
+    learn(3);const works=build('works',3.08,1.65);
+    const firstPump=c.buildings.findIndex(b=>b.k==='pump');
+    learn(7);const oxygen=[build('air',-.86,-.42)];
+    build('solar',-4.35,2.62);farms.push(build('garden',-2.63,-.78));
+    learn(5);build('market',1.2,-1.46);build('park',.18,-1.23);
+    road([1,-.92],[.55,-2.34],[2.63,-3.35],[3.31,-2.73],[3.24,-1.01],[2.42,-.34]);
+    build('studio',2.5,-2.59);
+    capture(2,'First broadcast',1.05);
+    learn(8);build('lab',-1.75,-2);
+    learn(6);expand(works);
+    learn(9);build('core',-3.12,-1.94);
+    build('core',.08,1.96);
     learn(10);learn(11);
-    for(const y of [2,3,4])build('road',0,y);
-    for(const x of [1,2,3,4,-1,-2,-3])build('road',x,4);
-    build('core',-1,3);build('air',1,3);
-    build('pump',2,-3);build('pump',3,-3);
-    build('market',2,3);build('home',3,3);
-    for(const [x,y] of [[-2,2],[3,0],[0,-3],[1,3],[3,2],[2,3]])expand(x,y);
-    for(const [x,y] of [[1,-1],[-2,-1],[3,-1],[3,3]])expand(x,y,3);
+    const well=build('pump',-4.1,.14);
+    oxygen.push(build('air',-.9,-2.97));
+    homes.push(build('home',.12,-2.45),build('home',2.28,-1.16),build('home',1.08,-2.62));
+    build('market',1.05,-3.73);
+    for(const id of [firstPump,well,...farms,...oxygen])expand(id);
+    for(const id of homes)expand(id,3);
+    learn(13);build('board',.73,3.55);
+    learn(14);build('fab',1.56,3);
     while(!c.won)step();
-    check(c.known.length===12,'incomplete research');
-    check(!c.due&&c.independent>=26,'dependent');
+    check(c.known.length===15,'incomplete research');
+    check(!c.due&&c.independent>=26&&c.visits===requests,'dependent');
+    check(stats.filtersLocal&&stats.controlsLocal&&stats.healthy&&report(34).healthy,'local industry');
+    check(c.shows.length>0&&c.sent.length>0,'Earth support');
     hideSheet();
     capture(3,'Independence',.94);
     return {album:album.toDataURL().split(',')[1],requests,history,months:c.month,residents:c.pop};
@@ -219,7 +355,7 @@ try{
   delete run.album;
   console.log('Single ship to independence',JSON.stringify(run));
   await fresh.waitForFunction(()=>!popEffects.length);
-  await fresh.evaluate(()=>{$('toast').hidden=true;update()});
+  await fresh.evaluate(()=>{$('toast').hidden=true;recenter();update()});
   await snap(fresh,'settlement');
   const cdp=await fresh.context().newCDPSession(fresh);
   await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
@@ -236,5 +372,17 @@ try{
     return {median:times[36].toFixed(1),p95:times[68].toFixed(1)};
   });
   console.log('4x CPU slowdown, pan frame intervals (ms)',motion);
+  const longPan=await fresh.evaluate(async()=>{
+    const times=[];
+    for(let i=0;i<120;i++){
+      const start=performance.now();
+      panTo(5*Math.sin(i/28),2*Math.cos(i/28),W/2,H*.52);
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      times.push(performance.now()-start);
+    }
+    times.sort((a,b)=>a-b);
+    return {median:times[60].toFixed(1),p95:times[114].toFixed(1),max:times[119].toFixed(1)};
+  });
+  console.log('4x CPU slowdown, sustained pan with terrain refresh (ms)',longPan);
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}

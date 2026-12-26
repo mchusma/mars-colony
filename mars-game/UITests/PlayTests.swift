@@ -56,6 +56,31 @@ final class PlayTests: XCTestCase {
         XCTAssertFalse(command("Bury Starship").exists)
     }
 
+    func testFreePlacementAndRequest() {
+        app.launch()
+        tap(command("Build a city"), "city mode")
+        let bury = command("Bury Starship")
+        XCTAssertTrue(bury.waitForExistence(timeout: 30))
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in bury.isHittable }, object: bury)
+        wait(for: [ready], timeout: 15)
+        bury.tap()
+        tap(command("Solar"), "solar array")
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.74, dy: 0.46)).tap()
+        XCTAssertTrue(command("Power +18").waitForExistence(timeout: 10))
+        picture("solar-array")
+
+        tap(command("5×"), "speed")
+        let order = command("More Alloy")
+        XCTAssertTrue(order.waitForExistence(timeout: 30))
+        order.tap()
+        let launch = command("Request · 100")
+        XCTAssertTrue(launch.waitForExistence(timeout: 10))
+        picture("resupply")
+        launch.tap()
+        XCTAssertTrue(launch.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(command("Plan resupply").waitForExistence(timeout: 10))
+    }
+
     func testTheOpening() {
         app.launch()
         XCTAssertTrue(command("Land here").waitForExistence(timeout: 60))

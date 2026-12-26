@@ -159,6 +159,32 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
 #atlasScroll{overflow:auto;flex:1;width:100%;touch-action:pan-x pan-y;padding-bottom:var(--bottom)}
 #atlas{display:block;margin:auto;width:min(100%,950px);cursor:zoom-in}
 #atlas.large{width:1320px;cursor:zoom-out}
+@media(max-height:600px){
+ #dock{padding:4px}
+ .build{height:62px;width:60px}
+ .build canvas{width:40px;height:30px}
+ .build svg{margin:0;height:30px}
+ .build span{font-size:11px}
+ #camera{bottom:calc(var(--bottom) + 81px);padding:3px;gap:2px}
+ #camera button{height:32px;width:32px}
+ #game.start #camera{bottom:calc(var(--bottom) + 82px)}
+ #game:not(.start) #science{bottom:calc(var(--bottom) + 81px);padding:6px 9px;min-width:93px;font-size:11px}
+ #game:not(.start) #hint{bottom:calc(var(--bottom) + 82px);max-width:44%;font-size:11px;padding:6px 9px}
+ #hud{grid-template-columns:auto 1fr auto;gap:5px}
+ #metrics{grid-area:1/2;max-width:280px}
+ .metric{min-width:0;padding:0 2px}
+ .metric svg{width:16px}
+ .metric small,#earth>svg:last-child,#home small{display:none}
+ #earth,#home{min-width:0;padding:5px 8px;gap:5px}
+ #home b,#earth b{font-size:13px}
+ #earth small{font-size:9px}
+ #home .planet{height:25px;width:25px}
+ #below,#game.start #below{top:calc(var(--top) + 46px)}
+ #mission,#clock{font-size:11px;padding:3px 6px;margin:0;min-height:34px}
+ .speed{min-height:26px;padding:4px}
+ #game:not(.start) #toast{top:calc(var(--top) + 49px);max-width:36%;font-size:11px;padding:6px}
+ #bury{bottom:calc(var(--bottom) + 12px);min-height:43px;font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -300,7 +326,7 @@ const sq=(x,y)=>x*x+y*y;
 const distance=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y);
 const point=(x,y)=>({x,y});
 const between=(p,q,t)=>point(p.x+(q.x-p.x)*t,p.y+(q.y-p.y)*t);
-const inBasin=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Math.max(Math.abs(p.x),Math.abs(p.y))<=16;
+const validPoint=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
 const terrainPoint=i=>point(px(i),py(i));
 const spaceport=point(0,0);
 const radius=k=>({pad:.53,park:.45,garden:.45,dig:.34,core:.45,fab:.48})[k]||.41;
@@ -372,12 +398,19 @@ function save(){
   storageOK=true;
  }catch{storageOK=false}
 }
+const surveyed=(x,y)=>x>=-mid&&x<mid&&y>=-mid&&y<mid;
+function groundAt(x,y){
+ if(surveyed(x,y))return c.terrain[at(x,y)];
+ const v=noise(x,y,c.site);
+ if(v<.065)return 'rock';
+ if(v<.112)return noise(Math.floor(x/4),Math.floor(y/4),c.site)<.5?'ice':'ore';
+ return 'sand';
+}
 function resource(p){
  let best=.72*.72,kind='sand';
  for(let y=Math.round(p.y)-1;y<=Math.round(p.y)+1;y++)
   for(let x=Math.round(p.x)-1;x<=Math.round(p.x)+1;x++){
-   if(x< -mid||x>=mid||y< -mid||y>=mid)continue;
-   const d=sq(x-p.x,y-p.y),t=c.terrain[at(x,y)];
+   const d=sq(x-p.x,y-p.y),t=groundAt(x,y);
    if(t!=='sand'&&d<best){best=d;kind=t}
   }
  return kind;
@@ -444,18 +477,20 @@ function network(){
    if(sq(p.x,p.y)<.78*.78)serviced.add(id);
    const u=Math.floor(2*p.x),v=Math.floor(2*p.y);
    for(let i=u-1;i<=u+1;i++)for(let j=v-1;j<=v+1;j++){
-    const bucket=cells.get(i*128+j);
+    const bucket=cells.get(i*1048576+j);
     if(!bucket)continue;
     for(const mark of bucket){
      if(mark.id===id||links[id].has(mark.id)||sq(mark.x-p.x,mark.y-p.y)>.35*.35)continue;
      links[mark.id].add(id);links[id].add(mark.id);
     }
    }
-   const key=u*128+v;
+   const key=u*1048576+v;
    if(!cells.has(key))cells.set(key,[]);
    cells.get(key).push({id,x:p.x,y:p.y});
   }
-  return {id,path,run};
+  const miles=[0];
+  for(let n=1;n<run.length;n++)miles.push(miles[n-1]+distance(run[n-1],run[n]));
+  return {id,path,run,miles,length:miles.at(-1)};
  });
  for(const id of serviced)for(const other of links[id])serviced.add(other);
  streets=roads.filter(r=>serviced.has(r.id));
@@ -788,7 +823,7 @@ function linkAt(p){
  return {path:shortcut(entry.p,end),cost:Math.ceil((entry.d-1)*1.6)};
 }
 function quote(p,k,id=-1){
- if(!inBasin(p))return {fail:'Beyond the valley'};
+ if(!validPoint(p))return {fail:'Choose a site'};
  if(footprint(p,k,id))return {fail:'Occupied'};
  const link=linkAt(p),price=link.cost+(id>=0?0:types[k].cost);
  if(k==='dig'&&id<0&&!findSurvey(p))return {fail:'No unclaimed finds'};
@@ -828,7 +863,7 @@ function demolish(id,road=false){
  c.alloy+=refund;rebuild();return true;
 }
 function bidRoad(points){
- if(!points.length||points.some(p=>!inBasin(p)))return {fail:'Beyond the valley'};
+ if(!points.length||points.some(p=>!validPoint(p)))return {fail:'Choose a site'};
  const first=points[0],from=closest(first,streets);
  let path;
  if(points.length===1){
@@ -875,13 +910,20 @@ function unproject(x,y){
  return [a+cam.x,b+cam.y];
 }
 const hit=(x,y)=>point(...unproject(x,y));
+function heightOf(b){
+ if(b.k==='home')return .46+.24*b.t;
+ if(b.k==='pad')return c.founded?.77:1.35;
+ if(b.k==='pit'||b.k==='solar')return .38+b.t*.11;
+ if(b.k==='fab'||b.k==='works'||b.k==='studio')return 1.06;
+ return .72;
+}
 function pick(p){
  // Include the silhouette of a tower, so a tap on its roof still selects it.
  const [x,y]=project(p.x,p.y);
  let id=-1,score=Infinity;
  for(const [i,b] of c.buildings.entries()){
   if(!b)continue;
-  const [u,v]=project(b.x,b.y),height=b.k==='home'?.35+.23*b.t:b.k==='pad'&&!c.founded?1.35:b.k==='solar'||b.k==='pit'?.3:.67;
+  const [u,v]=project(b.x,b.y),height=heightOf(b);
   const d=sq((x-u)/unit,(y-v)/unit*1.7);
   const s=d<.34?d*.6:.25+sq((x-u)/unit,Math.max(0,(v-y)/unit-height,(y-v)/unit)*2);
   if(s<.49&&s<score){id=i;score=s}
@@ -890,25 +932,65 @@ function pick(p){
  const near=closest(p,roads,false);
  return {id:near.d<.25?near.index:-1,road:near.d<.25,p};
 }
+let paintedUnit=0,zoomUntil=0;
 function zoomBy(f,x=W/2,y=H*.52){
  const [a,b]=unproject(x,y);
- cam.z=clamp(cam.z*f,.36,3.1);scaleMap();
+ cam.z=clamp(cam.z*f,.36,3.1);scaleMap(true);
  panTo(a,b,x,y);
 }
-function scaleMap(){
+function scaleMap(interactive=false){
  unit=clamp(Math.min(W/11,H/10),26,68)*cam.z;
- $('zoom').textContent=Math.round(cam.z*100)+'%';changed=true;
+ const label=Math.round(cam.z*100)+'%';
+ if($('zoom').textContent!==label)$('zoom').textContent=label;
+ if(interactive){
+  moved=true;
+  zoomUntil=performance.now()+140;
+ }else{changed=true;zoomUntil=0}
 }
 function panTo(a,b,x,y){
  const [u,v]=unproject(x,y);
- cam.x=clamp(cam.x+a-u,-16,16);cam.y=clamp(cam.y+b-v,-16,16);moved=true;
+ cam.x+=a-u;cam.y+=b-v;moved=true;
 }
-// Reuse the overscan area during a drag. Repaint only after crossing its
-// boundary or changing the world, projection or lighting.
+// Keep the cursor fixed in world space while the compositor moves the
+// existing bitmap. Refresh at full resolution when the zoom stabilizes.
 function shiftTerrain(){
- const [x,y]=project(0,0),dx=x-origin[0],dy=y-origin[1];
- if(Math.max(Math.abs(dx),Math.abs(dy))>margin-2){changed=true;return}
- base.canvas.style.transform='translate3d('+dx+'px,'+dy+'px,0)';
+ if(!paintedUnit){changed=true;return}
+ const [x,y]=project(0,0),r=unit/paintedUnit;
+ const dx=x-W/2-(origin[0]-W/2)*r,dy=y-H/2-(origin[1]-H/2)*r;
+ const left=(margin+W/2)*r-W/2-Math.abs(dx);
+ const top=(margin+H/2)*r-H/2-Math.abs(dy);
+ if(Math.min(left,top)<2){
+  if(r===1&&Math.abs(dx)<W*.55&&Math.abs(dy)<H*.55)scenery(true);
+  else changed=true;
+  return;
+ }
+ base.canvas.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+r+')';
+}
+// Copy the overlapping pixels exactly once on a long drag. Only exposed
+// strips need scenery. Fractional pixels stay in the CSS translation.
+function beginScenery(partial){
+ const [x,y]=project(0,0),a=base.canvas;
+ const sx=a.width/(W+2*margin),sy=a.height/(H+2*margin);
+ const dx=partial?Math.round((x-origin[0])*sx):0;
+ const dy=partial?Math.round((y-origin[1])*sy):0;
+ const rx=partial?x-origin[0]-dx/sx:0,ry=partial?y-origin[1]-dy/sy:0;
+ base.save();
+ if(partial){
+  base.setTransform(1,0,0,1,0,0);
+  base.drawImage(a,dx,dy);
+  base.beginPath();
+  if(dx)base.rect(dx<0?a.width+dx:0,0,Math.abs(dx),a.height);
+  if(dy)base.rect(0,dy<0?a.height+dy:0,a.width,Math.abs(dy));
+  base.clip();
+  base.setTransform(sx,0,0,sy,(margin-rx)*sx,(margin-ry)*sy);
+ }
+ origin=[x-rx,y-ry];paintedUnit=unit;zoomUntil=0;
+ a.style.transform='translate3d('+rx+'px,'+ry+'px,0)';
+ const edge=2.6*unit;
+ const l=-margin-edge,r=W+margin+edge,t=-margin-edge,b=H+margin+edge;
+ return (u,v)=>u>=l&&u<=r&&v>=t&&v<=b&&(!partial||
+   dx>0&&u< -margin+dx/sx+edge||dx<0&&u>W+margin+dx/sx-edge||
+   dy>0&&v< -margin+dy/sy+edge||dy<0&&v>H+margin+dy/sy-edge);
 }
 function resize(){
  W=innerWidth;H=innerHeight;
@@ -1183,13 +1265,24 @@ function building(k,t=1,variant=0,buried=c.founded){
 </script>
 <script>
 const sprites=new Map();
+const bitmapSprites=typeof OffscreenCanvas==='function'&&typeof OffscreenCanvas.prototype.transferToImageBitmap==='function';
+function releaseSprites(){
+ for(const image of sprites.values())image.close?.();
+ sprites.clear();
+}
 function sprite(key,draw){
+ // The terrain has many more pebbles than buildings. Crop each reusable
+ // model to its own footprint and flatten its drawing commands once.
+ const [x,y,w,h]=key.startsWith('groundsand')?[32,16,64,32]:
+  key.startsWith('ground')?[42,48,94,74]:[49,89,98,116];
  if(!sprites.has(key)){
-  const a=document.createElement('canvas'),old=g;
-  a.width=224;a.height=256;g=a.getContext('2d');g.scale(2,2);g.translate(56,96);
-  g.lineJoin=g.lineCap='round';draw();g=old;sprites.set(key,a);
+  const a=bitmapSprites?new OffscreenCanvas(w*2,h*2):document.createElement('canvas'),old=g;
+  if(!bitmapSprites){a.width=w*2;a.height=h*2}
+  g=a.getContext('2d');g.scale(2,2);g.translate(x,y);
+  g.lineJoin=g.lineCap='round';draw();g=old;
+  sprites.set(key,bitmapSprites?a.transferToImageBitmap():a);
  }
- g.drawImage(sprites.get(key),-56,-96,112,128);
+ g.drawImage(sprites.get(key),-x,-y,w,h);
 }
 function road(){
  for(const [w,col] of [[19,'#ffedbf'],[16,'#314660'],[1.6,'#ffc261']]){
@@ -1290,28 +1383,38 @@ function lanes(lines,style){
   if(dots)g.setLineDash([]);
  }
 }
-function scenery(){
- horizon();
- g=base;origin=project(0,0);g.canvas.style.transform='translate3d(0,0,0)';
- g.fillStyle=grad(0,0,W*.32,H,'#b85843','#e48958','#f29a60','#d46b49','#a74942');
- g.fillRect(-margin,-margin,W+2*margin,H+2*margin);
- const [cx,cy]=origin,z=unit/48;
- g.save();g.translate(cx,cy);g.scale(z,z);
- for(let j=0;j<192;j++){
-  const x=(noise(j,21)-.5)*3600,y=(noise(j,22)-.5)*2200;
-  oval(j%2?'#ffd59325':'#82203617',x,y,38+noise(j)*156,2+noise(j,19)*9,-.14);
+const wrap=(a,b)=>((a%b)+b)%b;
+function dunes(cx,cy,z){
+ // Reflect the palette at the ends of each band so distant ground has the
+ // same range of light, with no seam when the view moves across a band.
+ const slope=.32,span=H+slope*W,pad=margin*(1+slope)+1;
+ const start=wrap(cy+slope*cx-span/2+pad,span*2)-2*span-pad;
+ const run=4*span/(1+slope*slope);
+ const band=['#b85843','#e48958','#f29a60','#d46b49','#a74942','#d46b49','#f29a60','#e48958'];
+ g.fillStyle=grad(0,start,slope*run,start+run,...band,...band,band[0]);
+ g.fillRect(-margin-1,-margin-1,W+2*margin+2,H+2*margin+2);
+ const edge=margin+200*z;
+ for(let j=0;j<102;j++){
+  const w=W+2*edge,h=H+2*edge;
+  const x=wrap(cx+noise(j,21)*w,w)-edge,y=wrap(cy+noise(j,22)*h,h)-edge;
+  oval(j%2?'#ffd59320':'#82203614',x,y,(38+noise(j)*156)*z,(2+noise(j,19)*9)*z,-.14);
  }
- g.restore();
- const inView=(x,y)=>x> -unit*1.6-margin&&x<W+unit*1.6+margin&&y> -unit-margin&&y<H+2*unit+margin;
- // Scatter the rock and sand away from the deposit centers. No squares show
- // through the city, even with a tool selected.
- for(let i=0;i<c.terrain.length;i++){
-  const v=Math.floor(noise(i)*24);
-  let k=c.terrain[i];
+}
+function deposits(cx,cy,z,inView){
+ // Enumerate just the visible diagonals of the terrain. Outer deposits
+ // come from the site seed, so an unbounded map needs no extra save data.
+ const edge=margin+unit*3;
+ const top=Math.floor((-edge-cy)*2/unit),end=Math.ceil((H+edge-cy)*2/unit);
+ const left=Math.floor((-edge-cx)/unit),right=Math.ceil((W+edge-cx)/unit);
+ for(let row=top;row<=end;row++)for(let col=left+((left+row)&1);col<=right;col+=2){
+  const [a,b]=rotate((row+col)/2,(row-col)/2,(4-cam.rot)%4);
+  const i=surveyed(a,b)?at(a,b):Math.imul(a,8999)+b;
+  let k=groundAt(a,b);
   if(k.startsWith('find'))k=c.sent.includes(+k.slice(4))||c.samples.includes(+k.slice(4))?'sand':'find';
-  if(k==='sand'&&unit<24&&v%4)continue;
+  const v=Math.floor(noise(i)*24);
+  if(k==='sand'&&unit<26&&v%(unit<17?10:4))continue;
   const spread=k==='sand'||k==='rock'?.98:.18;
-  const [x,y]=project(px(i)+(noise(i,33)-.5)*spread,py(i)+(noise(i,11)-.5)*spread);
+  const [x,y]=project(a+(noise(i,33)-.5)*spread,b+(noise(i,11)-.5)*spread);
   if(!inView(x,y))continue;
   g.save();g.translate(x,y);
   const r=z*(k==='rock'?.72+noise(i,4)*.6:1);g.scale(r,r);
@@ -1321,6 +1424,14 @@ function scenery(){
   sprite('ground'+k+v%(k==='sand'?24:5),()=>landform(k,k==='sand'?v:v%5));
   g.restore();
  }
+}
+function scenery(partial=false){
+ horizon();
+ const inView=beginScenery(partial);
+ g=base;
+ const [cx,cy]=project(0,0),z=unit/48;
+ dunes(cx,cy,z);
+ deposits(cx,cy,z,inView);
  const open=new Set(streets.map(r=>r.id));
  lanes(roads.filter(r=>!open.has(r.id)).map(r=>r.path),[[13,'#984e48'],[1.6,'#feaa87',true]]);
  lanes(spurs,[[10,'#913e38'],[7.5,'#ffddae'],[5,'#48536a'],[1.2,'#ffcc72']]);
@@ -1357,7 +1468,7 @@ function scenery(){
   g.restore();
  }
  if(night){
-  g.fillStyle='#12214885';g.fillRect(-margin,-margin,W+2*margin,H+2*margin);
+  g.fillStyle='#12214885';g.fillRect(-margin-1,-margin-1,W+2*margin+2,H+2*margin+2);
   g.save();g.globalCompositeOperation='lighter';
   for(const {x,y,i,b} of visible){
    if(!connected.has(i)||b.k==='solar')continue;
@@ -1366,8 +1477,8 @@ function scenery(){
   }
   g.restore();
  }
- if(dust(c.month)){g.fillStyle='#f7984f49';g.fillRect(-margin,-margin,W+2*margin,H+2*margin)}
- changed=false;
+ if(dust(c.month)){g.fillStyle='#f7984f49';g.fillRect(-margin-1,-margin-1,W+2*margin+2,H+2*margin+2)}
+ g.restore();changed=false;
 }
 function previewLot(){
  const id=gesture?.moving??-1,k=id<0?tool:c.buildings[id]?.k;
@@ -1411,25 +1522,46 @@ function previewLot(){
  g.fillStyle='#101a2cee';g.beginPath();g.roundRect(u-w/2,v-14,w,28,11);g.fill();
  g.fillStyle=invalid?'#ffa48d':'#fff2c1';g.fillText(message,u,v);g.restore();
 }
+function traffic(now){
+ let index=0;
+ const z=unit/48;
+ for(const {run,miles,length} of streets){
+  if(length<.6)continue;
+  const cars=Math.ceil(length/7);
+  for(let n=0;n<cars;n++){
+   if(index>=14)return;
+   const car=index++;
+   // Distance, rather than the number of points in the curve, sets speed.
+   const phase=(now*.0011/length+noise(car)*.7+2*n/cars)%2;
+   const d=(1-Math.abs(1-phase))*length;
+   let i=1,j=run.length-1;
+   while(i<j){const mid=(i+j)>>1;if(miles[mid]<d)i=mid+1;else j=mid}
+   const p=between(run[i-1],run[i],(d-miles[i-1])/(miles[i]-miles[i-1]||1));
+   const [x,y]=project(p.x,p.y);
+   if(x<0||x>W||y<0||y>H)continue;
+   // A vehicle behind a tower disappears into the street instead of climbing its facade.
+   let covered=false;
+   for(const b of c.buildings){
+    if(!b)continue;
+    const [u,v]=rotate(p.x-b.x,p.y-b.y),dx=u-v,dy=(u+v)*.5;
+    if(Math.abs(dx)<.59&&dy<.27&&dy> -heightOf(b)){covered=true;break}
+   }
+   if(covered)continue;
+   g.save();g.translate(x,y);g.scale(z,z);
+   const [u,v]=rotate(run[i].x-run[i-1].x,run[i].y-run[i-1].y);
+   if((u-v)*(phase<1?1:-1)<0)g.scale(-1,1);
+   oval('#222740',0,1,8,3.8);
+   box(0,0,7,4,car%2?orange:enamel);box(0,-4,4,2,glass);
+   if(night)glow(5,-2,12,'#ffe488ab');
+   oval('#fff9ad',5,-2,1.4,1.4);g.restore();
+  }
+ }
+}
 function overlay(now){
  g=front;g.clearRect(0,0,W,H);
  const z=unit/48;
  if(!reduced){
-  for(let n=0;n<Math.min(14,streets.length);n++){
-   const run=streets[Math.floor(n*streets.length/Math.min(streets.length,14))].run;
-   if(run.length<2)continue;
-   const phase=Math.abs(1-(now*.00043+8.62*n)%2);
-   const step=phase*(run.length-1),i=Math.min(run.length-2,Math.floor(step));
-   const p=between(run[i],run[i+1],step-i);
-   const [x,y]=project(p.x,p.y);
-   if(x<0||x>W||y<0||y>H)continue;
-   if(c.buildings.some(b=>b&&sq(p.x-b.x,p.y-b.y)<radius(b.k)**2))continue;
-   g.save();g.translate(x,y);g.scale(z,z);
-   oval('#222740',0,1,8,3.8);
-   box(0,0,7,4,n%2?orange:enamel);box(0,-4,4,2,glass);
-   if(night)glow(5,-2,12,'#ffe488ab');
-   oval('#fff9ad',5,-2,1.4,1.4);g.restore();
-  }
+  traffic(now);
   for(const time of [landing,departure]){
    if(!time||now-time>2300)continue;
    const [x,y]=project(0,0),t=clamp((now-time)/2300,0,1),d=time===landing?1-t:t;
@@ -1745,7 +1877,7 @@ function camera(a){
  if(a==='focus')recenter();
  if(a==='turn'){cam.rot=(cam.rot+1)%4;changed=true}
  if(a==='sun'){
-  night=!night;changed=true;sprites.clear();
+  night=!night;changed=true;releaseSprites();
   $('camera').querySelector('[data-cam="sun"]').classList.toggle('on',night);dock();
  }
  if(a==='camera')setPhoto(true);
@@ -1834,7 +1966,7 @@ action.onpointermove=e=>{
  if(c.due||!gesture)return;
  if(pointers.size>1){
   const [a,b,d]=pinch();
-  cam.z=clamp(gesture.z*d/gesture.d,.36,3.1);scaleMap();panTo(...gesture.anchor,a,b);return;
+  cam.z=clamp(gesture.z*d/gesture.d,.36,3.1);scaleMap(true);panTo(...gesture.anchor,a,b);return;
  }
  if(!gesture.drag&&Math.hypot(x-gesture.x,y-gesture.y)<6)return;
  if(!gesture.drag&&gesture.candidate>=0)gesture.moving=gesture.candidate;
@@ -1890,6 +2022,10 @@ function animate(now){
  if(c.founded&&!c.due){
   elapsed+=dt*speed;
   if(elapsed>=4000){elapsed-=4000;month()}
+ }
+ if(zoomUntil&&now>=zoomUntil){
+  if(Math.abs(unit-paintedUnit)>.001)changed=true;
+  zoomUntil=0;
  }
  if(guide.hidden&&(changed||moved||lastHover!==hover||(!reduced&&!c.due&&c.founded&&(popEffects.length||streets.length||now<Math.max(landing,departure)+2400)&&now-lastPaint>=32))){
   if(moved&&!changed)shiftTerrain();

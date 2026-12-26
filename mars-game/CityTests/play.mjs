@@ -119,6 +119,15 @@ try{
   assert(Math.abs(restored.x-1.31)<.02&&Math.abs(restored.y-.2)<.02);
   await p.reload();
   assert.deepEqual(await p.evaluate(()=>[c.roads[0].path,c.buildings[1]]),[path,restored]);
+  // The old basin ended at coordinate 13. Cross that boundary and build
+  // on open ground without first laying a public road.
+  await p.evaluate(()=>panTo(19.37,-4.66,W/2,H*.52));
+  await select('solar');
+  await p.mouse.click(...await xy(19.37,-4.66));
+  const outpost=await p.evaluate(()=>[c.buildings[2],groundAt(20,-5),connected.has(2)]);
+  assert(outpost[2]&&Math.abs(outpost[0].x-19.37)<.03);
+  await p.reload();
+  assert.deepEqual(await p.evaluate(()=>[c.buildings[2],groundAt(20,-5),connected.has(2)]),outpost);
   console.log('Curved roads, rotated picking, moving, undo and reloading passed');
 
   // A legacy city with road islands, upgrades, a survey and a pending order.
@@ -357,6 +366,27 @@ try{
   await fresh.waitForFunction(()=>!popEffects.length);
   await fresh.evaluate(()=>{$('toast').hidden=true;recenter();update()});
   await snap(fresh,'settlement');
+  for(const [width,height] of [[375,667],[667,375]]){
+    await fresh.setViewportSize({width,height});
+    await fresh.evaluate(()=>{recenter();zoomBy(.62)});
+    await fresh.waitForFunction(()=>!zoomUntil);
+    await snap(fresh,'compact-'+width);
+    const collisions=await fresh.evaluate(()=>{
+      const areas=['home','metrics','earth','clock','mission','dock','camera','science'].map(id=>[id,$(id).getBoundingClientRect()]);
+      const issues=[];
+      for(const [i,[id,r]] of areas.entries()){
+        if(r.left<0||r.top<0||r.right>W+1||r.bottom>H+1)issues.push(id);
+        for(const [other,b] of areas.slice(i+1)){
+          if(r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top)issues.push([id,other]);
+        }
+      }
+      return issues;
+    });
+    assert.deepEqual(collisions,[]);
+  }
+  await fresh.setViewportSize({width:1200,height:820});
+  await fresh.evaluate(()=>recenter());
+  await fresh.waitForFunction(()=>!changed&&!moved);
   const cdp=await fresh.context().newCDPSession(fresh);
   await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
   // Diagnostic only. Shared virtual machines and physical mobile GPUs differ.

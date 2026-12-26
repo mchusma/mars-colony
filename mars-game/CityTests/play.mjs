@@ -518,6 +518,39 @@ try{
       return result;
     });
     console.log('Map layers, repaint and hold one frame (ms)',JSON.stringify(layers));
+    // Separate the cost of browser rasterization from JavaScript work.
+    // Repaint the same view in place with a full and a local update.
+    const raster=await fresh.evaluate(async()=>{
+      const results={},frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+      const size={l:-margin,t:-margin,w:W+2*margin,h:H+2*margin};
+      const patch={l:W/2-110,t:H/2-110,w:220,h:220};
+      const test=async (name,scale,cpu)=>{
+        const layer=document.createElement('canvas');
+        layer.width=Math.ceil(size.w*scale);layer.height=Math.ceil(size.h*scale);
+        layer.style.cssText='left:'+size.l+'px;top:'+size.t+'px;width:'+size.w+'px;height:'+size.h+'px';
+        const ctx=layer.getContext('2d',{alpha:false,willReadFrequently:cpu});
+        ctx.setTransform(scale,0,0,scale,margin*scale,margin*scale);
+        stage.appendChild(layer);
+        const samples=[];
+        for(const area of [size,size,size,patch,patch,patch]){
+          await frame();
+          const start=performance.now();
+          ctx.save();
+          ctx.beginPath();ctx.rect(area.l,area.t,area.w,area.h);ctx.clip();
+          paintMap(ctx,area);ctx.restore();
+          await frame();
+          samples.push(Math.round(performance.now()-start));
+        }
+        results[name]=samples;
+        layer.remove();layer.width=layer.height=0;
+      };
+      await test('default',pixel,false);
+      await test('readable',pixel,true);
+      await test('reduced',pixel*.72,false);
+      await test('reduced readable',pixel*.72,true);
+      return results;
+    });
+    console.log('Map rasterization, three full draws then three local edits (ms)',JSON.stringify(raster));
   }
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}

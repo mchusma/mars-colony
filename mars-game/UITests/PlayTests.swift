@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 /// Plays the opening the way a person would: with a finger, reading only what is on the screen.
 final class PlayTests: XCTestCase {
@@ -40,13 +41,44 @@ final class PlayTests: XCTestCase {
         control.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
-    private func picture(_ name: String) {
-        let shot = XCUIScreen.main.screenshot()
+    private func picture(_ name: String, shot saved: XCUIScreenshot? = nil) {
+        let shot = saved ?? XCUIScreen.main.screenshot()
         if let folder = ProcessInfo.processInfo.environment["SHOTS"] { try? shot.pngRepresentation.write(to: URL(fileURLWithPath: "\(folder)/\(name).png")) }
         let a = XCTAttachment(screenshot: shot)
         a.name = name
         a.lifetime = .keepAlways
         add(a)
+    }
+
+    // WebKit may expose the landing controls to XCTest before it presents
+    // the canvas. Check a tiny sample of the actual frame we are saving.
+    private func captureLanding() {
+        guard let sample = CGContext(data: nil, width: 16, height: 32, bitsPerComponent: 8,
+                                     bytesPerRow: 64, space: CGColorSpaceCreateDeviceRGB(),
+                                     bitmapInfo: CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.noneSkipLast.rawValue),
+              let pixels = sample.data?.assumingMemoryBound(to: UInt8.self) else {
+            XCTFail("Could not inspect landing screenshot")
+            return
+        }
+        let deadline = Date().addingTimeInterval(15)
+        repeat {
+            let shot = XCUIScreen.main.screenshot()
+            if let image = shot.image.cgImage {
+                sample.draw(image, in: CGRect(x: 0, y: 0, width: 16, height: 32))
+                // The central half shows sunlit ground around the Starship.
+                var ground = 0
+                for i in stride(from: 8 * 64, to: 24 * 64, by: 4) {
+                    let r = Int(pixels[i]), g = Int(pixels[i + 1]), b = Int(pixels[i + 2])
+                    if r > 155 && r > g + 35 && g > b + 15 { ground += 1 }
+                }
+                if ground > 100 {
+                    picture("city-landing", shot: shot)
+                    return
+                }
+            }
+            Thread.sleep(forTimeInterval: 0.25)
+        } while Date() < deadline
+        XCTFail("Landing terrain did not become visible")
     }
 
     private var materials: Int { Int(button("Materials").label.filter(\.isNumber)) ?? -1 }
@@ -63,7 +95,8 @@ final class PlayTests: XCTestCase {
         tap(command("Build a city"), "city mode")
         let bury = command("Bury Starship")
         XCTAssertTrue(bury.waitForExistence(timeout: 30))
-        picture("city-landing")
+        XCTAssertTrue(command("Cancel landing").waitForNonExistence(timeout: 15))
+        captureLanding()
         pressCityControl(bury)
         XCTAssertTrue(bury.waitForNonExistence(timeout: 10))
         XCTAssertTrue(command("Plan resupply").waitForExistence(timeout: 15))
@@ -99,6 +132,28 @@ final class PlayTests: XCTestCase {
         pressCityControl(launch)
         XCTAssertTrue(launch.waitForNonExistence(timeout: 10))
         XCTAssertTrue(command("Plan resupply").waitForExistence(timeout: 10))
+    }
+
+    func testTunnelAndMaterials() {
+        app.launch()
+        tap(command("Build a city"), "city mode")
+        pressCityControl(command("Bury Starship"))
+        pressCityControl(cityControl("Tunnel"))
+        XCTAssertTrue(cityControl("Alloy 80").waitForExistence(timeout: 10))
+        XCTAssertTrue(cityControl("Blocks ").exists)
+
+        // Extend the network towards the northern ore deposit. Length (and
+        // cost) varies with the phone's aspect ratio, so read the new stock.
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.68, dy: 0.355)).tap()
+        let alloy = cityControl("Alloy ")
+        XCTAssertTrue(cityControl("Alloy 80").waitForNonExistence(timeout: 10))
+        let remaining = Int(alloy.label.filter(\.isNumber)) ?? 0
+        XCTAssertTrue((1..<80).contains(remaining))
+        picture("city-tunnel")
+        pressCityControl(alloy)
+        XCTAssertTrue(command("Deep mining").waitForExistence(timeout: 10))
+        XCTAssertTrue(command("Microchips").exists)
+        picture("city-materials")
     }
 
     func testTheOpening() {

@@ -144,8 +144,8 @@ struct TitleView: View {
         .foregroundStyle(Ink.cream)
         #if os(iOS)
         .fullScreenCover(isPresented: $cityOpen) {
-            CityGame(site: site.id) { cityOpen = false }
-                .ignoresSafeArea().statusBarHidden(true)
+            CityArrival(site: site.id) { cityOpen = false }
+                .statusBarHidden(true)
         }
         #endif
         .confirmationDialog("Replace your colony at \(game.city.site.name)?", isPresented: $confirm, titleVisibility: .visible) {
@@ -164,6 +164,46 @@ struct TitleView: View {
         VStack(alignment: .leading, spacing: 4) { Label(name, systemImage: icon).font(.label(12)).foregroundStyle(ink); Bar(value: v, ink: ink, height: 6) }
     }
 }
+
+#if os(iOS)
+/// Keep the sky up until the first terrain frame has reached WebKit.
+/// The cover is discarded on arrival, including when resuming an old city.
+private struct CityArrival: View {
+    let site: String
+    let close: () -> Void
+    @State private var ready = false
+
+    var body: some View {
+        ZStack {
+            CityGame(site: site, ready: { ready = true }, close: close)
+                .ignoresSafeArea().accessibilityHidden(!ready)
+            if !ready {
+                LaunchSky().ignoresSafeArea()
+                VStack(spacing: -2) {
+                    ShipShape()
+                        .fill(LinearGradient(colors: [Ink.cream, .white, Ink.sky], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: 34, height: 82)
+                    Capsule()
+                        .fill(LinearGradient(colors: [.white, Ink.sun, Ink.coral.opacity(0)], startPoint: .top, endPoint: .bottom))
+                        .frame(width: 12, height: 42)
+                        .shadow(color: Ink.coral, radius: 9)
+                }
+                .accessibilityHidden(true)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if !ready {
+                Button(action: close) {
+                    Image(systemName: "xmark.circle.fill").font(.title2)
+                        .foregroundStyle(Ink.cream).frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Cancel landing")
+                .padding(8)
+            }
+        }
+    }
+}
+#endif
 
 /// Fixed stars and two distant mountain silhouettes, drawn once per layout.
 private struct LaunchSky: View {

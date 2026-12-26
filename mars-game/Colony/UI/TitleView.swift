@@ -81,6 +81,14 @@ struct TitleView: View {
     @State private var planet = Planet()
     @State private var pick = 0
     @State private var confirm = false
+    // The first autosave should not reshape the title while it fades away.
+    @State private var returning: Bool
+
+    init(game: Game) {
+        self.game = game
+        _returning = State(initialValue: game.canResume)
+    }
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -88,7 +96,7 @@ struct TitleView: View {
         ZStack {
             LaunchSky().ignoresSafeArea()
             VStack(spacing: 0) {
-                Text("COLONY").font(.poster(game.canResume ? 78 : 92)).tracking(5)
+                Text("COLONY").font(.poster(returning ? 78 : 92)).tracking(5)
                     .foregroundStyle(LinearGradient(colors: [.white, Ink.cream, Color(rgb: 0xFFCB90)], startPoint: .top, endPoint: .bottom))
                     .shadow(color: Color(rgb: 0xD94537), radius: 0, x: 0, y: 3)
                     .lineLimit(1).minimumScaleFactor(0.7)
@@ -114,7 +122,7 @@ struct TitleView: View {
                     Text(site.tradeoff).font(.subheadline.weight(.semibold)).foregroundStyle(Ink.sun).frame(maxWidth: .infinity).multilineTextAlignment(.center).accessibilityHint(site.summary)
                     HStack { gauge("drop.fill", "Water", site.water / 1.4, Ink.sky); gauge("cube.fill", "Iron", site.iron / 1.6, Ink.coral); gauge("sun.max.fill", "Sun", (site.sunlight - 0.7) / 0.62, Ink.sun) }
                     Button { if game.canResume { confirm = true } else { game.begin(site) } } label: { Text("Land here").frame(maxWidth: .infinity) }.buttonStyle(Slab(ink: Ink.coral, size: 26))
-                    if game.canResume { Button { game.resume() } label: { Text("Back to \(game.city.site.name), \(String(game.city.year))").frame(maxWidth: .infinity) }.buttonStyle(Slab(ink: Ink.cream, size: 18)) }
+                    if returning { Button { game.resume() } label: { Text("Back to \(game.city.site.name), \(String(game.city.year))").frame(maxWidth: .infinity) }.buttonStyle(Slab(ink: Ink.cream, size: 18)) }
                 }
                 .padding(16)
                 .background(LinearGradient(colors: [Color(rgb: 0x242241), Ink.deep], startPoint: .topLeading, endPoint: .bottomTrailing), in: .rect(cornerRadius: 24))

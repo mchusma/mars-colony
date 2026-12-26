@@ -43,6 +43,9 @@ final class PlayTests: XCTestCase {
         picture("1-title")
         command("Land here").tap()
         XCTAssertTrue(command("Continue").waitForExistence(timeout: 30))
+        XCTAssertTrue(command("Land here").waitForNonExistence(timeout: 15))
+        // The accessibility tree can switch before the last title frame fades.
+        sleep(2)
         picture("landfall")
         tap(command("Continue"), "the first story")
         tap(command("Pause"), "pause while building")

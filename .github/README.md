@@ -3,27 +3,29 @@
 [![Colony iOS and engine tests](https://github.com/mchusma/mars-colony/actions/workflows/colony.yml/badge.svg)](https://github.com/mchusma/mars-colony/actions/workflows/colony.yml)
 [![Browser preview](https://github.com/mchusma/mars-colony/actions/workflows/web.yml/badge.svg)](https://github.com/mchusma/mars-colony/actions/workflows/web.yml)
 
-Land one ship on Mars. Build the place a million people will call home.
-
-Colony is an offline city builder for iPhone and iPad. Every 26 months the planets line up. Choose what to send, then live with that decision for six months before the fleet comes down. Run a corridor to the ice, hang a market over a junction, or save enough material for the first flight out of town.
+An offline Mars city builder for iPhone and iPad. One ship, five landing sites and a million future neighbors.
 
 ![The first landing at dawn](../mars-game/Colony/landfall.jpg)
 
-## Try it
+<p align="center">
+  <img width="32%" src="../mars-game/Docs/Preview/title.jpg" alt="Pick a landing site on Mars">
+  <img width="32%" src="../mars-game/Docs/Preview/build.jpg" alt="A new solar field beside the landing pad">
+  <img width="32%" src="../mars-game/Docs/Preview/million.jpg" alt="A million people in Phlegra Montes">
+</p>
 
-- **In a browser** — Download `first-landing` from a successful [Browser preview run](https://github.com/mchusma/mars-colony/actions/workflows/web.yml), unzip it and open `first-landing.html`. Play from touchdown to the first resupply ship. All five landing sites work offline.
-- **On iPhone or iPad** — Open [Colony.xcodeproj](../mars-game/Colony.xcodeproj) in Xcode 16 or later. Choose the Colony scheme and an iOS 17 or later simulator. To run on a device, set your signing team and bundle identifier.
-- **In Simulator without building** — Download `tested-simulator-app` from a successful [Colony run](https://github.com/mchusma/mars-colony/actions/workflows/colony.yml). Unzip the artifact and its inner archive, then drag `Colony.app` onto a running iPhone or iPad simulator on an Apple silicon Mac.
+## Play
 
-The [player and developer guide](../mars-game/README.md) covers controls, landmarks, save behavior, performance and tests.
+- **Browser** — Unzip `first-landing` from [Browser preview](https://github.com/mchusma/mars-colony/actions/workflows/web.yml) and open `first-landing.html`. Play through the first resupply.
+- **Simulator** — Unzip `tested-simulator-app` from [Colony](https://github.com/mchusma/mars-colony/actions/workflows/colony.yml), then extract `Colony.zip`. Drag `Colony.app` onto a running simulator on an Apple silicon Mac.
+- **Xcode** — Open [Colony.xcodeproj](../mars-game/Colony.xcodeproj) in Xcode 16 or later. Choose an iOS 17+ simulator, or set your team and bundle identifier for a device.
+
+[Guide](../mars-game/README.md) · [Web preview screenshot](../mars-game/Docs/Preview/web.png) · [Landfall](../mars-game/Docs/Preview/landfall.jpg) · [Night view](../mars-game/Docs/Preview/night.jpg) · [iPad](../mars-game/Docs/Preview/ipad.jpg)
 
 ![The same valley with a million residents](../mars-game/Colony/million.jpg)
 
 ## Contribute
 
-The rules live in [Colony/Engine](../mars-game/Colony/Engine). The iOS app and the browser preview use the same Swift files. Start with a small change, add a test for any rule you change, and include a screenshot for visible changes. For gameplay bugs, include the landing site, in-game date and the steps that led there. For frame drops, include the device, iOS version and approximate city size.
-
-Pull requests run the relevant checks on GitHub-hosted Linux and macOS runners.
+Include tests for [rule changes](../mars-game/Colony/Engine) and screenshots for UI changes. Bug reports are most helpful with the site, game date, device and steps to reproduce.
 
 ## License
 

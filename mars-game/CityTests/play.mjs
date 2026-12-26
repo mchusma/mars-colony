@@ -395,5 +395,36 @@ try{
   });
   console.log('4x CPU slowdown (ms). Stalls list frame, interval and scene paint');
   for(const result of motion)console.log('Motion',JSON.stringify(result));
+  // Compare the accelerated compositor with a software-backed canvas on
+  // the same endgame save. Sample full repaints, independent of zoom caching.
+  const saved=await fresh.evaluate(()=>JSON.stringify(c));
+  for(const surface of ['default','sprites','software']){
+    const test=await browser.newPage({viewport:{width:1200,height:820}});
+    test.on('pageerror',e=>errors.push(String(e)));
+    await test.addInitScript(({saved,surface})=>{
+      window.citySave=saved;
+      if(surface==='default')return;
+      const get=HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext=function(type,options){
+        if(type==='2d'&&(!this.id||surface==='software'&&this.id==='ground'))options={...options,willReadFrequently:true};
+        return get.call(this,type,options);
+      };
+    },{saved,surface});
+    await test.goto(url);
+    const device=await test.context().newCDPSession(test);
+    await device.send('Emulation.setCPUThrottlingRate',{rate:4});
+    const repaints=await test.evaluate(async()=>{
+      const t=[],frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+      await frame();await frame();
+      for(let j=0;j<10;j++){
+        const begin=performance.now();
+        cam.z=1+j*.01;scaleMap();await frame();await frame();
+        t.push(Math.round(performance.now()-begin));
+      }
+      return t;
+    });
+    console.log('Map repaint and next frame',surface,JSON.stringify(repaints));
+    await test.close();
+  }
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}

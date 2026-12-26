@@ -124,5 +124,79 @@ try{
   await snap(p,'city');
   await p.locator('[data-cam=sun]').click();
   await snap(p,'night');
+  // A second city grows entirely through player actions. Only the clock is accelerated.
+  const fresh=await player(1200,820);
+  const run=await fresh.evaluate(()=>{
+    const history=[];
+    let requests=0;
+    function check(ok,message){if(!ok)throw Error(message+' at month '+c.month+' with '+c.alloy+' alloy, '+c.pop+' residents, '+JSON.stringify(stats))}
+    function step(){
+      check(c.month<440,'deadline');
+      if(c.due){
+        const people=c.month===8||c.month===34?1:0;
+        c.order=[people,Math.floor((budget()-20*people-20)/20),2];
+        request(false);requests++;
+      }
+      month();
+      check(!c.shortage,'ran out of food or water');
+    }
+    function build(k,x,y){
+      while(c.alloy<types[k].cost||c.due)step();
+      tool=k;
+      check(place(at(x,y)),k+' '+x+','+y);
+      if(panel)hideSheet();
+      check(connected.has(at(x,y)),'no road at '+x+','+y);
+      tool='';
+    }
+    function learn(i){
+      c.target=i;research();
+      while(!has(i))step();
+      history.push([names[i],c.month]);
+    }
+    function expand(x,y,t=2){
+      const i=at(x,y);
+      while(c.tiles[i].t<t){
+        check(canGrow(c.tiles[i]),'cannot upgrade');
+        while(c.due||c.alloy<upgradePrice(i))step();
+        upgrade(i);
+      }
+    }
+    found();
+    for(const [x,y] of [[1,0],[-1,0],[0,-1],[0,1],[-1,1]])build('road',x,y);
+    build('solar',-1,-1);build('dig',-1,2);
+    learn(1);sendFind();build('pump',-2,0);
+    learn(0);build('pit',2,0);
+    learn(2);build('home',1,-1);
+    for(const x of [-2,-3,1,2,3,4])build('road',x,1);
+    learn(4);build('garden',-2,2);
+    for(const x of [0,1,2,3,4,-1,-2,-3])build('road',x,-2);
+    build('solar',-1,-3);build('solar',-2,-3);
+    build('garden',3,0);
+    learn(7);build('air',0,-3);
+    learn(5);build('market',2,-1);build('park',1,2);build('studio',2,2);
+    c.skip=true;
+    learn(3);build('works',3,2);
+    build('home',-2,-1);build('home',3,-1);
+    learn(8);build('lab',1,-3);
+    learn(6);expand(3,2);
+    learn(9);build('core',-3,-3);
+    learn(10);learn(11);
+    for(const y of [2,3,4])build('road',0,y);
+    for(const x of [1,2,3,4,-1,-2,-3])build('road',x,4);
+    build('core',-1,3);build('air',1,3);
+    build('pump',2,-3);build('pump',3,-3);
+    build('market',2,3);build('home',3,3);
+    for(const [x,y] of [[-2,2],[3,0],[0,-3],[1,3],[3,2],[2,3]])expand(x,y);
+    for(const [x,y] of [[1,-1],[-2,-1],[3,-1],[3,3]])expand(x,y,3);
+    while(!c.won)step();
+    check(c.known.length===12,'incomplete research');
+    check(!c.due&&c.independent>=26,'dependent');
+    hideSheet();
+    return {requests,history,months:c.month,residents:c.pop};
+  });
+  console.log('Single ship to independence',JSON.stringify(run));
+  await fresh.waitForFunction(()=>!popEffects.length);
+  await fresh.evaluate(()=>{$('toast').hidden=true;update()});
+  await snap(fresh,'settlement');
   assert.deepEqual(errors,[]);
 }finally{await browser.close()}

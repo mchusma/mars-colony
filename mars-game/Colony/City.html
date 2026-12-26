@@ -1648,10 +1648,9 @@ function sprite(key,draw){
 // An insulated shell over a recessed, illuminated transit bore. Short airlocks
 // use the same skin, with a narrower opening than a shared tunnel.
 function shell(small=false,dim=night){
- const f=small?.57:1;
- return [[20*f,'#793e3a99'],[17*f,'#8b695d'],[15*f,'#f9d69c'],[12*f,'#506879'],
-  [9*f,dim?'#238ea8':'#5897aa'],[6*f,dim?'#81fbfa':'#abe9ea'],[2.8*f,dim?'#e8fffb':'#e3ffff'],
-  [15*f,'#415767bd','rib'],[13*f,'#fff4d8','inset']];
+ if(small)return [[10,'#974f43'],[8,'#ffddac'],[5.8,'#486679'],[3,dim?'#7bfbff':'#a8e9ed']];
+ return [[19,'#884f44'],[16,'#fcddb0'],[12,'#456878'],[9,dim?'#238ea8':'#639caa'],
+  [5,dim?'#90ffff':'#c8f5f3'],[3.6,'#415767','rib'],[1.8,'#fff2cf','inset']];
 }
 function tunnel(){
  const path=[[-36,5],[-29,-11],[-18,-18],[-5,-17],[10,-9],[20,-9],[30,-13],[36,-23]].map(([x,y])=>point(x,y));
@@ -1730,29 +1729,38 @@ function horizon(){
  g.fillRect(0,h*.82,W,h*.18);
  g.globalCompositeOperation='source-over';
 }
-function trace(pts,position){
- let first=true;
+function trace(pts,position,ribs,z){
+ let first=true,px,py,step=8*z;
  for(const p of pts){
   const [x,y]=position(p.x,p.y);
   if(first)g.moveTo(x,y);else g.lineTo(x,y);
-  first=false;
+  // Crossbars are straight lines. Stroking the entire curved path with a
+  // thick dash twice is much more expensive when the camera turns.
+  if(!first&&ribs){
+   const dx=x-px,dy=y-py,len=Math.hypot(dx,dy);
+   if(len>0){
+    const u=dx/len,v=dy/len,r=6.7*z;
+    for(;step<len;step+=15*z){
+     const a=px+u*step,b=py+v*step;
+     ribs.moveTo(a-r*v,b+r*u);ribs.lineTo(a+r*v,b-r*u);
+    }
+    step-=len;
+   }
+  }
+  first=false;px=x;py=y;
  }
  if(pts.length===1){const [x,y]=position(pts[0].x,pts[0].y);g.lineTo(x+.01,y)}
 }
 function tubeLines(lines,style,position=project,pitch=unit){
  if(!lines.length)return;
- const z=pitch/48;
+ const z=pitch/48,ribs=pitch>=24&&style.at(-1)[2]?new Path2D():null;
  g.lineCap=g.lineJoin='round';
- g.beginPath();for(const pts of lines)trace(pts,position);
+ g.beginPath();for(const pts of lines)trace(pts,position,ribs,z);
  for(const [width,color,pattern] of style){
-  if(pattern){
-   g.lineCap='butt';
-   const band=pattern==='rib'?3.7:pattern==='inset'?2:5;
-   g.setLineDash([band*z,(14-band)*z]);
-   g.lineDashOffset=pattern==='inset'?-.85*z:0;
-  }
-  g.strokeStyle=color;g.lineWidth=Math.max(width*z,.65);g.stroke();
-  if(pattern){g.setLineDash([]);g.lineDashOffset=0;g.lineCap='round'}
+  if(pattern&&!ribs)continue;
+  g.strokeStyle=color;g.lineWidth=Math.max(width*z,.65);
+  if(pattern){g.lineCap='butt';g.stroke(ribs);g.lineCap='round'}
+  else g.stroke();
  }
 }
 const wrap=(a,b)=>((a%b)+b)%b;
@@ -1845,7 +1853,7 @@ function paintMap(ctx,area,targets=[],inset=0){
  }
  const drawTubes=(lines,style)=>tubeLines(lines.filter(touches),style,onMap,unit);
  const open=new Set(activeTunnels.map(r=>r.id));
- drawTubes(tunnels.filter(r=>!open.has(r.id)).map(r=>r.path),[[16,'#804744'],[12,'#b96355'],[11,'#ffa07b','rib']]);
+ drawTubes(tunnels.filter(r=>!open.has(r.id)).map(r=>r.path),[[16,'#804744'],[12,'#b96355'],[3,'#ffa07b','rib']]);
  drawTubes(spurs,shell(true));
  drawTubes(activeTunnels.map(r=>r.path),shell());
  for(const {path} of activeTunnels)for(const p of [path[0],path.at(-1)]){

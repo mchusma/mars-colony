@@ -88,8 +88,11 @@ final class PlayTests: XCTestCase {
         picture("solar-array")
 
         pressCityControl(cityControl("5×"))
-        let order = cityControl("More Alloy")
-        pressCityControl(order)
+        pressCityControl(cityControl("Choose Glass"))
+        pressCityControl(cityControl("More Glass"))
+        XCTAssertTrue(cityControl("Request · 90").waitForExistence(timeout: 10))
+        pressCityControl(cityControl("Choose Polymers"))
+        pressCityControl(cityControl("More Polymers"))
         let launch = cityControl("Request · 100")
         XCTAssertTrue(launch.waitForExistence(timeout: 10))
         picture("resupply")

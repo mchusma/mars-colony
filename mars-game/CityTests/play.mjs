@@ -363,10 +363,10 @@ try{
   writeFileSync('gallery/journey.png',Buffer.from(run.album,'base64'));
   delete run.album;
   console.log('Single ship to independence',JSON.stringify(run));
-  await fresh.waitForFunction(()=>!popEffects.length);
+  await fresh.waitForFunction(()=>!popEffects.length&&performance.now()>Math.max(landing,departure)+2300);
   await fresh.evaluate(()=>{$('toast').hidden=true;recenter();update()});
   await snap(fresh,'settlement');
-  for(const [width,height] of [[375,667],[667,375]]){
+  for(const [width,height] of [[320,568],[375,667],[667,375],[844,390]]){
     await fresh.setViewportSize({width,height});
     await fresh.evaluate(()=>{recenter();zoomBy(.62)});
     await fresh.waitForFunction(()=>!zoomUntil);
@@ -376,6 +376,7 @@ try{
       const issues=[];
       for(const [i,[id,r]] of areas.entries()){
         if(r.left<0||r.top<0||r.right>W+1||r.bottom>H+1)issues.push(id);
+        if(id!=='dock'&&$(id).scrollWidth>$(id).clientWidth+1)issues.push(id+' clipped');
         for(const [other,b] of areas.slice(i+1)){
           if(r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top)issues.push([id,other]);
         }

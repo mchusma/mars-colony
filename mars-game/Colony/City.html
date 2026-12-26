@@ -170,6 +170,9 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
  #game.start #camera{bottom:calc(var(--bottom) + 82px)}
  #game:not(.start) #science{bottom:calc(var(--bottom) + 81px);padding:6px 9px;min-width:93px;font-size:11px}
  #game:not(.start) #hint{bottom:calc(var(--bottom) + 82px);max-width:44%;font-size:11px;padding:6px 9px}
+ #bury{bottom:calc(var(--bottom) + 12px);min-height:43px;font-size:16px}
+}
+@media(max-height:600px) and (min-width:530px){
  #hud{grid-template-columns:auto 1fr auto;gap:5px}
  #metrics{grid-area:1/2;max-width:280px}
  .metric{min-width:0;padding:0 2px}
@@ -177,13 +180,16 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
  .metric small,#earth>svg:last-child,#home small{display:none}
  #earth,#home{min-width:0;padding:5px 8px;gap:5px}
  #home b,#earth b{font-size:13px}
- #earth small{font-size:9px}
+ #earth small{display:block;font-size:9px;line-height:1.15}
  #home .planet{height:25px;width:25px}
- #below,#game.start #below{top:calc(var(--top) + 46px)}
+ #below,#game.start #below{top:calc(var(--top) + 51px)}
  #mission,#clock{font-size:11px;padding:3px 6px;margin:0;min-height:34px}
  .speed{min-height:26px;padding:4px}
  #game:not(.start) #toast{top:calc(var(--top) + 49px);max-width:36%;font-size:11px;padding:6px}
- #bury{bottom:calc(var(--bottom) + 12px);min-height:43px;font-size:16px}
+}
+@media(max-height:600px) and (max-width:529px){
+ #game:not(.start) #hint{bottom:calc(var(--bottom) + 154px);left:39%;max-width:65%}
+ #game:not(.start) #toast{max-width:73%}
 }
 </style>
 </head>

@@ -18,6 +18,7 @@ button:active:not(:disabled){filter:brightness(.9)}
 svg{width:20px;height:20px;flex:none;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #game{position:fixed;inset:0;isolation:isolate;overflow:hidden}
 #ground,#action{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#weather{position:absolute;inset:0;background:#f7984f49;pointer-events:none}
 #vista{position:absolute;inset:0;width:100%;pointer-events:none}
 #game.placing #vista{opacity:.32}
 #stage{position:absolute;inset:0;will-change:transform;pointer-events:none}#stage canvas{position:absolute}#action{cursor:grab}#action.tool{cursor:crosshair}#action:active{cursor:grabbing}
@@ -378,7 +379,7 @@ i.goodsArt{background-image:var(--factoryArt);background-size:400% 500%;backgrou
 </head>
 <body>
 <main id="game">
- <div id="stage"><canvas id="ground"></canvas></div><canvas id="vista"></canvas><canvas id="action" aria-label="Mars city map" tabindex="0"></canvas><div id="shade"></div>
+ <div id="stage"><canvas id="ground"></canvas></div><div id="weather" hidden></div><canvas id="vista"></canvas><canvas id="action" aria-label="Mars city map" tabindex="0"></canvas><div id="shade"></div>
  <div id="topControls">
   <div id="hud">
    <button id="home" class="row glass" aria-label="City menu"><i class="planet"></i><b id="cityName"></b></button>
@@ -1397,7 +1398,9 @@ function month(){
   else if(Math.floor(before/100)!==Math.floor(after/100))news(after+' designs made on Mars');
  }
  if(dust(c.month)!==dust(c.month-1)){
-  changed=true;news(dust(c.month)?'Dust front · Solar at 63%':'Skies clear');
+  // The sky and haze sit above the cached map. A weather change can
+  // leave every building, road and pending zoom strip in place.
+  horizon();news(dust(c.month)?'Dust front · Solar at 63%':'Skies clear');
  }
  if(c.shortage&&c.shortage!==prev)news(c.shortage+' exhausted');
  if(step.missing.length&&c.bad===4)support(-1,'Shortages on Mars');
@@ -2328,14 +2331,16 @@ function landform(k,v){
 }
 let vistaKey='';
 function horizon(){
- const key=[W,H,night,dust(c.month)].join('/');
+ const storm=dust(c.month),key=[W,H,night,storm].join('/');
  if(vistaKey===key)return;
  vistaKey=key;
+ $('weather').hidden=!storm;
+ const previous=g;
  const a=$('vista'),h=Math.round(clamp(H*.26,95,252));
  a.width=Math.round(W*pixel);a.height=Math.round(h*pixel);a.style.height=h+'px';
  g=a.getContext('2d');g.scale(a.width/W,a.height/h);
  g.fillStyle=night?grad(0,0,0,h,'#050d27','#302451','#a35564'):
-   dust(c.month)?grad(0,0,0,h,'#742d37','#da6442','#fea351'):
+   storm?grad(0,0,0,h,'#742d37','#da6442','#fea351'):
    grad(0,0,0,h,'#342742','#ae5151','#f99664','#ffc479');
  g.fillRect(0,0,W,h);
  for(let j=0;j<W*.15;j++){
@@ -2361,6 +2366,7 @@ function horizon(){
  g.fillStyle=grad(0,h*.82,0,h,'#00000000','#000000ff');
  g.fillRect(0,h*.82,W,h*.18);
  g.globalCompositeOperation='source-over';
+ g=previous;
 }
 function trace(pts,position,ribs,z){
  let first=true,px,py,step=8*z;
@@ -2540,7 +2546,6 @@ function paintMap(ctx,area,targets=[],inset=0){
   }
   g.restore();
  }
- if(dust(c.month)){g.fillStyle='#f7984f49';g.fillRect(l-1,t-1,w+2,h+2)}
  g.restore();
 }
 function previewAccess(p,k,id){

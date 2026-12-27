@@ -275,6 +275,18 @@ try{
     if(!patches.size||!place(point(7.21,.23),'lab'))throw Error('Missing outer lab');
     await compare('road across cache boundary');
     undoEdit();await compare('lab removed');
+    // A passing dust front must cover the viewport even after a long pan.
+    // Changing solar output and the sky should leave the map cache intact.
+    c.month=33;c.next=60;elapsed=0;
+    const tiles=[...stage.children];
+    for(const m of [34,39]){
+      c.month=m-1;month();
+      if(changed)throw Error('Weather invalidated the map');
+      await tick();
+      const haze=$('weather').getBoundingClientRect();
+      if(m===34 ? haze.width!==W||haze.height!==H : haze.width!==0)throw Error('Wrong dust coverage');
+      if(tiles.some((tile,i)=>tile!==stage.children[i]))throw Error('Replaced map during weather change');
+    }
     return checks;
   });
   console.log('Pixels differing from full repaint',JSON.stringify(differences));
@@ -589,6 +601,10 @@ try{
       ink.save();ink.beginPath();ink.roundRect(x,y,790,505,18);ink.clip();
       const dpr=base.canvas.width/(W+margin*2);
       ink.drawImage(base.canvas,margin*dpr,(margin+29)*dpr,W*dpr,767*dpr,x,y,790,505);
+      if(!$('weather').hidden){
+        ink.fillStyle=getComputedStyle($('weather')).backgroundColor;
+        ink.fillRect(x,y,790,505);
+      }
       ink.drawImage($('vista'),0,29*pixel,W*pixel,$('vista').height-29*pixel,x,y,790,($('vista').height/pixel-29)*505/767);
       ink.restore();
       ink.textBaseline='middle';ink.fillStyle='#fff7e7';ink.font='bold 33px Arial';
@@ -893,6 +909,7 @@ try{
       c=restoreCity(JSON.parse(inProgress));rebuild();recenter();
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
       elapsed=0;
+      const startMonth=c.month;
       await measure('Production and cargo',52,i=>{
         if(i===0)openSheet('products');
         if(i===6)month();
@@ -902,6 +919,8 @@ try{
         if(i===30||i===42)sheet.querySelector('[data-do=cargo7]').click();
         if(i===48)hideSheet();
       });
+      results.at(-1).month=startMonth+1;
+      results.at(-1).weatherChange=dust(startMonth)!==dust(startMonth+1);
       if(panel||cargoChoice!==7||stats.products>=goalGoods)throw Error('Expected mid-game cargo planner');
     }
     c=previous;rebuild();recenter();

@@ -239,7 +239,19 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
 .reserve .chip{min-height:34px}
 .outlook{background:var(--line);border-radius:10px;font-size:12px;padding:9px 10px}
 .outlook p{margin-top:5px;font-size:12px}
-.cityLinks{gap:8px}.cityLinks button{font-size:13px;padding:6px}
+.cityLinks{gap:8px}
+#sheet:has(.needs){padding:15px}
+#sheet:has(.needs) header{margin-bottom:10px}
+#sheet:has(.needs) .catalog{font-size:13px;padding:7px 12px}
+@media(max-height:705px){
+ #sheet:has(.needs) .cityLinks{display:none}
+ .needs{margin:7px 0}
+ .needs button{min-height:47px;padding:5px 1px}
+ .reserve{min-height:38px;padding:4px 0}
+ .reserve .chip{min-height:32px}
+ .rates strong{font-size:12px}
+}
+.cityLinks button{font-size:13px;padding:6px}
 .residents{display:inline-flex;align-items:center;gap:5px}
 @media(max-width:360px){
  .reserve,.reserve .chip,.outlook{font-size:11px}
@@ -284,6 +296,80 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
  .manifest button{gap:3px}
  .tokens{gap:8px}
 }
+/* The 500-product catalog stays off the main map. */
+.catalog,.goodsFlight{font-size:14px;width:100%;font-weight:750;border-radius:12px}
+.catalog{margin-top:8px;padding:10px 12px;background:linear-gradient(110deg,#21484c,#1a3544);text-align:left}
+.catalog b{color:var(--mint)}
+.catalog .track{height:4px;margin:7px 0 0}
+.catalog svg,.goodsFlight svg,.component svg,.fixLine svg,.partResult svg{width:15px;height:15px}
+#sheet.production{padding:15px;width:min(428px,calc(100% - 2 * var(--pad)))}
+#sheet.production header{gap:7px;margin-bottom:11px}
+.production h2{font-size:clamp(21px,6.2vw,26px);flex:1}
+.production header b,.production header small{color:var(--mint);font-weight:780}
+.production canvas{display:block;pointer-events:none}
+.production .round{background:#ffffff0b}
+.production .back svg{transform:rotate(180deg)}
+.lineGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.lineCard{position:relative;display:grid;justify-items:center;align-content:center;gap:3px;padding:5px 0 8px;border-radius:13px;border:1px solid #a1d9ff25;background:radial-gradient(ellipse at 50% 36%,#344d68aa,#23344888 88%)}
+.lineCard.running{background:radial-gradient(ellipse at 50% 36%,#39526e,#183d4c);border-color:#51bfdf80}
+.lineCard.complete{background:radial-gradient(ellipse at 50% 33%,#2f645d,#1c3844);border-color:#7bedbc66}
+.lineCard.pinned{border-color:var(--gold)}
+.lineCard>svg{position:absolute;top:3px;right:4px;width:13px;height:13px;color:var(--gold);fill:var(--gold)}
+.lineCard canvas{width:auto;height:clamp(42px,7.9vh,62px);max-width:95%;object-fit:contain}
+.lineCard b{font-size:clamp(10px,3.05vw,13px);letter-spacing:-.025em}
+.lineCard .track{margin:2px 0 0;height:4px;width:75%}
+.lineCard.running .track i{background:var(--blue)}
+.goodsFlight{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px auto 0;background:#ffffff0d;min-height:42px;font-size:13px}
+.goodsFlight svg:first-child{width:20px;height:20px;color:var(--blue)}
+.recipe{background:radial-gradient(ellipse at 12% 22%,#36566a,#20364d 60%);padding:12px;border-radius:16px;border:1px solid var(--line)}
+.recipe>.row>canvas{width:32%;height:auto;max-width:108px;flex:none}
+.recipe h3{font-size:clamp(18px,5.2vw,22px);line-height:1.15;margin-top:4px;letter-spacing:-.025em}
+.recipe small{font-size:10px}
+.ingredients,.parts{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.ingredient,.component{font-size:12px;font-weight:650;display:flex;align-items:center;gap:4px;padding:5px 7px;min-height:37px;background:#091c2c80;border-radius:9px}
+.ingredient{flex:auto;justify-content:center}
+.ingredient svg{width:17px;height:17px}
+.component{flex:1;justify-content:center;min-width:0;line-height:1.15}
+.component canvas{width:28px}
+.manage{min-height:60px;justify-content:space-between;font-size:13px;font-weight:650;gap:5px}
+.manage button{border-radius:12px;padding:7px 10px;font-size:13px;font-weight:720;min-height:42px;display:flex;align-items:center;gap:5px}
+.fixLine{background:var(--gold);color:var(--deep);justify-content:center;flex:1}
+.pin{background:#ffffff12;flex:none}
+.pin svg{width:17px;height:17px;color:var(--gold)}
+.pin[aria-pressed=true]{color:var(--gold);background:#ffc86222}
+.pin[aria-pressed=true] svg{fill:var(--gold)}
+.batches{display:flex;gap:5px}
+.batches button{padding:6px 4px 3px;font-size:12px;font-weight:730;flex:1;color:#b2c8de;min-height:41px;border-radius:9px}
+.batches [aria-pressed=true],.productRow[aria-pressed=true]{color:#fff;background:#67b4ef29}
+.batches .track{height:4px;margin:6px 0 0}
+.productRow,.partResult{display:flex;width:100%;align-items:center;padding:6px;gap:5px;min-height:41px;font-size:14px;border-radius:10px;text-align:left}
+.productRow b,.partResult b{flex:1;font-weight:680}
+.productRow span{width:22px;font-size:13px;color:#a4b4cb;text-align:center}
+.productRow .mint{color:var(--mint)}
+.productRow svg{height:17px;width:17px}
+#goodsQuery{font-size:16px;flex:1;min-width:0;height:41px;padding:0 12px;border:1px solid #94cfff70;border-radius:11px;background:#081829}
+.partResult canvas{width:41px;height:33px}
+.partResult span{font-size:12px}
+.partResult+.partResult{border-top:1px solid var(--line)}
+@media(max-width:360px),(max-height:615px){
+ #sheet.production{padding:10px}
+ .lineGrid{gap:5px}.lineCard{padding:4px 0 6px;gap:1px}
+ .lineCard canvas{height:clamp(38px,7.9vh,49px)}
+ .manage button,.ingredient,.component{font-size:11px;padding:5px}
+ .recipe{padding:8px}.recipe>.row>canvas{max-width:78px}
+ .productRow{min-height:36px;font-size:13px}
+ .production header b{font-size:12px}
+ .partResult{font-size:12px}
+}
+@media(max-height:600px) and (max-width:529px){
+ .production header{margin-bottom:6px!important}
+ .component canvas{width:22px}
+ .manage{min-height:50px}
+ .recipe>.row>canvas{max-width:63px}
+ .recipe h3{font-size:16px}
+ .recipe .ingredient{min-height:32px}
+ .productRow{min-height:35px}
+}
 </style>
 </head>
 <body>
@@ -319,6 +405,8 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
 const $=id=>document.getElementById(id);
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 const iconPaths={
+ search:'M17 17l5 5M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
+ star:'m12 2 3.1 6.5L22 9.4l-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 6.9-.9Z',
  bed:'M3 4v16m18 0V9a2 2 0 0 0-2-2h-7v7M3 14h18M9 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
  jobs:'M3 7h18v13H3zM8 7V4h8v3M3 12q9 3 18 0M12 12v3',
  water:'M12 2C10 7 5 10 5 15a7 7 0 0 0 14 0c0-5-5-8-7-13ZM8 15q0 3 3 3',
@@ -347,17 +435,18 @@ const iconPaths={
  rocket:'M4 14 8 10Q15 1 22 2q0 7-8 14l-4 4-6-6Zm2-2H1l4-4h5m2 10v5l4-4v-5M2 22l4-4M17 7h.1'
 };
 const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+iconPaths[name]+'"/></svg>';
-// Construction, resupply and monthly production use the same stocks. Chips
-// are also spares for life support until a local fab can replace them.
+// Bulk feedstocks go to factories. Only two finished goods need dedicated holds.
 const materials={
  alloy:   {name:'Alloy',icon:'alloy',color:'#ffcf71',source:'pit',hint:'Mine ore'},
  blocks:  {name:'Blocks',icon:'blocks',color:'#ff9a73',source:'pit',hint:'Regolith · Ship + mines'},
  glass:   {name:'Glass',icon:'glass',color:'#80e3ff',source:'kiln',hint:'Kiln · Near a mine'},
  polymer: {name:'Polymers',icon:'polymer',color:'#ff9abd',source:'chem',hint:'Polymer plant · 2 water'},
- rare:    {name:'Rare metals',icon:'rare',color:'#cdb0ff',source:'pit',hint:'Deep mining · On ore'},
- controls:{name:'Chips',icon:'chip',color:'#80edba',source:'fab',hint:'Chip fab'}
+ rare:    {name:'Rare metals',icon:'rare',color:'#cdb0ff',source:'pit',hint:'Deep mining · On ore'}
 };
 const materialKeys=Object.keys(materials);
+const stocks={...materials,
+ chips:{name:'Chips',icon:'chip',color:'#80edba',source:'fab',hint:'Chip fab'}
+};
 const starterMaterials={blocks:48,glass:22,polymer:16,rare:4};
 const types={
  tunnel:{name:'Tunnel',cost:{alloy:1,blocks:2},tip:'Drag to bore · Tap to extend'},
@@ -370,16 +459,19 @@ const types={
  pump:  {name:'Water',cost:{alloy:16,blocks:4},w:2,jobs:4,tip:'Water for 12 · 32 on ice'},
  garden:{name:'Farm',cost:{alloy:18,glass:5,polymer:2},w:3,jobs:6,tip:'Food for 24 · +8 near water.'},
  air:   {name:'Air',cost:{alloy:14,polymer:2},w:2,jobs:4,tip:'Oxygen for 32.'},
- studio:{name:'Studio',cost:{alloy:26,blocks:3,controls:4},w:3,jobs:6,tip:'Broadcast events to Earth.'},
+ studio:{name:'Studio',cost:{alloy:26,blocks:3,chips:4},w:3,jobs:6,tip:'Broadcast events to Earth.'},
  dig:   {name:'Survey',cost:{alloy:14,blocks:2},w:2,jobs:3,tip:'Faster near gold markers.'},
  park:  {name:'Park',cost:{alloy:15,glass:4,polymer:2},w:1,tip:'Gardens attract new residents.'},
  clear: {name:'Clear',cost:{},tip:'Recover half the base materials.'},
  pit:   {name:'Mine',cost:{alloy:10,blocks:3},w:1,jobs:5,tip:'Deep mines on ore yield rare metals.'},
  lab:   {name:'Lab',cost:{alloy:26,glass:4,rare:2},w:3,jobs:7,tip:'+1 research · Up to three labs.'},
  core:  {name:'Reactor',cost:{alloy:42,blocks:8,rare:4},w:0,jobs:5,tip:'40 power · Dustproof.'},
- shop:  {name:'Workshop',cost:{alloy:22,blocks:4},w:3,jobs:6,tip:'1 alloy a month → filters.'},
- board: {name:'Circuits',cost:{alloy:32,polymer:4,rare:3},w:4,jobs:8,tip:'Chips last 3× with a workshop.'},
- fab:   {name:'Chip fab',cost:{alloy:60,glass:10,rare:8,polymer:6},w:10,jobs:15,tip:'8 water + glass + rare metals → chips.'},
+ shop:  {name:'Workshop',cost:{alloy:22,blocks:4},w:3,jobs:6,tip:'Filters · Tools · Machines'},
+ board: {name:'Circuits',cost:{alloy:32,polymer:4,rare:3},w:4,jobs:8,tip:'Circuit boards triple chip life.'},
+ fab:   {name:'Chip fab',cost:{alloy:60,glass:10,rare:8,polymer:6},w:10,jobs:15,tip:'Wafers · Chips need 8 spare water.'},
+ mill:  {name:'Mill',cost:{alloy:20,blocks:4,polymer:5},w:3,jobs:7,tip:'Textiles · Spacesuits'},
+ clinic:{name:'Clinic',cost:{alloy:22,glass:5,polymer:4},w:3,jobs:9,tip:'Medical equipment · Rescue kits'},
+ bay:   {name:'Robotics',cost:{alloy:38,blocks:5,polymer:6,rare:4},w:5,jobs:12,tip:'Robots · Rovers · Tunnel borers'},
  pad:   {name:'Starship',cost:{},w:0,jobs:8,tip:'12 beds · 8 air · 4 power · 2 blocks.'}
 };
 // A bill only lists required materials. Always check the whole bill before
@@ -403,11 +495,184 @@ function shortage(bill){
 }
 function need(bill){
  const k=shortage(bill);
- return k?'Need '+(bill[k]-c[k])+' '+materials[k].name.toLowerCase():'';
+ return k?'Need '+(bill[k]-c[k])+' '+stocks[k].name.toLowerCase():'';
 }
 function pay(bill,sign=1){
  for(const k in bill)c[k]-=bill[k]*sign;
 }
+// One line brings its 25 products online in order. Each row describes five
+// designs, their materials and any parts supplied by earlier lines. One small
+// letter is 1/100 of a monthly unit, a capital is a whole unit (bulk spares).
+// Keep line and product order stable for saves. Names are the component links.
+const feed={a:'alloy',b:'blocks',g:'glass',p:'polymer',r:'rare'};
+const lines=[],goods=new Map();
+function productionLine(name,plant,rows){
+ const id=lines.length,items=[],inputs=new Set(),links=new Map();
+ let total={};
+ for(const [codes,from,titles] of rows){
+  const parts=from?from.split('|').map(key=>goods.get(key)):[];
+  for(const part of parts){
+   inputs.add(part.line);
+   links.set(part.line,Math.max(links.get(part.line)||0,part.index+1));
+  }
+  const recipes=codes.split(' ');
+  for(const [j,title] of titles.split('|').entries()){
+   const bill={};
+   for(const code of recipes[j]){
+    const k=feed[code.toLowerCase()];
+    bill[k]=(bill[k]||0)+(code===code.toUpperCase()?100:1);
+   }
+   total=addBill(total,bill);
+   const item={title,line:id,index:items.length,bill,parts,total,requires:[...links]};
+   items.push(item);goods.set(title,item);
+  }
+ }
+ lines.push({name,plant,items,inputs:[...inputs]});
+}
+productionLine('Air kits','shop',[
+ ['A a aa a ab','','Air filters|Intake screens|Duct collars|Vent grilles|Dust traps'],
+ ['a ag aa ag a','','Damper blades|Sight ports|Exhaust hoods|Flow meters|Filter cages'],
+ ['ap p ap ap pp','','Hose couplings|Mask seals|Breathing masks|Pressure cuffs|Breather bags'],
+ ['ap agp ap ag ap','','Safety valves|Cabin gauges|Air manifolds|Condensate jars|Check valves'],
+ ['agp aap ap agp aap','','Scrubber cartridges|Blower assemblies|Airlock seals|Oxygen regulators|Rescue air packs']
+]);
+productionLine('Tools','shop',[
+ ['a a a a aa','','Spanners|Pliers|Hex keys|Screwdrivers|Hammers'],
+ ['a a aa a a','','Pry bars|Files|Clamps|Cutters|Sockets'],
+ ['aa a a aa a','','Bench vises|Chisels|Punches|Hand drills|Thread taps'],
+ ['ag a ap a ag','','Spirit levels|Calipers|Tape measures|Squares|Inspection mirrors'],
+ ['ab ap ag ap aap','','Grinding stones|Tool belts|Face shields|Ratchet handles|Torque wrenches']
+]);
+productionLine('Masonry','kiln',[
+ ['b bb b bb b','','Paving tiles|Pier footings|Ceramic shims|Roof pavers|Drain tiles'],
+ ['b ab bb b ab','','Cladding slabs|Wall anchors|Vault segments|Fire bricks|Lifting eyes'],
+ ['bg ba bb ba b','','Glazed tiles|Service trenches|Storm barriers|Cable troughs|Kiln shelves'],
+ ['abb ab bb ab bg','Clamps','Habitat ribs|Hatch frames|Tunnel liners|Deck plates|Light wells'],
+ ['bbg ab abb bg abg','Sight ports','Skylight curbs|Heat shields|Dock plinths|Solar chimneys|Observation ports']
+]);
+productionLine('Fittings','works',[
+ ['a a a a a','','Nuts|Bolts|Washers|Rivets|Spring clips'],
+ ['aa a a a aa','','Hinges|Pins|Latches|Springs|Lock rings'],
+ ['aa a aa aa a','Thread taps','Flanges|Elbows|Pipe tees|Reducers|Tube ferrules'],
+ ['ap p p ap pp','','Valve seats|O-rings|Expansion joints|Pipe hangers|Flexible boots'],
+ ['ag ap aap ap agp','Calipers','Gauge bodies|Union fittings|Ball valves|Quick disconnects|Meter housings']
+]);
+productionLine('Water','pump',[
+ ['ap p ap p pp','O-rings','Tap seals|Water hoses|Drain strainers|Drip lines|Cistern liners'],
+ ['abg ag ap bg ap','Flanges','Sediment filters|Sample taps|Float valves|Ceramic membranes|Pump seals'],
+ ['ap aa agp abp aap','Check valves','Shower heads|Ice augers|Water meters|Sink bowls|Transfer pumps'],
+ ['agp ap bgp ag ap','Ball valves','Still coils|Sprinklers|Carbon beds|Distillation flasks|Return lines'],
+ ['aap abp agp agp abp','Scrubber cartridges','Circulation pumps|Waste tanks|Purifier modules|Condensers|Greywater loops']
+]);
+productionLine('Farm kits','garden',[
+ ['p bp b ap p','','Seed trays|Root baskets|Clay pellets|Pruning shears|Plant ties'],
+ ['ap p ap ap bp','Drip lines','Spray nozzles|Trellis nets|Growing racks|Irrigation rails|Soil probes'],
+ ['ag pg ap agp pg','Float valves','Greenhouse panes|Humidity tents|Mixing paddles|Nutrient tanks|Propagation domes'],
+ ['agp ag ap bgp ap','Water meters','Dosing pumps|Harvest scales|Packing crates|Cold frames|Grain bins'],
+ ['ap aag agp aap bgp','Blower assemblies','Vent fans|Seed sorters|Drying cabinets|Grain mills|Produce coolers']
+]);
+productionLine('Homeware','market',[
+ ['b bg g b a','','Dinner plates|Bowls|Tumblers|Mugs|Cutlery'],
+ ['ab a ag ag ab','Hinges','Hot plates|Pans|Kettles|Pot lids|Kitchen cabinets'],
+ ['ap bp ap p pg','Rivets','Folding chairs|Dining tables|Bunk frames|Storage bins|Food containers'],
+ ['abp ap bp ap agp','Tap seals','Wash basins|Faucets|Floor mats|Drying racks|Shower stalls'],
+ ['ap agp ag abp agp','Circulation pumps','Hand carts|Dishwashers|Toaster ovens|Laundry drums|Fridges']
+]);
+productionLine('Textiles','mill',[
+ ['p p p pp p','','Thread|Cord|Webbing|Canvas|Knitted cloth'],
+ ['p p pp p pp','','Socks|Gloves|Base layers|Hats|Coveralls'],
+ ['pp p pp pp pp','','Towels|Pillowcases|Sheets|Blankets|Mattress covers'],
+ ['ap pp ap pp ap','Spring clips','Zippers|Carry bags|Work boots|Dust coats|Harnesses'],
+ ['pp agp app pg pp','Mask seals','Filter cloth|Goggles|Knee pads|Insulation quilts|Thermal liners']
+]);
+productionLine('Power','solar',[
+ ['a a aa bp ag','','Bus bars|Contact strips|Ground straps|Cable ducts|Fuse links'],
+ ['ap ap ar agp ap','Union fittings','Power leads|Cable glands|Terminal blocks|Junction boxes|Cable reels'],
+ ['ar ag ar agp ar','Valve seats','Cell plates|Battery jars|Current collectors|Cell separators|Battery terminals'],
+ ['agr aap agr agp arp','Sight ports','Solar cells|Panel hinges|Cell strings|Array covers|Battery packs'],
+ ['aarp agp arr aarp agr','Blower assemblies','Transformers|Breaker panels|Switchgear|Power cabinets|Solar trackers']
+]);
+productionLine('Motors','works',[
+ ['aa a ar aa a','Calipers','Shafts|Bushings|Bearing balls|Bearing races|Retaining clips'],
+ ['ar a ap ar aa','Springs','Magnets|Rotor cores|Winding sleeves|Field coils|Motor housings'],
+ ['aa ar aar aa ap','Grinding stones','Gears|Commutators|Rotors|Flywheels|Drive belts'],
+ ['arp aa aap ar aap','Power leads','Brush sets|Gearboxes|Clutches|Stators|Brake pads'],
+ ['aarp aar arp aar aarp','Battery terminals','Drive motors|Pump motors|Fan motors|Stepper motors|Linear actuators']
+]);
+productionLine('Optics','lab',[
+ ['g gg ag g gg','','Glass cutters|Lens blanks|Lens caps|Prisms|Mirrors'],
+ ['g ag gg ag gp','Inspection mirrors','Condensing lenses|Eyepieces|Diffusers|Aperture rings|Light guides'],
+ ['gg agp ag gg ag','Gauge bodies','Objective lenses|Viewfinders|Focus mounts|Polarizers|Reticles'],
+ ['gr gp agr agp gr','Spirit levels','Optical filters|Fibre bundles|Spectroscopes|Microscopes|Projection lenses'],
+ ['agr agp ggr agr agp','Blower assemblies','Interferometers|Survey scopes|Reference flats|Mask aligners|Inspection cameras']
+]);
+productionLine('Clinic','clinic',[
+ ['p pp p p pp','Thread','Dressings|Bandages|Gauze|Medical tape|Splints'],
+ ['ag g ap ap pp','Knitted cloth','Thermometers|Vials|Forceps|Scissors|Slings'],
+ ['pg agp ap app ap','Oxygen regulators','Eye cups|Stethoscopes|Rescue masks|Stretchers|First aid kits'],
+ ['agp ap bgp apg agp','Objective lenses','Exam lamps|Crutches|Dental crowns|Prescription lenses|Hearing aids'],
+ ['aarp agp agp app agp','Battery packs','Wheelchairs|Patient monitors|Exam tables|Prosthetic sockets|Portable oxygen units']
+]);
+productionLine('Machines','shop',[
+ ['aa aa aar aa ar','Bearing races','Chucks|Collets|Drill bits|Guide rails|Cutting inserts'],
+ ['aa aar aar ar aar','Gears','Lead screws|Spindles|Milling heads|Tool posts|Grinding wheels'],
+ ['aarp aar aap arp aar','Drive motors','Belt sanders|Drill presses|Bench grinders|Welding sets|Metal lathes'],
+ ['aarp abg aarp aar aap','Linear actuators','Milling machines|Annealing ovens|Extruders|Hydraulic presses|Sheet rollers'],
+ ['aarp agp agr aarp agr','Microscopes','Pick heads|Vacuum pumps|Laser cutters|3D printers|Precision stages']
+]);
+productionLine('Spacesuits','mill',[
+ ['pp pp pp ap pp','Thermal liners','Cooling vests|Suit bladders|Glove liners|Boot rings|Pressure socks'],
+ ['ap ap pg ap app','Quick disconnects','Wrist couplings|Neck rings|Visors|Helmet latches|Torso shells'],
+ ['apg pp app apg ap','Oxygen regulators','Breathing loops|Dust gaiters|Joint bearings|Helmet lamps|Life support belts'],
+ ['apg app arp agp app','Battery packs','Cooling packs|Suit boots|Heated gloves|Helmet assemblies|Safety tethers'],
+ ['aapg appg app appg appg','Portable oxygen units','Suit backpacks|Rescue pods|Repair patches|Work suits|Expedition suits']
+]);
+productionLine('Circuits','board',[
+ ['ap ap ag ap agp','Power leads','Circuit boards|Solder masks|Glass substrates|Ribbon cables|Backplanes'],
+ ['ar ar ag arp ar','Contact strips','Resistors|Inductors|Capacitors|Potentiometers|Fuse holders'],
+ ['arp agp ar arp arp','Terminal blocks','Pin headers|Switches|Coils|Card slots|Sockets for chips'],
+ ['arp agr ar agp arp','Battery packs','Relays|Quartz oscillators|Signal chokes|Patch panels|Power modules'],
+ ['agp arp ar agr arp','Inspection cameras','Test probes|Connector banks|Heat sinks|Prototyping boards|Control panels']
+]);
+productionLine('Sensors','lab',[
+ ['ag agr arp agp ar','Circuit boards','Liquid level sensors|Temperature probes|Strain gauges|Pressure sensors|Current sensors'],
+ ['agp arp agr agr agp','Optical filters','Dust sensors|Touch pads|Light meters|Spectrometers|Colour sensors'],
+ ['ar agr arp agp arp','Capacitors','Speed pickups|Position encoders|Vibration sensors|Moisture meters|Magnetic sensors'],
+ ['agr arp agr agp agr','Stepper motors','Rangefinders|Tilt meters|Motion trackers|Flow sensors|Rotary encoders'],
+ ['agr agp agr arp agr','Quartz oscillators','Weather stations|Seismometers|Sky trackers|Inertial sensors|Navigation beacons']
+]);
+productionLine('Wafers','fab',[
+ ['g gr g gr ag','Vacuum pumps|Mask aligners','Silicon ingots|Test wafers|Silicon wafers|Photomasks|Wafer carriers'],
+ ['agp pgp agr gp ag','Precision stages','Polishing pads|Wafer film|Mask plates|Cleanroom wipes|Wafer cassettes'],
+ ['ag arp agr agp agp','Dust sensors','Vacuum chucks|Probe needles|Test coupons|Wafer trays|Inspection windows'],
+ ['agr agp gr ar agr','Test probes','Dicing wheels|Chip carriers|Die blanks|Bond wires|Ceramic packages'],
+ ['agp agr agp agr agr','Position encoders','Die trays|Bond pads|Package lids|Wafer probes|Alignment targets']
+]);
+productionLine('Chips','fab',[
+ ['GR gr gr gr gr','Silicon wafers|Circuit boards','Chips|Diodes|Transistors|Rectifiers|Photodiodes'],
+ ['gr agr gr agr gr','Photomasks','Logic gates|Voltage references|Amplifiers|Timer chips|Power transistors'],
+ ['agr gr agr gr agr','Wafer cassettes','Sensor dies|Memory cells|Voltage regulators|Clock chips|Display drivers'],
+ ['agr gr gr agr gr','Ceramic packages','Microcontrollers|Flash memory|Signal processors|Radio chips|Memory controllers'],
+ ['gr gr agr gr agr','Wafer probes','Image sensors|Processor cores|Power controllers|Graphics chips|Navigation chips']
+]);
+productionLine('Robotics','bay',[
+ ['aap aarp arp aap arp','Chips|Linear actuators','Grippers|Servos|Limit switches|Cable chains|Motor drivers'],
+ ['aap aar aarp arp agr','Position encoders','Rover wheels|Suspension arms|Steering units|Battery docks|Robot eyes'],
+ ['aarp aapg arp agr aarp','Microcontrollers','Robot arms|Sample scoops|Tool changers|Grading lasers|Cargo lifts'],
+ ['aarp aapg aarp agp aarp','Image sensors','Inspection drones|Harvest robots|Cleaning bots|Survey drones|Assembly robots'],
+ ['aapg aarp aapg aarg aarp','Navigation chips','Cargo rovers|Ice crawlers|Rescue rovers|Tunnel borers|Mobile cranes']
+]);
+productionLine('Computers','board',[
+ ['arp agp arp agr arp','Chips|Backplanes','Keyboards|Touchscreens|Card readers|Status displays|Input hubs'],
+ ['agr arp agp agr arp','Signal processors','Network adapters|Radio sets|Camera modules|Antenna arrays|Audio mixers'],
+ ['agr agp agr arp agr','Flash memory','Storage cards|Data loggers|Memory modules|Backup drives|Network switches'],
+ ['agr arp agp agr agr','Processor cores','Mainboards|Flight computers|Workstations|Servers|Radiation monitors'],
+ ['agrp agrp arp agrp agrp','Robot arms|Navigation chips','Rover computers|Farm controllers|Factory terminals|Grid controllers|Habitat computers']
+]);
+const lineSize=25,goalGoods=lines.length*lineSize;
+const filtersLine=goods.get('Air filters').line,chipLine=goods.get('Chips').line,boardLine=goods.get('Circuit boards').line;
+const newIndustry=()=>({tooling:lines.map(()=>0),focusLine:-1,remainder:materialKeys.map(()=>0)});
+
 // Each column grows downward. Later projects can draw from two fields.
 const tech=[
  ['Excavation',3,[],['pit'],'Open shallow mines.'],
@@ -424,7 +689,10 @@ const tech=[
  ['3D printing',18,[8,3],[],'Level 3 upgrades. Faster growth.'],
  ['Toolmaking',7,[0,2],['shop'],'Make filters from local alloy.'],
  ['Electronics',14,[12,3,8],['board'],'Assemble controllers from imported chips.'],
- ['Microchips',24,[13,9,10,11],['fab'],'Build controllers entirely on Mars.']
+ ['Microchips',24,[13,9,10,11],['fab'],'Turn local wafers into chips.'],
+ ['Textiles',10,[2,7],['mill'],'Weave clothing and spacesuits.'],
+ ['Medicine',14,[4,8],['clinic'],'Make medical and rescue equipment.'],
+ ['Robotics',18,[13,11],['bay'],'Build rovers and industrial robots.']
 ];
 const names=tech.map(a=>a[0]);
 const needs=Object.fromEntries(tech.flatMap((a,i)=>a[3].map(k=>[k,i])));
@@ -472,7 +740,7 @@ const cargo=[
 ];
 // Deposits are a terrain layer. Buildings keep precise world coordinates, independent
 // of the terrain samples and the pixels currently on screen.
-const cargoStock=[null,'alloy','stock','filters','controls','blocks','glass','polymer','rare'];
+const cargoStock=[null,'alloy','stock','filters','chips','blocks','glass','polymer','rare'];
 const N=26,mid=13,at=(x,y)=>(y+mid)*N+x+mid,px=i=>i%N-mid,py=i=>Math.floor(i/N)-mid;
 const center=0,maxTier=3;
 const sq=(x,y)=>x*x+y*y;
@@ -502,8 +770,8 @@ function start(site){
  for(const [x,y] of [[2,0],[3,2],[2,3],[3,3],[-3,-3],[-2,-4],[5,-2]])terrain[at(x,y)]='ore';
  for(const [x,y] of [[-5,-3],[4,-3],[5,-3],[-4,4],[0,5]])terrain[at(x,y)]='rock';
  [[-1,2],[4,0],[-4,-2],[1,-4],[4,5],[-7,3]].forEach(([x,y],i)=>terrain[at(x,y)]='find'+i);
- return {version:3,site,terrain,...starterMaterials,buildings:[{k:'pad',x:0,y:0,t:1,age:0}],tunnels:[],
-  pop:8,month:0,next:8,support:3,alloy:80,stock:480,filters:18,controls:120,
+ return {version:4,site,terrain,...starterMaterials,...newIndustry(),buildings:[{k:'pad',x:0,y:0,t:1,age:0}],tunnels:[],
+  pop:8,month:0,next:8,support:3,alloy:80,stock:480,filters:18,chips:120,
   founded:false,known:[],target:0,science:0,freight:null,order:[1,1,2,2,0,0,0,0,0],
   due:false,auto:true,skip:false,bad:0,active:false,show:0,program:1,aired:[],samples:[],sent:[],
   independent:0,won:false,history:[],last:'Welcome to Mars',shortage:false,settled:0,shows:[],visits:0};
@@ -513,8 +781,8 @@ function start(site){
 function restoreCity(old){
  if(old.site!==siteIndex||old.terrain?.length!==N*N)return null;
  const grid=old.version==null||old.version===1;
- if(!grid&&old.version!==2&&old.version!==3)return null;
- const legacy=old.version!==3;
+ if(!grid&&![2,3,4].includes(old.version))return null;
+ const legacy=grid||old.version===2;
  const validOrder=load=>Array.isArray(load)&&(grid?load.length>=3&&load.length<=5:load.length===(legacy?5:cargo.length))&&load.every(n=>Number.isInteger(n)&&n>=0);
  if(!validOrder(old.order)||old.freight&&!validOrder(old.freight.load))return null;
  if(grid){
@@ -547,11 +815,25 @@ function restoreCity(old){
   delete old.roads;
  }
  if(legacy){
-  if(old.won)old.legacyIndustry=true;
   while(old.order.length<cargo.length)old.order.push(0);
   if(old.freight)while(old.freight.load.length<cargo.length)old.freight.load.push(0);
  }
- if(!materialKeys.every(k=>Number.isFinite(old[k])&&old[k]>=0))return null;
+ if(old.version===3){
+  // Keep the city, routes, cargo and previous victory. A new supply chain
+  // starts with no credited products. Give inhabited sites one window of
+  // replacement parts so that a mid-flight save has time to adapt.
+  old={...old,...newIndustry(),version:4,chips:old.controls??old.chips,originalWin:!!old.won,
+   independent:0,won:false,celebrate:false};
+  delete old.legacyIndustry;delete old.controls;
+  if(old.founded){
+   old.stock+=26*Math.ceil(old.pop/8);
+   if(old.buildings?.some(b=>b?.k==='fab'))old.chips=Math.max(old.chips,78);
+  }
+ }
+ const validCounts=(v,n,limit)=>Array.isArray(v)&&v.length===n&&v.every(x=>Number.isInteger(x)&&x>=0&&x<=limit);
+ if(!validCounts(old.tooling,lines.length,lineSize)||!validCounts(old.remainder,materialKeys.length,99))return null;
+ if(!Number.isInteger(old.focusLine)||old.focusLine< -1||old.focusLine>=lines.length)return null;
+ if(![...materialKeys,'chips','stock','filters'].every(k=>Number.isFinite(old[k])&&old[k]>=0))return null;
  if(old.buildings?.[0]?.k!=='pad'||!old.buildings.every(b=>!b||validPoint(b)&&Object.hasOwn(types,b.k)))return null;
  if(!old.tunnels?.every(r=>r.path?.length&&r.path.every(validPoint)&&r.paid&&typeof r.paid==='object'&&Object.entries(r.paid).every(([k,n])=>materialKeys.includes(k)&&Number.isInteger(n)&&n>=0)))return null;
  if(!['known','samples','sent','aired','shows','history'].every(k=>Array.isArray(old[k])))return null;
@@ -751,32 +1033,121 @@ function output(state=c){
  }
  return s;
 }
-function capacity(s,pop,m){
+// A facility can tool up one more product per month while maintaining its
+// running lines. Pinning a line gives it and its suppliers first use of
+// technicians and local output. Life support keeps first claim on filters.
+const defaultOrder=lines.map((_,i)=>i);
+const queues=lines.map((_,selected)=>{
+ const order=new Set([filtersLine]);
+ function add(id){
+  if(order.has(id))return;
+  for(const supplier of lines[id].inputs)add(supplier);
+  order.add(id);
+ }
+ add(selected);
+ return [...new Set([...order,...defaultOrder])];
+});
+function runLines(r,state,pop,commission){
+ // Keep fractional output in integer hundredths. Incoming crates and the
+ // building reserve never mask a shortfall in local production.
+ const stock={};
+ for(const k of materialKeys)stock[k]=100*r[k];
+ const active=lines.map(()=>0);
+ r.gross={...stock};
+ r.products=0;
+ for(const id of queues[state.focusLine]||defaultOrder){
+  const {plant,items}=lines[id];
+  if(r.ratio<1||!r.counts[plant])continue;
+  if(id===chipLine&&(pop<36||r.water<pop+8))continue;
+  const target=state.tooling[id];
+  // Each prefix has one cumulative bill and a short list of prerequisites.
+  // The normal case takes one lookup even with all 500 goods in production.
+  let n=target,lo=0,hi=target;
+  while(n>lo){
+   const item=items[n-1];
+   if(fits(item.total,stock)&&hasParts(item,active)){
+    if(n===hi)break;
+    lo=n;
+   }else hi=n-1;
+   n=Math.ceil((lo+hi)/2);
+  }
+  if(!n)continue;
+  const bill=items[n-1].total;
+  for(const key in bill)stock[key]-=bill[key];
+  if(id===chipLine)r.water-=8;
+  active[id]=n;r.products+=n;
+ }
+ // Existing lines keep running. Free crews commission one design per
+ // facility, using only output left over after the running lines are fed.
+ if(commission&&r.ratio===1&&r.products<goalGoods){
+  const slots={...r.counts};
+  let crews=Math.ceil(pop/12);
+  function startNext(id,priority=false,limit=lineSize){
+   const {plant,items}=lines[id];
+   if(!slots[plant]||active[id]<state.tooling[id])return;
+   while(crews&&slots[plant]&&active[id]<limit){
+    const item=items[active[id]];
+    if(priority){
+     for(const p of item.parts)if(active[p.line]<=p.index)startNext(p.line,true,p.index+1);
+     if(!crews||!slots[plant])return;
+    }
+    if(!hasParts(item,active)||!fits(item.bill,stock))return;
+    if(id===chipLine&&!active[id]){
+     if(pop<36||r.water<pop+8)return;
+     r.water-=8;
+    }
+    for(const k in item.bill)stock[k]-=item.bill[k];
+    active[id]++;r.products++;slots[plant]--;crews--;
+   }
+  }
+  if(!active[filtersLine])startNext(filtersLine,false,1);
+  if(state.focusLine>=0)startNext(state.focusLine,true);
+  for(const id of defaultOrder){
+   if(!crews)break;
+   startNext(id);
+  }
+ }
+ r.active=active;
+ r.free=stock;
+ for(const k of materialKeys)r[k]=stock[k]/100;
+ r.filtersLocal=active[filtersLine]>0;
+ r.assembly=r.filtersLocal&&active[boardLine]>0;
+ r.chipsLocal=active[chipLine]>0;
+ r.chipUse=r.chipsLocal?0:r.assembly?1:3;
+ r.chips=r.chipsLocal?4:-r.chipUse;
+ // Filters and chips travel separately. Everything else the settlement
+ // cannot replace yet comes from the supplies hold, in proportion to demand.
+ const missing=goalGoods-r.products-Number(!r.filtersLocal)-Number(!r.chipsLocal);
+ r.spares=Math.ceil(missing*pop/(8*(goalGoods-2)));
+}
+function fits(bill,stock){
+ for(const k in bill)if(bill[k]>stock[k])return false;
+ return true;
+}
+function hasParts(item,active){
+ for(const [line,needed] of item.requires)if(active[line]<needed)return false;
+ return true;
+}
+function capacity(s,pop,m,state=c,commission=false){
  const r={...s,made:s.firm+(dust(m)?s.dust:s.sun)};
  r.ratio=Math.min(1,r.made/Math.max(1,s.used));
  for(const k of ['water','air','food'])r[k]=Math.floor(s[k]*r.ratio);
  r.staff=Math.min(1,2*pop/Math.max(1,s.jobs-8));
  r.alloy=Math.floor(s.mining*r.ratio*r.staff);
- // Reserve drinking water before industry. Electronics take priority over
- // polymers. These flows use current production, never the building reserve.
- const powered=r.ratio===1,legacy=!!c.legacyIndustry;
+ const powered=r.ratio===1;
  r.blocks=2+Math.floor((s.blocks-2)*r.ratio);
  r.glass=powered?s.glass:0;r.rare=powered?s.rare:0;
- r.filtersLocal=legacy||!!(powered&&s.counts.shop&&r.alloy>0);
- if(r.filtersLocal&&!legacy)r.alloy--;
- r.assembly=!!(r.filtersLocal&&s.counts.board);
- r.controlsLocal=legacy||!!(r.assembly&&pop>=36&&s.counts.fab&&s.counts.works&&s.counts.lab&&r.water>=pop+8&&r.rare&&r.glass);
- if(r.controlsLocal&&!legacy){r.water-=8;r.rare--;r.glass--}
- r.controlUse=r.controlsLocal?0:r.assembly?1:3;
- r.controls=r.controlsLocal?4:-r.controlUse;
+ // People drink first. Polymer production feeds the wafer supply chain.
  const batches=powered?Math.min(s.counts.chem||0,Math.max(0,Math.floor((r.water-pop)/2))):0;
  r.polymer=3*batches;r.water-=2*batches;
- r.deficit=['water','air','food'].reduce((n,k)=>n+Math.max(0,pop-r[k]),0);
- r.comfort=powered&&r.beds>=pop&&r.jobs>=pop&&r.deficit===0;
+ runLines(r,state,pop,commission);
+ const basics=['water','air','food'].reduce((n,k)=>n+Math.max(0,pop-r[k]),0);
+ r.deficit=basics+r.spares;
+ r.comfort=powered&&r.beds>=pop&&r.jobs>=pop&&!basics;
  const share=['water','air','food','jobs','beds'].reduce((n,k)=>n+Math.min(1,r[k]/pop),0);
- const industry=legacy?1:(2*Number(r.alloy>0)+Number(r.glass>0)+Number(r.polymer>0)+Number(r.rare>0))/5;
- r.local=Math.floor(100*(share+r.ratio+industry+Number(r.filtersLocal)+(r.controlsLocal?1:r.assembly?.67:0))/9);
- r.healthy=r.local===100;
+ const inputs=materialKeys.filter(k=>r.gross[k]>0).length/materialKeys.length;
+ r.healthy=r.comfort&&inputs===1&&r.products===goalGoods;
+ r.local=r.healthy?100:Math.min(99,Math.floor(100*(share+r.ratio+inputs+3*r.products/goalGoods)/10));
  return r;
 }
 function report(m=c.month){return capacity(output(),c.pop,m)}
@@ -789,14 +1160,19 @@ function unpack(state,beds,load){
 function consume(state,s){
  state.stock-=s.deficit;
  if(!s.filtersLocal)state.filters--;
- for(const k of materialKeys)state[k]+=s[k];
+ state.chips+=s.chips;
+ for(let i=0;i<materialKeys.length;i++){
+  const k=materialKeys[i],out=s.free[k]+state.remainder[i];
+  state[k]+=Math.floor(out/100);state.remainder[i]=out%100;
+ }
+ for(let i=0;i<lines.length;i++)state.tooling[i]=Math.max(state.tooling[i],s.active[i]);
  const missing=[];
  if(state.stock<0)missing.push('Supplies');
  if(state.filters<0)missing.push('Air filters');
- if(state.controls<0)missing.push('Chips');
+ if(state.chips<0)missing.push('Chips');
  state.stock=Math.max(0,state.stock);
  state.filters=Math.max(0,state.filters);
- state.controls=Math.max(0,state.controls);
+ state.chips=Math.max(0,state.chips);
  state.shortage=missing[0]||'';
  if(s.ratio<.8)missing.push('Power');
  if(state.pop>s.beds)missing.push('Homes');
@@ -823,11 +1199,11 @@ function advance(state,supply,load){
   const results=discover(state);
   if(results.length){learned.push(...results);supply=output(state)}
  };
- let s=capacity(supply,state.pop,m);
  if(state.known.length<tech.length){
-  study(scienceRate(state,s));
-  if(learned.length)s=capacity(supply,state.pop,m);
+  const made=supply.firm+(dust(m)?supply.dust:supply.sun);
+  study(scienceRate(state,{counts:supply.counts,ratio:made>=supply.used?1:0}));
  }
+ const s=capacity(supply,state.pop,m,state,true);
  const missing=consume(state,s);
  let floor=null;
  if(missing.length){
@@ -847,12 +1223,12 @@ function advance(state,supply,load){
    }
   }
  }
- return {supply,missing,learned,samples,floor,delivery};
+ return {supply,missing,learned,samples,floor,delivery,production:s};
 }
 function forecast(order=null){
  // Clone only the objects advance() can change. City layout and tunnel access
  // stay fixed until the player makes another edit.
- const state={...c,known:c.known.slice(),buildings:c.buildings.map(b=>b&&(b.k==='dig'||b.k==='home')?{...b}:b)};
+ const state={...c,known:c.known.slice(),tooling:c.tooling.slice(),remainder:c.remainder.slice(),buildings:c.buildings.map(b=>b&&(b.k==='dig'||b.k==='home')?{...b}:b)};
  const arrival=c.next+6;
  let supply=output(state);
  const result={settled:0,returned:0,problem:'',at:0,losses:{},through:arrival+25};
@@ -871,8 +1247,9 @@ function forecast(order=null){
  result.reserve=state.stock;
  result.people=state.pop;
  result.filters=state.filters;
- result.controls=state.controls;
+ result.chips=state.chips;
  result.materials=materialKeys.map(k=>state[k]);
+ result.tooling=state.tooling;result.remainder=state.remainder;
  return result;
 }
 function remaining(trip,key){
@@ -925,12 +1302,12 @@ function sendFind(){
 }
 function safeCycle(){
  // Only a city with local food, water, air, jobs and metal can coast. Filters
- // and controls can still come from stocks if they last to the next delivery.
+ // and chips can still come from stocks if they last to the next delivery.
  const normal=report(0);
  return !c.shortage&&normal.comfort&&normal.alloy>0&&!forecast().problem;
 }
 function localWindow(){
- return c.next!==8&&!c.skip&&(c.won||c.auto&&safeCycle());
+ return c.next!==8&&!c.skip&&(c.won||c.auto)&&safeCycle();
 }
 function nextCycle(){
  c.next+=26;c.active=false;c.aired=[];c.bad=0;c.due=false;c.skip=false;c.show=0;
@@ -939,7 +1316,7 @@ function request(pass){
  if(!c.due||(!pass&&(cost()>budget()||!cost())))return;
  if(!pass){
   c.freight={at:c.month+6,load:c.order.slice()};
-  if(!c.won)c.independent=0;
+  c.independent=0;
  }
  nextCycle();elapsed=0;hideSheet();news(pass?'Flight waived':'Inbound · 6 months');
  if(c.celebrate){openSheet('won');c.celebrate=false}
@@ -947,7 +1324,7 @@ function request(pass){
 }
 function flightWindow(){
  const skip=localWindow();
- if(!c.won&&!stats.healthy&&c.month>8&&!c.active&&c.bad<4&&!safeCycle())support(-1,'No Earth projects');
+ if(!stats.healthy&&c.month>8&&!c.active&&c.bad<4&&!safeCycle())support(-1,'No Earth projects');
  if(skip){
   nextCycle();if(!c.won)news('Locally supplied · Flight waived');
  }else{
@@ -964,7 +1341,7 @@ function tierLimit(state=c){return has(11,state)?maxTier:has(3,state)?2:1}
 function canGrow(b){return b&&b.t<tierLimit()&&['pit','home','market','works','solar','garden','pump','air'].includes(b.k)}
 function month(){
  if(c.due||!c.founded)return;
- const prev=c.shortage;
+ const prev=c.shortage,prior=c.tooling.slice();
  const step=advance(c,output(),c.freight?.at===c.month+1?c.freight.load:null);
  stats=capacity(step.supply,c.pop,c.month);
  if(lastEdit&&c.month>lastEdit.month+1)lastEdit=null;
@@ -975,6 +1352,13 @@ function month(){
   landing=performance.now();
  }
  for(const id of step.learned)showDiscovery(id);
+ const before=prior.reduce((sum,n)=>sum+n,0),after=c.tooling.reduce((sum,n)=>sum+n,0);
+ if(after>before){
+  if(after===goalGoods)news('All '+goalGoods+' designs mastered');
+  else if(!prior[chipLine]&&c.tooling[chipLine])news('First chips made on Mars');
+  else if(!prior[filtersLine]&&c.tooling[filtersLine])news('First local air filters');
+  else if(Math.floor(before/100)!==Math.floor(after/100))news(after+' designs made on Mars');
+ }
  if(dust(c.month)!==dust(c.month-1)){
   changed=true;news(dust(c.month)?'Dust front · Solar at 63%':'Skies clear');
  }
@@ -988,13 +1372,12 @@ function month(){
   lastEdit=null;c.samples.push(sample);
   news(finds[sample]+' recovered');mark(terrainPoint(c.terrain.indexOf('find'+sample)));
  }
- if(!c.won){
-  if(c.pop>=120&&!c.shortage&&!c.freight&&stats.healthy&&report(34).healthy){
-   if(++c.independent>=26){
-    c.won=true;news('26 months without imports');c.celebrate=true;changed=true;
-   }
-  }else c.independent=0;
- }
+ if(c.pop>=120&&!c.shortage&&!c.freight&&!step.delivery&&step.production.healthy&&stats.healthy&&report(34).healthy){
+  c.independent=Math.min(26,c.independent+1);
+  if(!c.won&&c.independent===26){
+   c.won=true;news('26 months without imports');c.celebrate=true;changed=true;
+  }
+ }else c.independent=0;
  if(c.month===c.next)flightWindow();
  if(c.celebrate&&!c.due){hideGuide();openSheet('won');c.celebrate=false}
  update();save();
@@ -1157,7 +1540,7 @@ function heightOf(b){
  if(b.k==='home')return .46+.24*b.t;
  if(b.k==='pad')return c.founded?.77:1.35;
  if(b.k==='pit'||b.k==='solar')return .38+b.t*.11;
- if(b.k==='fab'||b.k==='works'||b.k==='studio')return 1.06;
+ if(b.k==='bay'||b.k==='fab'||b.k==='works'||b.k==='studio')return 1.06;
  return .72;
 }
 function pick(p){
@@ -1454,6 +1837,171 @@ function settler(x,y,facing,trim,wave=false){
  oval('#85e8ff',1.36,-9,1.13,.59);
  g.restore();
 }
+// Product portraits are small, transparent sprites. Share a single texture
+// per line between the production overview, recipes and component links.
+const portraits=new Map();
+function drawProduct(canvas,id){
+ let image=portraits.get(id);
+ if(!image){
+  const old=g;
+  image=document.createElement('canvas');image.width=200;image.height=164;
+  g=image.getContext('2d');g.translate(100,94);g.scale(2.33,2.33);
+  g.lineCap=g.lineJoin='round';
+  oval('#040c2244',3,19,27,7);oval('#040c2255',1,18,21,5);
+  productModel(id);g=old;portraits.set(id,image);
+ }
+ canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+}
+const jade=['#acffbe','#3dbe92','#196579'],lilac=['#e0c3ff','#9880e8','#4e4a94'],
+ coral=['#ffab98','#f56d5a','#a73459'],snow=['#fffce5','#e1e6eb','#8aa5bb'];
+function productModel(id){
+ const ink='#10223d',white='#fff7dc',aqua='#52e7f2';
+ function rim(x,y,r){
+  oval(ink,x,y,r,r*.46);oval('#425677',x,y+1,r*.7,r*.24);
+ }
+ function wafer(x,y,r){
+  g.save();g.translate(x,y);g.scale(1,.61);
+  oval(grad(-r,0,r,0,'#86d9ff','#fff6bb','#6f91ce'),0,4,r,r);
+  oval(grad(-r,-12,r,18,'#394b9b','#79aaff','#aeffff','#fdf3a2','#fd8f98','#8057bf'),0,0,r,r);
+  g.clip();g.rotate(.36);
+  for(let i=-30;i<=30;i+=6){
+   line('#14367499',.9,i,-32,i,32);line('#14367499',.9,-32,i,32,i);
+  }
+  g.restore();
+ }
+ switch(id){
+  case 0: // Pleated cartridge
+   cyl(0,12,20,5,blue);cyl(0,7,18,28,enamel);
+   for(let i=-7;i<=7;i++){
+    const x=17*Math.sin(i*.21),y=7+8*Math.cos(i*.21);
+    line('#b76943',1.9,x,y,x,y-28);line(white,.8,x+1,y,x+1,y-28);
+   }
+   cyl(0,-18,20,6,blue);rim(0,-24,13);break;
+  case 1:
+   line(steel[1],7,-18,-18,19,16);line(snow[1],3,-19,-19,19,15);
+   line(orange[2],11,3,2,20,17);line(orange[0],6,3,0,20,15);
+   for(const dx of [2,0]){
+    const fill=dx?steel[1]:snow[1];
+    line(fill,9,-18,17+dx,10,-11+dx);oval(fill,-18,17+dx,8,8);oval(fill,12,-13+dx,13,13);
+   }
+   oval(ink,-18,17,4,4);line('#fff',2,-12,9,5,-8);
+   poly('#1b3046',10,-11,8,-19,18,-30,31,-19,19,-9);break;
+  case 2:
+   for(let i=0;i<3;i++){
+    const y=9-i*12,p=[steel,orange,enamel][i];
+    box(0,y,31,10,p);line(p[2],1.6,-10,y+5,-10,y-5);
+    line(ink,1.5,21,y+5,21,y-5);
+   }
+   for(let i=-1;i<=1;i++)oval('#914c41',i*11,-13-i*5,4,2);break;
+  case 3:
+   cyl(0,10,27,8,brass);cyl(0,0,16,19,steel);cyl(0,-18,25,8,snow);rim(0,-26,13);
+   for(let j=0;j<8;j++)oval(ink,19*Math.cos(j*.785),-26+8*Math.sin(j*.785),2.7,1.4);
+   cyl(0,-6,17,4,brass);break;
+  case 4:
+   cyl(0,12,19,30,blue);cyl(0,10,19.5,3,glass);cyl(0,-15,19.5,3,glass);
+   cyl(0,-19,11,8,snow);cyl(0,-26,12,5,blue);
+   oval(aqua,0,-2,7,8);poly(aqua,-7,-4,0,-16,7,-4);oval(white,-2,-3,1.6,3);
+   line('#caffff',1.8,-13,6,-13,-10);break;
+  case 5:
+   box(0,10,32,13,orange);box(0,-1,33,4,brass);box(0,-5,28,1,['#553b44','#593945','#5c4842']);
+   for(const [x,y,t] of [[1,-13,.94],[-15,-4,.78],[14,-4,.74],[0,1,1.08]]){
+    line('#94ca61',2,x,y,x,y-16*t);
+    for(const v of [-1,1])oval(v<0?'#caf576':'#55d184',x+6*v*t,y-(12+v*3)*t,5*t,9*t,v*.79);
+   }break;
+  case 6:
+   line('#ffc672',5,-12,-16,-19,-24,-12,-30,10,-30,18,-14);
+   line(white,12,14,2,26,-6,30,-15);line('#6ebccc',5,24,-16,35,-14);
+   cyl(-2,12,19,24,snow);cyl(-2,11,19.5,6,coral);cyl(-2,-12,20,5,coral);
+   cyl(-2,-16,7,6,steel);oval('#ffac81',-2,-22,6,3);break;
+  case 7:
+   for(const [x,y,p] of [[-11,7,lilac],[11,14,coral]]){
+    cyl(x,y,14,4,enamel);cyl(x,y-4,12,29,p);
+    for(let j=1;j<=6;j++)cyl(x,y-5-j*4,12.5,2,p);
+    cyl(x,y-32,14,4,enamel);rim(x,y-36,6);
+   }
+   line('#ffb6af',1.7,21,4,27,13,20,20,10,20,7,23);break;
+  case 8:
+   box(0,10,25,27,jade);box(0,10,25,4,steel);box(0,-17,26,5,snow);
+   cyl(10,-22,5,6,coral);cyl(-10,-22,5,6,steel);
+   poly(white,-10,-16,-21,0,-14,2,-17,11,-5,-4,-13,-6);break;
+  case 9:
+   for(const [x,y,r,p] of [[-6,-3,20,brass],[15,12,12,snow]]){
+    g.save();g.translate(x,y);g.scale(1,.78);
+    for(let j=0;j<10;j++){
+     g.rotate(tau/10);g.fillStyle=p[1];g.fillRect(-r*.23,r*.68,r*.46,r*.6);
+    }
+    g.restore();oval(p[0],x,y,r,r*.78);oval(p[2],x,y,r*.68,r*.53);
+    oval(p[1],x,y+2,r*.59,r*.45);oval(ink,x,y,r*.32,r*.26);
+   }break;
+  case 10:
+   for(const x of [-18,-1,20])line(snow[1],3,-2,-10,x,x===-1?22:16);
+   cyl(-2,-3,7,6,orange);
+   g.save();g.translate(-1,-12);g.rotate(1.03);
+   cyl(0,28,5,10,steel);cyl(0,18,12,35,snow);cyl(0,11,12,8,blue);
+   cyl(0,-15,15,9,steel);oval(aqua,0,-24,12,6);oval('#2e67a1',0,-25,9,5);
+   oval(white,4,-26,3,1.6);g.restore();break;
+  case 11:
+   line('#a7d0ec',6,-10,-16,-10,-25,2,-31,9,-27,9,-16);
+   box(0,10,28,29,coral);box(0,-11,28,4,snow);
+   line(white,5,-14,-5,-14,11);line(white,5,-21,0,-7,7);
+   box(13,-5,5,6,brass);break;
+  case 12:
+   box(0,10,28,7,steel);box(0,3,24,5,snow);
+   for(const x of [-19,19]){line('#799aaf',6,x,-1,x,-25);line(white,1,x-1,-1,x-1,-25)}
+   line('#6e889f',6,-21,-23,21,-23);
+   box(0,-15,10,11,orange);cyl(0,-9,3,7,brass);line(aqua,2,0,-9,0,-6);
+   for(let y=0;y>=-5;y-=2)cyl(0,y,10,1.5,jade);break;
+  case 13:
+   cyl(0,14,18,8,coral);oval(grad(-19,-22,19,13,'#fffde1','#ddeafd','#7092b1'),0,-7,24,25);
+   oval(ink,-6,-6,20,16);oval(grad(-20,-19,7,6,'#fff2a7','#ef9844','#9a4055','#352c57'),-6,-6,18,14);
+   line(white,3,-18,-11,-13,-15,-4,-16);
+   oval('#d87a47',21,-3,6,11);oval(white,22,-3,4,8);
+   box(11,10,7,5,steel);break;
+  case 14:
+  case 17:{
+   const pcb=id===14;
+   box(0,6,34,6,pcb?jade:steel);
+   for(const u of [-1,1])for(const v of [-1,1])for(let i=0;i<5;i++){
+    const x=7+i*5,y=17-x*.5;
+    if(pcb)line('#fcee93',1.4,x*u,y*v,x*u*.47,y*v*.72,x*u*.44,y*v*.44);
+    else line('#fdb755',3,(x-2)*u,(y-1)*v,x*u,(y+2)*v,x*u,(y+5)*v);
+   }
+   box(0,-1,19,7,[pcb?'#153649':'#22304d','#506285','#0f1d36']);
+   if(pcb){
+    for(const x of [-16,13]){cyl(x,-6,5,10,steel);cyl(x,-14,5,2,brass)}
+    box(-14,9,6,4,snow);
+   }else{
+    box(0,-8,12,2,brass);line(white,1.5,-5,-11,-1,-13,4,-11);
+   }
+   break;
+  }
+  case 15:
+   cyl(0,12,15,6,steel);cyl(0,7,8,10,blue);cyl(0,-2,3,21,snow);
+   for(const [x,y] of [[-18,-20],[4,-27],[18,-12]]){
+    line(snow[1],3,0,-20,x,y);cyl(x,y,8,5,orange);rim(x,y-5,6);
+   }
+   cyl(0,-14,6,9,blue);oval(white,-1,-23,4,2);break;
+  case 16:
+   for(const y of [4,0,-4,-8])wafer(0,y,30);
+   break;
+  case 18:
+   for(const x of [-15,9,21])oval(ink,x,2,8,10);
+   box(0,6,28,14,enamel);box(0,-8,27,4,orange);box(-6,-10,15,8,glass);
+   for(const [x,y] of [[-21,6],[-11,12],[1,17],[16,10]]){
+    oval(ink,x,y,8,10);oval('#92a3b3',x-1,y,5,7);oval(orange[1],x-2,y,3,4);
+   }
+   line('#e6dcbf',4,11,-12,11,-25);box(10,-23,10,7,snow);oval(ink,4,-24,3,3);
+   oval(aqua,4,-25,1.6,1.6);break;
+  case 19:
+   box(0,14,15,4,steel);cyl(0,11,6,11,snow);
+   poly('#8399b9',-27,-18,18,-32,25,-27,25,0,18,4,-27,13);
+   poly('#e0f1ef',-27,-20,19,-31,19,3,-27,14);
+   poly('#104168',-24,-17,16,-27,16,0,-24,10);
+   oval('#ffc271',6,-16,5,5);poly('#f38154',-24,1,-10,-8,-2,-5,16,-12,16,0,-24,10);
+   poly('#96445e',-24,5,8,-5,16,-5,16,0,-24,10);break;
+ }
+}
+
 function building(k,t=1,variant=0,buried=c.founded){
  if(k==='pad'&&buried){
   // The hull lies under the berm. Its hatch and dock remain at grade.
@@ -1524,6 +2072,41 @@ function building(k,t=1,variant=0,buried=c.founded){
   }
   box(-9,9,12,9,steel);box(-9,0,12,3,pink);
   line('#ffced0',2,-15,7,-9,10,-3,7);return;
+ }
+ if(k==='mill'){
+  // Spools on a coloured sawtooth roof.
+  box(0,-3,28,18,enamel);strip(0,-12,28);box(0,-21,29,4,lilac);
+  for(const [x,y,p] of [[-11,-25,lilac],[1,-29,coral],[12,-22,blue]]){
+   cyl(x,y,8,3,steel);cyl(x,y-3,7,17,p);
+   for(let j=1;j<=4;j++)cyl(x,y-3-j*3,7.5,1.3,p);
+   cyl(x,y-20,8,2,enamel);oval('#283954',x,y-22,3,1.5);
+  }
+  box(-8,9,12,8,steel);box(-8,1,13,3,lilac);
+  for(let j=0;j<3;j++)line(j===0?'#eac4ff':'#ffdba2',2,3+j*6,-9-j*3,3+j*6,8-j*3);
+  return;
+ }
+ if(k==='clinic'){
+  cyl(0,-4,27,15,enamel);cyl(0,-11,27,7,glass);cyl(0,-17,28,5,jade);
+  cyl(0,-22,23,8,enamel);cyl(0,-30,24,4,jade);
+  line('#faffde',6,-12,-40,12,-28);line('#faffde',6,-12,-28,12,-40);
+  box(-9,9,11,11,enamel);box(-9,9,7,9,glass);box(-9,-2,12,3,jade);
+  for(const x of [9,17,24])cyl(x,12-x*.45,4,7,x===9?jade:enamel);
+  line('#c7ffea',2,-22,-19,-22,-46);oval('#87ffda',-22,-46,2,2);
+  return;
+ }
+ if(k==='bay'){
+  box(0,-4,29,20,steel);box(0,-22,30,6,brass);strip(0,-16,29);
+  for(let j=0;j<4;j++)line('#afc2ce',2,3,9-j*4,22,-1-j*4);
+  cyl(-7,-28,13,6,enamel);cyl(-7,-34,9,5,steel);
+  line('#ca6926',10,-7,-40,-16,-54,11,-62,22,-50);
+  line('#ffcd61',6,-9,-42,-17,-56,11,-64,22,-50);
+  for(const [x,y] of [[-16,-55],[11,-63],[22,-50]]){
+   oval('#344965',x,y,5,5);oval('#fdf0d3',x-1,y-1,3,3);
+  }
+  line('#8cb4ce',2,18,-43,17,-48,27,-48,27,-43);
+  box(-15,5,9,8,enamel);box(-15,-2,9,2,glass);
+  for(const x of [-21,-13,-8])oval('#1f354b',x,7,3.7,4);
+  return;
  }
  if(k==='shop'){
   box(0,-3,29,17,enamel);strip(0,-13,29);box(0,-19,30,4,orange);
@@ -1942,7 +2525,7 @@ function paintMap(ctx,area,targets=[],inset=0){
   for(const {x,y,i,b} of visible){
    if(!connected.has(i)||b.k==='solar')continue;
    glow(x,y-unit*.24,unit*.7,b.k==='garden'||b.k==='pump'?'#47ffe98e':'#ff924481');
-   if(['market','works','board','fab'].includes(b.k)){
+   if(['market','works','board','fab','mill','bay','clinic'].includes(b.k)){
     for(let j=-2;j<=2;j++)oval('#ffd374',x+unit*j*.15,y-unit*(.06+Math.abs(j)*.08),1.5*z,1.4*z);
    }else oval('#ffb456',x,y+unit*.17,2.5*z,1.2*z);
   }
@@ -2078,61 +2661,162 @@ const label=t=>el('small','',t);
 const entry=(title,info,ctrl)=>el('div','entry row','<div><b>'+title+'</b>'+label(info)+'</div>'+ctrl);
 const check=(id,text,value)=>'<label class="toggle"><input type="checkbox" id="'+id+'" '+(value?'checked':'')+'>'+text+'</label>';
 const signed=x=>(x>0?'+':'')+x;
-const costText=(bill,prefix='')=>Object.entries(bill).map(([k,n])=>prefix+n+' '+materials[k].name.toLowerCase()).join(' · ');
+const costText=(bill,prefix='')=>Object.entries(bill).map(([k,n])=>prefix+n+' '+stocks[k].name.toLowerCase()).join(' · ');
 function tokens(bill,check=false){
  return '<span class="tokens">'+Object.entries(bill).map(([k,n])=>{
-  const m=materials[k],warn=check&&n>c[k];
+  const m=stocks[k],warn=check&&n>c[k];
   return '<span class="token'+(warn?' bad':'')+'" title="'+m.name+'" aria-label="'+n+' '+m.name+'"><i style="color:'+m.color+'">'+icon(m.icon)+'</i>'+n+'</span>';
  }).join('')+'</span>';
 }
 function rateText(k){
  return signed(stats[k])+' / mo';
 }
+let selectedLine=0,selectedItem=-1,lookup='',trail=[];
+const tileArt=id=>'<canvas aria-hidden="true" data-art="'+id+'" width="168" height="138"></canvas>';
+const backButton=(action='products')=>'<button aria-label="Back" data-do="'+action+'" class="round back">'+icon('arrow')+'</button>';
+const closeButton=()=>btn('close',icon('close'),'round');
+const catalogLink=()=>btn('products','<span class="row spread">Made on Mars<b>'+stats.products+' / '+goalGoods+' '+icon('arrow')+'</b></span>'+track(stats.products,goalGoods),'catalog');
+const partAction=p=>'part'+p.line+'-'+p.index;
+const lineAction=id=>'line'+id;
+function lineBlock(id,s=stats){
+ const {plant,items}=lines[id],n=s.active[id];
+ if(n===lineSize)return null;
+ const build=k=>['source'+k,unlocked(k)?'Build '+types[k].name:names[needs[k]]];
+ if(!s.counts[plant])return build(plant);
+ if(s.ratio<1)return build(has(9)?'core':'solar');
+ if(id===chipLine&&!n){
+  if(c.pop<36)return ['city','36 residents'];
+  if(s.water<c.pop+8)return ['sourcepump','8 spare water'];
+ }
+ const item=items[n],part=item.parts.find(p=>s.active[p.line]<=p.index);
+ if(part)return [partAction(part),part.title];
+ for(const key in item.bill)if(s.free[key]<item.bill[key]){
+  if(key==='rare'&&!has(6))return ['sourcedeep',names[6]];
+  if(key==='polymer'&&s.counts.chem&&s.water<c.pop+2)return ['sourcepump','Water for polymers'];
+  return ['source'+materials[key].source,'More '+materials[key].name.toLowerCase()];
+ }
+ return null;
+}
+function productsPanel(){
+ const status=id=>stats.active[id]===lineSize?'complete':stats.active[id]?'running':'';
+ const grid=lines.map(({name},id)=>{
+  const n=stats.active[id],pin=id===c.focusLine;
+  return '<button data-do="line'+id+'" class="lineCard '+status(id)+(pin?' pinned':'')+'" aria-label="'+name+' · '+n+' of '+lineSize+(pin?' · Priority':'')+'">'+
+   (pin?icon('star'):'')+tileArt(id)+'<b>'+name+'</b>'+track(n,lineSize)+'</button>';
+ }).join('');
+ return '<header class="row spread"><div><small>'+stats.products+' / '+goalGoods+'</small><h2>Made on Mars</h2></div>'+
+  '<div class="row"><button data-do="search" class="round" aria-label="Search goods">'+icon('search')+'</button>'+closeButton()+'</div></header>'+
+  el('div','lineGrid',grid)+btn('flight',icon('earth')+(stats.spares?'Imported parts · '+stats.spares+' / mo':'All parts local')+icon('arrow'),'goodsFlight');
+}
+function searchResults(){
+ const text=lookup.trim().toLowerCase();
+ let hits=Array.from(goods.values()).filter(p=>p.title.toLowerCase().includes(text));
+ if(text)hits.sort((a,b)=>Number(!a.title.toLowerCase().startsWith(text))-Number(!b.title.toLowerCase().startsWith(text)));
+ const page=hits.slice(0,30);
+ return page.map(p=>btn(partAction(p),tileArt(p.line)+'<b>'+p.title+'</b>'+el('span',stats.active[p.line]>p.index?'mint':'',lines[p.line].name)+icon('arrow'),'partResult')).join('')+
+  (hits.length>page.length?note('First '+page.length+' of '+hits.length):hits.length?'':note('No matches'));
+}
+function searchPanel(){
+ return '<header class="row">'+backButton()+'<input id="goodsQuery" type="search" autocomplete="off" spellcheck="false" placeholder="Search '+goalGoods+' goods" aria-label="Search goods">'+closeButton()+'</header><div id="goodsResults">'+searchResults()+'</div>';
+}
+function paintIcons(root){
+ for(const canvas of root.querySelectorAll('[data-art]'))drawProduct(canvas,+canvas.dataset.art);
+}
+function openLine(id,index=-1){
+ if(panel==='line')trail.push([selectedLine,selectedItem]);
+ else trail=panel==='search'?['search']:[];
+ selectedLine=id;selectedItem=index;
+ openSheet('line');
+}
+function linePanel(){
+ const id=selectedLine,{name,items,plant}=lines[id],n=stats.active[id],pin=id===c.focusLine;
+ const index=selectedItem===-1?Math.min(n,lineSize-1):selectedItem,item=items[index];
+ const local=index<n,installed=index<c.tooling[id],block=lineBlock(id);
+ const building=types[plant].name;
+ const state=local?'Local':installed?'Paused':index===n?'Next':'Queued';
+ const amount=(key,n)=>{
+  const m=stocks[key]||{name:'Water',icon:'water',color:'#80e3ff'};
+  const source=key==='water'?'pump':key==='rare'&&!has(6)?'deep':m.source;
+  return btn('source'+source,'<i style="color:'+m.color+'">'+icon(m.icon)+'</i>'+m.name+' <b>'+n+'</b>','ingredient');
+ };
+ const materialsUsed=Object.entries(item.bill).map(([k,v])=>amount(k,v/100)).join('')+
+  (id===chipLine&&index===0?amount('water',8):'');
+ const parts=item.parts.map(p=>{
+  const made=stats.active[p.line]>p.index;
+  return btn(partAction(p),tileArt(p.line)+p.title+icon('arrow'),'component '+(made?'mint':'gold'));
+ }).join('');
+ const start=index-index%5;
+ let tabs='',list='';
+ for(let i=0;i<lineSize;i+=5){
+  tabs+='<button data-do="batch'+i+'" aria-pressed="'+(i===start)+'">'+(i+1)+'–'+(i+5)+track(n-i,5)+'</button>';
+ }
+ for(let j=start;j<start+5;j++){
+  const p=items[j],done=n>j;
+  const icons=Object.keys(p.bill).map(k=>'<i style="color:'+materials[k].color+'">'+icon(materials[k].icon)+'</i>').join('');
+  list+='<button class="productRow" data-do="item'+j+'" aria-label="'+p.title+(done?' · Local':'')+'" aria-pressed="'+(j===index)+'">'+
+    '<span class="'+(done?'mint':'')+'">'+(done?'✓':j+1)+'</span><b>'+p.title+'</b>'+icons+'</button>';
+ }
+ const next=n===lineSize?'<b class="mint">All local</b>':block?btn(block[0],block[1]+icon('arrow'),'fixLine'):
+   '<span class="making">'+(installed&&index===n?'Ready':n<c.tooling[id]?'Restarting':'Auto')+' · '+building+'</span>';
+ return '<header class="row">'+backButton('backLine')+'<h2>'+name+'</h2><b>'+n+' / '+lineSize+'</b>'+closeButton()+'</header>'+
+  '<div class="recipe"><div class="row">'+tileArt(id)+'<div><small class="'+(local?'mint':'gold')+'">'+state+' · '+building+'</small><h3>'+item.title+'</h3></div></div>'+
+  '<div class="ingredients">'+materialsUsed+'</div>'+(parts?el('div','parts',parts):'')+'</div>'+
+  '<div class="row manage">'+next+'<button class="pin" data-do="prioritize" aria-pressed="'+pin+'">'+icon('star')+(pin?'Priority':'Prioritize')+'</button></div>'+
+  '<div class="batches">'+tabs+'</div>'+list;
+}
+
 function suppliesPanel(){
  return header('','Materials')+materialKeys.map(k=>{
-  const m=materials[k],source=k==='rare'&&!has(6)?'deep':m.source;
+  const m=stocks[k],source=k==='rare'&&!has(6)?'deep':m.source;
   const name=source==='deep'?names[6]:unlocked(source)?types[source].name:names[needs[source]];
-  const why=k==='controls'&&!stats.controlsLocal?remaining(forecast(),'Chips')+' · spares':m.hint;
+  const why=m.hint;
   return '<div class="inventory"><i style="color:'+m.color+'">'+icon(m.icon)+'</i><div><b>'+m.name+'</b><p>'+why+'</p></div>'+
    '<div class="balance"><b>'+c[k]+'</b><p class="'+(stats[k]>0?'mint':stats[k]<0?'gold':'')+'">'+rateText(k)+'</p></div>'+
    (k==='blocks'?'':btn('source'+source,name,'chip'))+'</div>';
- }).join('')+btn('flight',icon('earth')+' Plan resupply');
+ }).join('')+catalogLink()+btn('flight',icon('earth')+' Plan resupply');
 }
 const supportBar=()=>el('div','bar',[1,2,3,4,5].map(n=>el('i',n<=c.support?'lit':'','')).join(''));
 function priority(){
  if(!c.founded)return ['Shelter 8 settlers'];
- if(c.won&&stats.healthy)return ['Independent','city'];
+ if(c.won&&c.independent>=26&&stats.healthy)return ['Independent','city'];
  if(c.samples.length)return ['Send '+finds[c.samples[0]].toLowerCase(),'earth'];
  if(stats.made<stats.used)return ['Add power',has(9)?'core':'solar'];
  if(stats.beds<c.pop)return ['Build homes','home'];
  if(!stats.counts.pit)return ['Open a mine','pit'];
- if(!stats.filtersLocal&&c.filters<=6)return ['Make filters','shop'];
+ if(!stats.counts.shop&&c.filters<=6)return ['Make filters','shop'];
  if(stats.water<c.pop)return ['Drill blue ice','pump'];
  if(stats.food<c.pop)return ['Grow food','garden'];
  if(stats.air<c.pop)return ['Make oxygen','air'];
  if(!stats.counts.home||c.pop>=stats.beds)return ['Build homes','home'];
  if(!stats.counts.market)return ['Open a market','market'];
- if(!stats.filtersLocal)return ['Make filters','shop'];
+ if(!stats.counts.shop)return ['Make filters','shop'];
  if(!stats.counts.works)return ['Refine ore','works'];
- if(!stats.glass)return ['Make glass','kiln'];
- if(!stats.polymer)return stats.counts.chem?['Water for polymers','pump']:['Make polymers','chem'];
+ if(!stats.gross.glass)return ['Make glass','kiln'];
+ if(!stats.gross.polymer)return stats.counts.chem?['Water for polymers','pump']:['Make polymers','chem'];
  if(!stats.counts.lab)return ['Open a lab','lab'];
  if(!has(6))return ['Deep mining','deep'];
- if(!stats.rare)return ['Mine on ore','pit'];
- if(!stats.assembly)return ['Assemble controls','board'];
+ if(!stats.gross.rare)return ['Mine on ore','pit'];
+ if(!stats.counts.board)return ['Make circuits','board'];
  if(stats.jobs<=c.pop)return ['Create jobs','market'];
- if(c.pop>=36&&!stats.controlsLocal)return stats.water<c.pop+8?['Water for chips','pump']:['Make chips','fab'];
+ if(c.pop>=36&&!stats.counts.fab)return ['Make chips','fab'];
  if(!stats.alloy)return ['Mine orange ore','pit'];
- if(c.won)return ['Independent','city'];
+ if(stats.products<goalGoods){
+  const pin=c.focusLine;
+  const ids=pin>=0?[pin,...defaultOrder]:defaultOrder;
+  for(const id of ids){
+   const block=lineBlock(id);
+   if(block?.[0].startsWith('source'))return [block[1],block[0].slice(6)];
+  }
+  return [stats.products+' / '+goalGoods+' goods','products'];
+ }
  if(c.pop<120)return [c.pop+' / 120 residents','city'];
  if(!report(34).healthy)return ['Prepare for dust','city'];
  return [c.independent+' / 26 months local','city'];
 }
 function offer(k){
- if(k==='deep'){openSheet('tech');preview=6;renderSheet();return}
- if(!unlocked(k)){
-  openSheet('tech');preview=needs[k];renderSheet();
-  sheet.querySelector('.chosen')?.scrollIntoView({block:'nearest'});return;
+ if(k==='deep'||!unlocked(k)){
+  openSheet('tech');preview=k==='deep'?6:needs[k];renderSheet();
+  revealTech();return;
  }
  choose(k);
  $('dock').querySelector('[data-tool="'+k+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -2141,9 +2825,9 @@ function dock(){
  const v=c.known.join('-')+night;
  if(v!==dockVersion){
   dockVersion=v;
-  const tools=['tunnel','solar','pit','pump','home','works','kiln','garden','air','chem','market','park','studio','lab','shop','board','fab','core','dig','clear'].filter(unlocked);
+  const tools=['tunnel','solar','pit','pump','home','works','kiln','garden','air','chem','market','park','studio','lab','shop','mill','clinic','board','fab','bay','core','dig','clear'].filter(unlocked);
   $('dock').innerHTML=tools.map(k=>'<button class="build" data-tool="'+k+'" aria-label="'+types[k].name+'">'+
-  (k==='clear'?icon('clear'):'<canvas width="124" height="92"></canvas>')+'<span>'+types[k].name+'</span>'+'<small>'+(k==='clear'?'½':Object.keys(types[k].cost).map(key=>'<i style="color:'+materials[key].color+'">'+icon(materials[key].icon)+'</i>').join(''))+'</small>'+'</button>').join('');
+  (k==='clear'?icon('clear'):'<canvas width="124" height="92"></canvas>')+'<span>'+types[k].name+'</span>'+'<small>'+(k==='clear'?'½':Object.keys(types[k].cost).map(key=>'<i style="color:'+stocks[key].color+'">'+icon(stocks[key].icon)+'</i>').join(''))+'</small>'+'</button>').join('');
   for(const b of $('dock').children){
    const k=b.dataset.tool;if(k==='clear')continue;
    g=b.firstChild.getContext('2d');g.translate(62,64);g.scale(1.2,1.2);g.lineJoin=g.lineCap='round';
@@ -2165,14 +2849,14 @@ function statusBar(){
  // With a tool selected, show the stocks needed for this particular build.
  if(keys.length){
   const available=keys.map(k=>{
-   const m=materials[k],n=c[k],value=n<10000?n:Math.floor(n/1000)+'k';
-   return '<button class="metric balance" data-kind="stock" title="'+m.name+'" aria-label="'+m.name+' '+n+'"><span style="color:'+m.color+'">'+icon(m.icon)+'</span><strong class="'+(n<bill[k]?'bad':'')+'">'+value+'</strong></button>';
+   const m=stocks[k],n=c[k],value=n<10000?n:Math.floor(n/1000)+'k';
+   return '<button class="metric balance" data-kind="'+(k==='chips'?'chips':'stock')+'" title="'+m.name+'" aria-label="'+m.name+' '+n+'"><span style="color:'+m.color+'">'+icon(m.icon)+'</span><strong class="'+(n<bill[k]?'bad':'')+'">'+value+'</strong></button>';
   }).join('');
   return available+power;
  }
  const bins=materialKeys.map((k,i)=>{
-  const capacity=[80,48,22,16,8,120][i];
-  return '<i style="height:'+clamp(c[k]/capacity*100,9,100)+'%;background:'+materials[k].color+'"></i>';
+  const capacity=[80,48,22,16,8][i];
+  return '<i style="height:'+clamp(c[k]/capacity*100,9,100)+'%;background:'+stocks[k].color+'"></i>';
  }).join('');
  return people+'<button class="metric" data-kind="stock" aria-label="Materials" title="Materials">'+el('span','gold',icon('stock'))+el('span','bins',bins)+'</button>'+power+local;
 }
@@ -2231,10 +2915,12 @@ function openSheet(name){
  $('game').classList.toggle('celebrating',panel==='won');
  if(name==='won'){tool='';setPhoto(false)}
  if(name==='flight')cargoChoice=1;
+ if(name==='products')lookup='';
  if(name==='tech')preview=c.target??tech.findIndex((_,i)=>!has(i));
  if(preview===-1)preview=0;
  for(const id of ['hud','below','dock','camera','bury','science','action'])$(id).inert=true;
  renderSheet();sheet.scrollTop=0;
+ if(name==='tech')revealTech();
  if(name==='won')frameCity(true);
  sheet.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
 }
@@ -2251,17 +2937,17 @@ function plan(){
  const covered=trip.problem?first+' low · '+dateText(trip.at):'Covered through '+dateText(trip.through);
  const tags=[Math.max(0,stats.beds-c.pop)+' beds free',c.alloy+' here',remaining(now,'Supplies'),
   stats.filtersLocal&&!now.losses['Air filters']?'Local':remaining(now,'Air filters'),
-  stats.controlsLocal&&!now.losses.Chips?'Local':remaining(now,'Chips')];
+  stats.chipsLocal&&!now.losses.Chips?'Local':remaining(now,'Chips')];
  for(const i of industrialCargo)tags[i]=c[cargoStock[i]]+' here';
  const lineItem=i=>{
-  const [name,amount,price,ic]=cargo[i],m=materials[cargoStock[i]];
+  const [name,amount,price,ic]=cargo[i],m=stocks[cargoStock[i]];
   const symbol=m?'<i style="color:'+m.color+'">'+icon(ic)+'</i>':icon(ic);
   return entry(symbol+' '+name+' × '+amount,price+' cr · '+tags[i],
    '<button class="step" aria-label="Less '+name+'" data-do="dec'+i+'" '+(!c.order[i]?'disabled':'')+'>−</button><b class="qty">'+c.order[i]+'</b>'+
    '<button class="step" aria-label="More '+name+'" data-do="inc'+i+'" '+(cost()+price>budget()?'disabled':'')+'>+</button>');
  };
  const kinds=industrialCargo.map(i=>{
-  const m=materials[cargoStock[i]];
+  const m=stocks[cargoStock[i]];
   return '<button data-do="cargo'+i+'" title="'+m.name+'" aria-label="Choose '+m.name+'" aria-pressed="'+(i===cargoChoice)+'" style="--hue:'+m.color+'">'+icon(m.icon)+(c.order[i]||'')+'</button>';
  });
  const packed=industrialCargo.reduce((n,i)=>n+c.order[i],0);
@@ -2319,22 +3005,8 @@ function poster(canvas,id){
  }
  g=old;
 }
-function dependencies(){
- const s=stats;
- if(!s.filtersLocal)return !s.counts.shop?'shop':s.ratio<1?'solar':'pit';
- if(!s.assembly)return 'board';
- if(!s.glass)return 'kiln';
- if(!s.rare)return 'pit';
- if(!s.counts.fab)return 'fab';
- if(!s.counts.works)return 'works';
- if(!s.counts.lab)return 'lab';
- if(c.pop<36)return 'home';
- if(s.water<c.pop+8&&!s.controlsLocal)return 'pump';
- return 'fab';
-}
 function cityPanel(){
  const storm=report(34),s=stats,now=forecast();
- const chipSource=s.controlsLocal?'fab':s.counts.board?dependencies():'board';
  const source=k=>unlocked(k)?types[k].name:names[needs[k]];
  const basics=[
   ['Beds','bed',s.beds,c.pop,'home'],['Jobs','jobs',s.jobs,c.pop,'market'],['Power','power',s.made,s.used,has(9)?'core':'solar'],
@@ -2344,36 +3016,35 @@ function cityPanel(){
   return '<button data-do="build'+k+'" class="'+(value<demand?'bad':'mint')+'" title="'+source(k)+'" aria-label="'+name+' '+amount+' · '+source(k)+'">'+
    '<span>'+icon(symbol)+name+'</span><strong>'+amount+'</strong></button>';
  }).join('');
- // Use net production. Imported stocks can hide a missing factory.
- const count=materialKeys.filter(k=>s[k]>0).length;
+ // Report material sources separately from the surplus after manufacturing.
+ const count=materialKeys.filter(k=>s.gross[k]>0).length;
  const rates=materialKeys.map(k=>{
-  const m=materials[k],v=s[k],label=m.name+' '+signed(v)+' / mo';
+  const m=stocks[k],v=s[k],label=m.name+' '+signed(v)+' / mo';
   return '<span title="'+label+'" role="img" aria-label="'+label+'"><span style="color:'+m.color+'">'+icon(m.icon)+'</span>'+
    '<strong class="'+(v>0?'mint':v<0?'bad':'gold')+'">'+signed(v)+'</strong></span>';
  }).join('');
- const reserve=(name,madeHere,k)=>{
+ const reserve=(name,stock,madeHere,id)=>{
   const local=madeHere&&!now.losses[name];
-  const title=name==='Supplies'?name+' · '+c.stock:name;
-  const value=local?'Local':remaining(now,name)+(name==='Chips'&&s.assembly&&!s.controlsLocal?' · 3×':'');
-  return el('div','reserve','<b>'+title+'</b>'+el('span',local?'mint':'gold',value)+
-   (k?btn('build'+k,source(k),'chip'):btn('flight','Launch','chip')));
+  const value=local?'Local':remaining(now,name)+(name==='Chips'&&s.assembly&&!s.chipsLocal?' · 3×':'');
+  return el('div','reserve','<b>'+name+' · '+stock+'</b>'+el('span',local?'mint':'gold',value)+
+   (id!=null?btn(lineAction(id),types[lines[id].plant].name,'chip'):btn('flight','Launch','chip')));
  };
  const balance=storm.made-s.used;
  return header('Local · '+s.local+'%',siteName)+track(s.local,100)+
   el('div','trial',pair(el('b','residents',icon('people')+c.pop+(c.won?'':' / 120')),
-    c.won?el('span','mint','Independent'):c.independent+' / 26 mo without imports'))+
+    c.won&&s.healthy&&storm.healthy&&c.independent>=26?el('span','mint','Independent'):c.independent+' / 26 mo without imports'))+
   el('div','needs',basics)+
-  btn('materials',el('span','row spread','Materials / mo<b>'+count+' / 6 '+icon('arrow')+'</b>')+el('span','rates',rates),'outputs')+
-  reserve('Supplies',!s.deficit&&!storm.deficit)+
-  reserve('Air filters',s.filtersLocal,s.filtersLocal?'shop':dependencies())+
-  reserve('Chips',s.controlsLocal,chipSource)+
+  btn('materials',el('span','row spread','Materials / mo<b>'+count+' / '+materialKeys.length+' '+icon('arrow')+'</b>')+el('span','rates',rates),'outputs')+
+  catalogLink()+
+  reserve('Supplies',c.stock,!s.deficit&&!storm.deficit)+
+  reserve('Air filters',c.filters,s.filtersLocal,filtersLine)+
+  reserve('Chips',c.chips,s.chipsLocal,chipLine)+
   el('div','outlook',pair(dust(c.month)?'Dust front':'Dust in '+(34-c.month%39)+' mo',el('span',balance<0?'bad':'mint',signed(balance)+' power'))+
    (s.staff<1?note('Industry staffed · '+Math.floor(s.staff*100)+'%'):'')+
-   (!s.controlsLocal&&s.counts.fab?note('Fab · 36 people, refinery, lab, glass, rare metals and 8 spare water.'):'')+
-   (c.freight&&!c.won?note('Trial starts after delivery.'):''))+
+   (c.freight?note('Trial starts after delivery.'):''))+
   el('div','row cityLinks',btn('earth','Earth projects')+btn('tech','Research'));
 }
-const examples=[['pit'],['pump'],['home'],['works','kiln'],['garden'],['market','park','studio'],['pit'],['air','chem'],['lab'],['core'],['pump','garden'],['home'],['shop'],['board'],['fab']];
+const examples=[['pit'],['pump'],['home'],['works','kiln'],['garden'],['market','park','studio'],['pit'],['air','chem'],['lab'],['core'],['pump','garden'],['home'],['shop'],['board'],['fab'],['mill'],['clinic'],['bay']];
 function drawExamples(i,x,y,scale){
  const list=examples[i];
  for(let j=0;j<list.length;j++){
@@ -2395,6 +3066,13 @@ function treePanel(){
    btn('study',c.target===preview?'Researching · '+months+' mo':months?'Research path · '+months+' mo':'Unlock now','primary',c.target===preview)))+
   (active.length?btn('bank','Bank points'):'')+btn('guide','Illustrated guide');
 }
+function revealTech(){
+ const node=sheet.querySelector('.chosen')?.getBoundingClientRect();
+ if(!node)return;
+ const top=sheet.getBoundingClientRect().top+8,bottom=sheet.querySelector('.choice').getBoundingClientRect().top-8;
+ if(node.top<top)sheet.scrollTop-=top-node.top;
+ else if(node.bottom>bottom)sheet.scrollTop+=node.bottom-bottom;
+}
 function inspect(){
  const {p,id,tunnel}=selection;
  if(tunnel){
@@ -2415,7 +3093,7 @@ function inspect(){
   (d.jobs?card(pair('Jobs',d.jobs*level)+pair('Power',signed(k==='core'?40:k==='pad'?4:-d.w*level))):'')+
   (k==='dig'?note(finds[b.sample]+' · '+b.age+' / '+b.duration):'')+
   (k==='pad'?btn('flight','Plan resupply','primary'):'')+
-  (k==='fab'&&!stats.controlsLocal?btn('city','Check production'):'')+
+  lines.map(({plant,name},i)=>plant===k?btn(lineAction(i),name+' · '+stats.active[i]+' / '+lineSize+icon('arrow')):'').join('')+
   (['dig','studio'].includes(k)?btn('earth','Earth projects'):'')+
   (canGrow(b)?btn('upgrade','Upgrade '+tokens(upgradePrice(id),true),'primary',!!shortage(upgradePrice(id))):'')+
   (k!=='pad'?btn('remove','Clear '+tokens(salvage(d.cost)),'secondary warning')+note('Drag to move'):'');
@@ -2423,7 +3101,8 @@ function inspect(){
 function menu(){
  return header(storageOK?'Autosave':'Saving unavailable',siteName)+
   (protectedSave?note('This save could not open. Restart to replace it.'):'')+btn('guide','Illustrated guide')+
-  (c.founded?btn('tech','Research')+btn('earth','Earth projects'):'')+
+  (c.founded?catalogLink()+btn('tech','Research')+btn('earth','Earth projects'):'')+
+  (c.originalWin?note('✓ Independent under the original charter'):'')+
   card(note('Drag land to pan · Pinch to zoom')+note('Drag buildings to move · Draw curved tunnels'))+
   c.history.map(([date,text])=>entry(text,date,'')).join('')+
   (window.webkit?.messageHandlers?.closeCity?btn('exit','Landing sites'):sites.map(([id,n],i)=>i===siteIndex?'':btn('site'+i,n)).join(''))+
@@ -2432,10 +3111,16 @@ function menu(){
 function renderSheet(){
  const top=sheet.scrollTop,prior=sheet.contains(document.activeElement)?document.activeElement.dataset.do:null;
  sheet.classList.toggle('modal',c.due);
- sheet.innerHTML=({materials:suppliesPanel,flight:plan,tech:treePanel,city:cityPanel,earth:earthPanel,menu,tile:inspect,
+ sheet.classList.toggle('production',['products','line','search'].includes(panel));
+ if(panel==='search'&&$('goodsQuery')){
+  $('goodsResults').innerHTML=searchResults();paintIcons($('goodsResults'));return;
+ }
+ sheet.innerHTML=({products:productsPanel,search:searchPanel,line:linePanel,materials:suppliesPanel,flight:plan,tech:treePanel,city:cityPanel,earth:earthPanel,menu,tile:inspect,
   won:()=>label(siteName+' · 26 months without imports')+'<h2>Independent</h2>'+btn('close','Keep building','primary'),
   reset:()=>header(siteName,'Erase this city?')+btn('menu','Cancel')+btn('erase','Restart','secondary warning')})[panel]()
   .replace('data-do="close"><svg','aria-label="Close" data-do="close"><svg');
+ if(panel==='search')$('goodsQuery').value=lookup;
+ paintIcons(sheet);
  if(panel==='earth')sheet.querySelectorAll('.show canvas').forEach(poster);
  if(panel==='tech'){
   sheet.querySelectorAll('.node canvas').forEach((a,i)=>{
@@ -2448,9 +3133,13 @@ function renderSheet(){
 }
 </script>
 <script>
+sheet.addEventListener('input',e=>{
+ if(e.target.id==='goodsQuery'){lookup=e.target.value;renderSheet();sheet.scrollTop=0}
+});
 sheet.addEventListener('change',e=>{
  if(e.target.id==='auto')c.auto=e.target.checked;
- if(e.target.id==='manual')c.skip=e.target.checked;
+ else if(e.target.id==='manual')c.skip=e.target.checked;
+ else return;
  save();update();
 });
 sheet.addEventListener('click',e=>{
@@ -2466,10 +3155,25 @@ sheet.addEventListener('click',e=>{
   save();update();return;
  }
  if(c.due)return;
+ if(a==='search'){openSheet('search');$('goodsQuery').focus();return}
+ if(a.startsWith('line')){openLine(Number(a.slice(4)));return}
+ if(a.startsWith('part')){openLine(...a.slice(4).split('-').map(Number));return}
+ if(a==='backLine'){
+  const prev=trail.pop();
+  if(!prev||prev==='search')openSheet(prev||'products');
+  else{[selectedLine,selectedItem]=prev;openSheet('line')}
+  return;
+ }
+ if(a.startsWith('batch')){selectedItem=Number(a.slice(5));renderSheet();return}
+ if(a.startsWith('item')){selectedItem=Number(a.slice(4));renderSheet();return}
+ if(a==='prioritize'){
+  c.focusLine=c.focusLine===selectedLine?-1:selectedLine;
+  stats=report();update();save();return;
+ }
  if(a==='guide'){fieldGuide(0);return}
  if(a==='close')hideSheet();
  else if(a.startsWith('source'))offer(a.slice(6));
- else if(a.startsWith('preview')){preview=Number(a.slice(7));renderSheet()}
+ else if(a.startsWith('preview')){preview=Number(a.slice(7));renderSheet();revealTech()}
  else if(a==='study'||a==='bank'){
   c.target=a==='bank'?null:preview;research();hideSheet();save();update();
  }else if(a.startsWith('build')){
@@ -2555,7 +3259,10 @@ $('mission').onclick=()=>{
  if(!c.founded){recenter();return}
  const [,k]=priority();if(types[k]||k==='deep')offer(k);else openSheet(k);
 };
-$('metrics').onclick=e=>openSheet(e.target.closest('[data-kind]')?.dataset.kind==='stock'?'materials':'city');
+$('metrics').onclick=e=>{
+ const kind=e.target.closest('[data-kind]')?.dataset.kind;
+ if(kind==='chips')openLine(chipLine);else openSheet(kind==='stock'?'materials':'city');
+};
 $('science').onclick=()=>openSheet('tech');
 $('earth').onclick=()=>openSheet('flight');
 $('scrim').onclick=hideSheet;
@@ -2657,6 +3364,7 @@ action.addEventListener('wheel',e=>{
  zoomBy(Math.exp(-clamp(e.deltaY,-120,120)*.0027),e.clientX,e.clientY);
 },{passive:false});
 addEventListener('keydown',e=>{
+ if(e.target.id==='goodsQuery'&&e.key!=='Escape')return;
  if(gesture){
   if(e.key==='Escape')cancelGesture();
   return;
@@ -2720,7 +3428,7 @@ function fieldGuide(page){
  if(c.due)return;cancelGesture();
  const prev=g,lighting=night;
  night=false;
- atlas.width=1320;atlas.height=page===0?1980:2130;
+ atlas.width=1320;atlas.height=page===0?2280:2160;
  g=atlas.getContext('2d');
  g.lineCap=g.lineJoin='round';g.textBaseline='middle';
  const white='#fff7e7',sky='#7ad8ff',mint='#7ee4b4',amber='#ffbf71',muted='#b2c6d7',navy='#101d30';
@@ -2785,7 +3493,7 @@ function fieldGuide(page){
    const x=682+i*212;model(k,x,295,1.3);
    text(types[k].name,x,352,22,white,700,'center');
   }
-  const pos=id=>[238+(id%3)*422,484+Math.floor(id/3)*245+(id>=12?55:0)];
+  const pos=id=>[238+(id%3)*422,484+Math.floor(id/3)*245+(id>=12?55:0)+(id>=15?55:0)];
   for(let i=0;i<3;i++){
    const [x]=pos(i);
    text(['01    INDUSTRY','02    LIFE SUPPORT','03    SETTLEMENT'][i],x,438,23,colors[i],800,'center');
@@ -2814,7 +3522,8 @@ function fieldGuide(page){
    const [x,y]=pos(id);
    arrow(x+211,y+87,mint);
   }
-  const captions=['Shallow mines','Ice pumps','Pressurized homes','Refineries  ·  Kilns  ·  Level 2','Greenhouse farms','Markets  ·  Parks  ·  Studios','Rare metals on ore','Oxygen  ·  Polymers','Research labs','Dustproof reactors','+50% water and food','Level 3  ·  Faster growth','Workshop  ·  Air filters','Circuits  ·  3× tray life','Chip fab  ·  Local controls'];
+  text('05    SPECIALISTS',57,1770,23,amber,800);
+  const captions=['Shallow mines','Ice pumps','Pressurized homes','Refineries  ·  Kilns  ·  Level 2','Greenhouse farms','Markets  ·  Parks  ·  Studios','Rare metals on ore','Oxygen  ·  Polymers','Research labs','Dustproof reactors','+50% water and food','Level 3  ·  Faster growth','Workshop  ·  Air filters','Circuits  ·  3× chip life','Chip fab  ·  Local wafers','Mill  ·  Clothing and suits','Clinic  ·  Medical equipment','Robotics  ·  Rovers and cranes'];
   for(let i=0;i<tech.length;i++){
    const [x,y]=pos(i),color=colors[i%3];
    panelBox(x-184,y,368,181,22,grad(0,y,0,y+181,'#263d55','#1a2d43'),color+'70');
@@ -2822,21 +3531,21 @@ function fieldGuide(page){
    text(tech[i][1]+' pts',x+158,y+34,20,color,700,'right');
    glow(x,y+98,103,color+'24');drawExamples(i,x,y+116,i===11?1.02:i===5?1.26:1.17);
    text(captions[i],x,y+156,21,color,650,'center');
-   if(i>=12)text('+ '+tech[i][2].filter(n=>n<12).map(n=>names[n]).join(' · '),x,y+202,18,muted,600,'center');
+   if(i>=12)text('+ '+tech[i][2].filter(n=>i>=15||n<12).map(n=>names[n]).join(' · '),x,y+202,18,muted,600,'center');
   }
-  panelBox(54,1744,1212,181,26,grad(0,1744,1000,1925,'#203d4b','#19344a'),'#4e7c7b');
-  text('INDEPENDENCE',92,1789,21,mint,800);
-  text('120 residents  ·  26 months',91,1843,40,white,750);
-  text('Local food, water, air, power, industry and jobs. Even in dust.',92,1886,23,muted,500);
-  village(1054,1847,.62);
+  panelBox(54,2044,1212,181,26,grad(0,2044,1000,2225,'#203d4b','#19344a'),'#4e7c7b');
+  text('INDEPENDENCE',92,2089,21,mint,800);
+  text('120 residents  ·  500 goods  ·  26 months',91,2143,37,white,750);
+  text('Local materials, life support and jobs through dust.',92,2186,23,muted,500);
+  village(1072,2147,.61);
  }else{
   function amounts(bill,x,y){
    const items=Object.entries(bill);
    const w=items.length===4?51:60;
    for(const [i,[k,n]] of items.entries()){
     const a=x+w*(i-(items.length-1)/2);
-    g.save();g.translate(a-23,y-10);g.scale(.86,.86);g.strokeStyle=materials[k].color;g.lineWidth=2.5;
-    g.stroke(new Path2D(iconPaths[materials[k].icon]));g.restore();
+    g.save();g.translate(a-23,y-10);g.scale(.86,.86);g.strokeStyle=stocks[k].color;g.lineWidth=2.5;
+    g.stroke(new Path2D(iconPaths[stocks[k].icon]));g.restore();
     text(n,a+2,y+1,19,white,700);
    }
   }
@@ -2852,12 +3561,14 @@ function fieldGuide(page){
    ['market','Market','Public halls','8 jobs']
   ];
   text('ARCADIA    /    BASE YIELDS',62,214,20,muted,750);
-  for(const [i,k] of materialKeys.entries()){
-   const m=materials[k];
-   g.save();g.translate(63+i*205,2054);g.scale(1.2,1.2);
+  text('MATERIALS',64,2070,18,muted,750);text('GOODS',1088,2070,18,muted,750);
+  line('#7b95b788',1,1050,2056,1050,2130);
+  for(const [i,k] of [...materialKeys,'chips'].entries()){
+   const m=stocks[k];
+   g.save();g.translate(63+i*205,2092);g.scale(1.2,1.2);
    g.strokeStyle=m.color;g.lineWidth=2;
    g.stroke(new Path2D(iconPaths[m.icon]));g.restore();
-   text(m.name,102+i*205,2070,23,m.color,700);
+   text(m.name,102+i*205,2108,23,m.color,700);
   }
   ['Level 1','Level 2','Level 3'].forEach((t,i)=>{
    text(t,cols[i],193,26,colors[i],750,'center');
@@ -2875,8 +3586,8 @@ function fieldGuide(page){
    }
   }
   text('SINGLE LEVEL',60,1475,22,amber,800);
-  ['tunnel','dig','park','studio','lab','core','shop','kiln','chem','board','fab'].forEach((k,i)=>{
-   const x=i===10?660:166+i%5*247,y=1510+Math.floor(i/5)*175;
+  ['tunnel','dig','park','studio','lab','core','shop','kiln','chem','board','fab','mill','clinic','bay'].forEach((k,i)=>{
+   const x=i>=10?290+(i-10)*247:166+i%5*247,y=1510+Math.floor(i/5)*175;
    panelBox(x-112,y,224,171,18,'#20364b');
    model(k,x,y+77,1.13);text(types[k].name,x,y+115,23,white,700,'center');
    amounts(types[k].cost,x,y+148);

@@ -38,6 +38,17 @@ try{
   assert(await page.evaluate(()=>c.tunnels.length===1&&c.blocks<48&&c.alloy<80));
   await tap('[data-cam=undo]');
   assert(await page.evaluate(()=>!c.tunnels.length&&c.alloy===80));
+  await tap('[data-tool=tunnel]');
+  await tap('[aria-label="Materials"]');
+  assert.equal(await page.locator('.inventory').count(),5);
+  await tap('.catalog');
+  await tap('[data-do=line17]');
+  await tap('[data-do=prioritize]');
+  await tap('[data-do=part16-2]');
+  assert.equal(await page.locator('.recipe h3').innerText(),'Silicon wafers');
+  await tap('[data-do=backLine]');
+  await page.screenshot({path:'gallery/webkit-chips.png'});
+  await tap('[data-do=close]');
   await tap('[data-tool=solar]');
   await at(1.235,.117);
   assert.equal(await page.evaluate(()=>stats.made),18);
@@ -83,6 +94,7 @@ try{
   await page.close();
   page=await openCity(saved);
   assert.deepEqual(await page.evaluate(()=>[c.buildings[1],c.tunnels.at(-1).path,cost(),c.due,panel]),[placed,tunnel,100,true,'flight']);
+  assert.equal(await page.evaluate(()=>c.focusLine),17);
   await page.screenshot({path:'gallery/webkit-request.png'});
   const stores=await page.evaluate(()=>[c.glass,c.polymer]);
   await tap('[data-do=request]');
@@ -102,7 +114,7 @@ try{
   await tap('[data-do=erase]');
   assert(await page.evaluate(()=>!protectedSave&&!JSON.parse(window.saved).founded));
   assert.deepEqual(errors,[]);
-  console.log('WebKit touch, free placement, curved tunnels, reduced motion, save bridge, request and arrival passed');
+  console.log('WebKit touch, goods, component links, priority, free placement, tunnels, reduced motion, save bridge, request and arrival passed');
 }finally{
   await browser.close();
 }

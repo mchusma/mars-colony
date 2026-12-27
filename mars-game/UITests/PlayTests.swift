@@ -152,8 +152,23 @@ final class PlayTests: XCTestCase {
         picture("city-tunnel")
         pressCityControl(alloy)
         XCTAssertTrue(command("Deep mining").waitForExistence(timeout: 10))
-        XCTAssertTrue(command("Microchips").exists)
+        XCTAssertFalse(command("Microchips").exists)
         picture("city-materials")
+    }
+
+    func testFinishedGoods() {
+        app.launch()
+        tap(command("Build a city"), "city mode")
+        pressCityControl(command("Bury Starship"))
+        pressCityControl(command("Materials"))
+        pressCityControl(cityControl("Made on Mars"))
+        XCTAssertTrue(command("Search goods").waitForExistence(timeout: 10))
+        picture("city-products")
+        pressCityControl(cityControl("Chips · 0 of 25"))
+        XCTAssertTrue(command("Microchips").waitForExistence(timeout: 10))
+        XCTAssertTrue(cityControl("Silicon wafers").exists)
+        XCTAssertTrue(cityControl("Circuit boards").exists)
+        picture("city-chips")
     }
 
     func testTheOpening() {

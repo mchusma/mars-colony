@@ -33,11 +33,11 @@ try{
   await doTap('close');
   await tap('#bury');
   await phone.getByRole('button',{name:'People 8',exact:true}).tap();
-  assert.deepEqual(await phone.locator('.rates strong').allInnerTexts(),['0','+2','0','0','0','-3']);
-  assert.match(await phone.locator('.outputs').innerText(),/1 \/ 6/);
+  assert.deepEqual(await phone.locator('.rates strong').allInnerTexts(),['0','+2','0','0','0']);
+  assert.match(await phone.locator('.outputs').innerText(),/1 \/ 5/);
   await snap(phone,'first-production');
   await tap('.outputs');
-  assert.equal(await phone.locator('.inventory').count(),6);
+  assert.equal(await phone.locator('.inventory').count(),5);
   await doTap('sourcekiln');
   assert(await phone.evaluate(()=>panel==='tech'&&names[preview]==='Smelting'));
   await doTap('close');
@@ -53,8 +53,31 @@ try{
     ['Alloy 68','Glass 19','Power +18']);
   await snap(phone,'first-solar');
   await phone.getByRole('button',{name:'Glass 19',exact:true}).tap();
-  assert.equal(await phone.locator('.inventory').count(),6);
+  assert.equal(await phone.locator('.inventory').count(),5);
   await snap(phone,'materials');
+  assert(!/Chips/.test(await phone.locator('#sheet').innerText()));
+  await doTap('products');
+  assert.equal(await phone.locator('.lineCard').count(),20);
+  await snap(phone,'goods');
+  await doTap('line17');
+  assert.match(await phone.locator('.recipe').innerText(),/Silicon wafers/);
+  assert.match(await phone.locator('.recipe').innerText(),/Circuit boards/);
+  await snap(phone,'chips');
+  await doTap('part16-2');
+  assert.equal(await phone.locator('.recipe h3').innerText(),'Silicon wafers');
+  await doTap('backLine');
+  await doTap('prioritize');
+  assert.equal(await phone.evaluate(()=>c.focusLine),17);
+  await doTap('backLine');
+  await doTap('search');
+  await phone.locator('#goodsQuery').fill('habitat comp');
+  await phone.locator('.partResult').tap();
+  assert.equal(await phone.locator('.recipe h3').innerText(),'Habitat computers');
+  await doTap('batch0');
+  await doTap('item3');
+  assert.equal(await phone.locator('.recipe h3').innerText(),'Status displays');
+  await doTap('backLine');
+  assert.equal(await phone.locator('#goodsQuery').inputValue(),'habitat comp');
   await doTap('close');
   await tap('[data-cam=undo]');
   assert.deepEqual(await phone.evaluate(()=>[c.alloy,c.glass]),[80,22]);
@@ -100,7 +123,7 @@ try{
   await doTap('inc1');
   assert(await phone.locator('[data-do=inc1]').isDisabled());
   await doTap('request');
-  assert.equal(await phone.evaluate(()=>c.freight.at),14);
+  assert.deepEqual(await phone.evaluate(()=>[c.freight.at,c.focusLine]),[14,17]);
   await phone.evaluate(()=>{for(let i=0;i<6;i++)month()});
   assert.deepEqual(await phone.evaluate(()=>[c.freight,c.pop,c.visits]),[null,12,1]);
   await tap('[data-cam=plus]');await tap('[data-cam=turn]');
@@ -218,7 +241,7 @@ try{
   const legacy=await p.evaluate(()=>{
     const old=start(0);
     for(const k of ['blocks','glass','polymer','rare'])delete old[k];
-    for(const key of ['version','filters','controls','tunnels','buildings','visits','shows'])delete old[key];
+    for(const key of ['version','filters','chips','tunnels','buildings','visits','shows'])delete old[key];
     old.tiles=Array(N*N).fill(null);
     for(const [x,y,k,t=1] of [[0,0,'pad'],[1,0,'road'],[2,0,'pit',2],[4,3,'road'],[5,3,'solar'],[-1,2,'dig']]){
       old.tiles[at(x,y)]={k,t,age:k==='dig'?2:0};
@@ -231,7 +254,7 @@ try{
     const pit=c.buildings.find(b=>b.k==='pit');
     const wasConnected=connected.has(offline);
     const alloy=c.alloy;month();
-    return [due.due,due.next,due.order,pit.t,wasConnected,c.tunnels.length,activeTunnels.length,c.alloy-alloy,c.visits,c.freight,c.filters,c.controls];
+    return [due.due,due.next,due.order,pit.t,wasConnected,c.tunnels.length,activeTunnels.length,c.alloy-alloy,c.visits,c.freight,c.filters,c.chips];
   });
   assert.deepEqual(legacy,[true,8,[1,1,2,0,0,0,0,0,0],2,false,2,1,86,1,null,51,153]);
   // A prior free-placement save keeps every bend, the price paid and cargo in transit.
@@ -242,11 +265,19 @@ try{
     for(const key of ['tunnels','blocks','glass','polymer','rare'])delete old[key];
     const city=restoreCity(old);
     return [city.version,city.tunnels[0],city.order,city.freight.load,city.glass,
-      restoreCity({...city,version:4}),restoreCity({...city,rare:-1})];
+      restoreCity({...city,version:5}),restoreCity({...city,rare:-1})];
   });
-  assert.deepEqual(existing,[3,{path:[{x:0,y:0},{x:.4,y:1.83},{x:1.36,y:2.12}],paid:{alloy:3}},
+  assert.deepEqual(existing,[4,{path:[{x:0,y:0},{x:.4,y:1.83},{x:1.36,y:2.12}],paid:{alloy:3}},
     [0,1,0,1,0,0,0,0,0],[0,2,0,0,1,0,0,0,0],22,null,null]);
-  console.log('Legacy stops, drafts, flight, floors and detached tunnels passed');
+  const migration=await p.evaluate(()=>{
+    const old={...start(0),version:3,controls:64,independent:26,won:true};
+    for(const key of ['tooling','chips','remainder','focusLine'])delete old[key];
+    const city=restoreCity(old);
+    return [city.version,city.chips,city.tooling.every(n=>n===0),city.won,city.originalWin,city.independent,
+      restoreCity({...city,tooling:[25]}),restoreCity({...city,focusLine:20}),restoreCity({...city,remainder:[0,0,0,0,100]})];
+  });
+  assert.deepEqual(migration,[4,64,true,false,true,0,null,null,null]);
+  console.log('Legacy stops, drafts, flight, floors, detached tunnels and chip stocks passed');
   const data=await p.evaluate(()=>{
     function check(v,message){if(!v)throw Error(message)}
     const build=(x,y,k)=>{
@@ -302,49 +333,97 @@ try{
     // A mature city exercises industry dependencies, Earth projects and long dust windows.
     reset(0);c.science=500;for(const k of materialKeys)c[k]=5000;c.target=14;research();
     check(has(14)&&has(12)&&has(13)&&!has(5),'prerequisites');
-    c.target=5;research();
+    for(const id of [5,15,16,17]){c.target=id;research()}
     check(c.known.length===tech.length,'tech tree');
     for(const path of [
       [[0,0],[-1,.3],[-2.6,1.8],[-3.7,.1],[-3,-2.6],[-1,-2.6],[.5,-2.6],[2,-3.7],[4,-2.3],[3.5,-.5],[2.1,.3],[2.2,1.5],[1.5,3.2],[-1,3.4],[-2,2.7],[-2.2,1.3]],
       [[0,0],[.8,-1.4],[.4,-2.6]],[[0,0],[.4,1.6],[1.6,3.2]]
     ])check(bore(path.map(([x,y])=>point(x,y))),'tunnel construction');
     for(const [k,x,y,t=1] of [
-      ['pit',2,0],['pump',-2,0,2],['works',3,.6,2],['shop',3.35,-1.65],['fab',2.8,-2.94],
+      ['pit',2,0,2],['pump',-2,0,2],['works',3,.6,2],['shop',3.35,-1.65],['fab',2.8,-2.94],
       ['core',1.7,-2.54],['lab',.9,-3.2],['air',-1.18,-1.8,2],['garden',-2.45,1.1,2],
       ['garden',-2.63,-.94,2],['park',-1.2,2.28],['home',-.54,1.1,3],['market',.12,2.3,2],
       ['home',-1.3,3.27,3],['home',1,1.32,3],['studio',-.2,-1.3],['home',1.8,-.95,3],
       ['board',-2.5,-2],['solar',-3.87,-1.4],['solar',-4.24,-.37],['solar',-4.3,.7],
-      ['kiln',3.81,1.67],['chem',-1.16,-.54],['core',1.9,2.66],['pump',2,-3.74,2],['air',-.49,3.93,2],['market',1.13,3.95]
+      ['kiln',3.81,1.67],['chem',-1.16,-.54],['core',1.9,2.66],['pump',2,-3.74,2],['air',-.49,3.93,2],['market',1.13,3.95],
+      ['mill',-4.68,-2.54],['clinic',2.72,3.9],['bay',4.73,-.55]
     ]){
       const id=build(x,y,k);
       for(let i=1;i<t;i++)upgrade(id);
     }
     c.pop=120;c.month=20;c.next=34;tool='';hideSheet();rebuild();
+    check(materialKeys.length===5&&!materialKeys.includes('chips')&&goods.size===500,'feedstocks and goods');
+    check(lines.length===20&&lines.every(l=>l.items.length===25),'catalog size');
+    for(const line of lines)for(const item of line.items){
+      check(goods.get(item.title)===item,'duplicate product '+item.title);
+      check(Object.keys(item.bill).length&&Object.entries(item.bill).every(([k,n])=>materialKeys.includes(k)&&n>0),'bad recipe '+item.title);
+      check(item.parts.every(p=>p.line<item.line),'circular part '+item.title);
+    }
+    check(!stats.healthy&&stats.products===0&&stats.spares===15,'the buildings alone cannot win');
+    const single={...c,focusLine:1,tooling:c.tooling.slice(),remainder:c.remainder.slice(),pop:8};
+    const lone={...output(),jobs:8,counts:{shop:1}};
+    const first=capacity(lone,8,0,single,true);consume(single,first);
+    check(first.active[0]===1&&first.products===1,'first filter takes priority');
+    const next=capacity(lone,8,1,single,true);consume(single,next);
+    check(next.active[1]===1&&next.active[0]===1,'pinned tools take the next slot');
+    check(single.remainder[0]===99&&next.free.alloy%100===99,'lost fractional alloy');
+    const saved=restoreCity(JSON.parse(JSON.stringify(single)));
+    check(saved.tooling[1]===1&&saved.focusLine===1&&saved.remainder[0]===99,'lost work during save');
+    c.tooling.fill(25);c.tooling[19]=24;rebuild();
+    check(!stats.healthy&&stats.products===499&&stats.local===99&&stats.spares===1,'one missing product');
+    check(capacity(output(),120,34,c,true).products===500&&c.tooling[19]===24,'commission did not preview');
+    c.tooling[19]=25;rebuild();
     check(stats.healthy,'late city '+JSON.stringify(stats));
     check(materialKeys.every(k=>stats[k]>0),'missing output');
-    // Drinking water first, then eight units for the fab and two for polymers.
+    const weak=capacity({...output(),rare:2},120,34);
+    check(!weak.healthy&&weak.products<500&&weak.spares>0,'rare metal stock hides insufficient mining');
+    const dark=capacity({...output(),firm:0,dust:0},120,34);
+    check(dark.products===0&&!dark.healthy,'unpowered products');
+    // Drinking water first, then two units for polymers and eight for chips.
     const supply=output();
     for(let extra=-1;extra<=11;extra++){
       const result=capacity({...supply,water:c.pop+extra},c.pop,34);
-      const fabWater=extra>=8?8:0,chemWater=extra-fabWater>=2?2:0;
+      const chemWater=extra>=2?2:0,fabWater=extra>=10?8:0;
       check(result.water===c.pop+extra-fabWater-chemWater,'drinking water allocation');
-      check(result.controlsLocal===!!fabWater&&result.polymer===(chemWater?3:0),'industrial water');
+      check(result.chipsLocal===!!fabWater&&result.gross.polymer===(chemWater?300:0),'industrial water');
       check(result.healthy===(extra>=10),'independence before all materials are local');
     }
     for(const [machine,k] of [['chem','polymer'],['kiln','glass'],['pit','rare']]){
       const id=c.buildings.findIndex(b=>b?.k===machine);
       demolish(id);check(!stats.healthy&&!stats[k],machine+' still producing');
-      if(machine!=='chem')check(!stats.controlsLocal,'chips require glass and rare metals');
+      if(machine!=='chem')check(!stats.chipsLocal,'chips require glass and rare metals');
       undoEdit();check(stats.healthy,'plant undo');
     }
+    for(const machine of ['mill','clinic','bay','lab','board','works','shop']){
+      const i=c.buildings.findIndex(b=>b?.k===machine);
+      demolish(i);check(stats.products<500&&!stats.healthy&&stats.spares>0,'missing '+machine);
+      if(['lab','board','works','shop'].includes(machine))check(!stats.chipsLocal,'missing chip supplier '+machine);
+      undoEdit();check(stats.products===500,'restore '+machine);
+    }
     const fab=c.buildings.findIndex(b=>b.k==='fab');
-    demolish(fab);check(stats.controlUse===1&&!stats.controlsLocal,'imported chips');
-    c.controls=2;check(!safeCycle(),'do not skip with 2 months left');
-    undoEdit();check(stats.controlsLocal&&stats.controlUse===0,'local controllers');
+    demolish(fab);check(stats.chipUse===1&&!stats.chipsLocal,'imported chips');
+    c.chips=2;check(!safeCycle(),'do not skip with 2 months left');
+    undoEdit();check(stats.chipsLocal&&stats.chipUse===0,'local controllers');
     tick(3);check(c.support===4&&c.shows.includes(1),'first harvest');
     tick(11);check(!c.due&&c.next===60,'safe window during dust');
-    tick(12);check(c.won&&c.support===5,'26 month trial');
+    tick(11);check(c.independent===25&&!c.won,'trial ended early');
+    const clinic=c.buildings.findIndex(b=>b?.k==='clinic');
+    demolish(clinic);tick(1);
+    check(!c.won&&!c.independent&&stats.products<500,'supply interruption must reset the trial');
+    undoEdit();check(stats.healthy,'clinic repair');
+    tick(26);check(c.won&&c.support===5,'26 month trial');
     hideSheet();
+    // Winning on a manual stop must not erase the request or the celebration.
+    const finished=structuredClone(c);
+    c.won=false;c.independent=25;c.skip=true;c.next=c.month+1;
+    tick(1);check(c.won&&c.due&&c.celebrate&&panel==='flight','launch and trial overlap');
+    c=restoreCity(JSON.parse(JSON.stringify(c)));
+    request(true);check(!c.celebrate&&panel==='won','deferred celebration lost on reload');
+    hideSheet();
+    c.won=false;c.independent=25;c.freight={at:c.month+2,load:[0,1,0,0,0,0,0,0,0]};
+    tick(2);check(!c.won&&!c.independent&&!c.freight,'arrival month counted as local');
+    tick(1);check(c.independent===1,'trial did not restart');
+    c=finished;rebuild();
     c.skip=true;tick(14);check(c.due,'manual request override');request(true);
     const level=c.support;tick(3);check(c.support===level,'no premiere replay reward');
     return [c.pop,c.known.length];
@@ -356,17 +435,17 @@ try{
   await p.locator('[data-cam=sun]').click();
   await snap(p,'night');
   // Carry the actual clock to the next delivery boundary. The planner must
-  // predict supplies, filters and all six materials, even after crew return, shortages or new floors.
+  // predict supplies, filters, finished chips and all five materials, even after crew return, shortages or new floors.
   const cases=await p.evaluate(()=>{
     let count=0;
     function check(ok,msg){if(!ok)throw Error(msg+' case '+count)}
-    for(const pop of [8,11,23])for(const site of [0,4])for(const month0 of [8,34])for(const filters of [1,9,37])for(const controls of [9,95])for(const cargo of [0,1]){
+    for(const pop of [8,11,23])for(const site of [0,4])for(const month0 of [8,34])for(const filters of [1,9,37])for(const chips of [9,95])for(const cargo of [0,1]){
       c=start(site);c.founded=true;c.month=c.next=month0;
-      c.pop=pop;c.stock=177;c.filters=filters;c.controls=controls;
-      c.known=[0,1,2,3,4,5,7,8];c.target=11;c.science=10;
+      c.pop=pop;c.stock=177;c.filters=filters;c.chips=chips;
+      c.known=[0,1,2,3,4,5,7,8,12];c.target=11;c.science=10;
       c.buildings.push(...[
         ['home',1,0],['market',1,1],['park',0,1],['solar',-1,0],
-        ['pump',-2,0],['garden',-1,-1],['air',0,-1],['pit',1,-1],['dig',-1,2]
+        ['pump',-2,0],['garden',-1,-1],['air',0,-1],['pit',1,-1],['dig',-1,2],['shop',-.44,.96],['kiln',1.4,0]
       ].map(([k,x,y])=>({k,x,y,t:1,age:0,...(k==='dig'?{sample:0,duration:4}:{})})));
       c.tunnels=[{path:[point(0,0),point(-2,0)],paid:{alloy:2,blocks:3}},{path:[point(0,0),point(-1,2)],paid:{alloy:2,blocks:3}}];
       c.due=true;c.order=[1,0,1,2,1,0,1,1,0];rebuild();
@@ -378,8 +457,9 @@ try{
         if(c.due)request(true);
         month();if(c.shortage&&!firstShortage)firstShortage=c.month;
       }
-      check(trip.people===c.pop&&trip.reserve===c.stock&&trip.filters===c.filters&&trip.controls===c.controls,'projection diverged');
+      check(trip.people===c.pop&&trip.reserve===c.stock&&trip.filters===c.filters&&trip.chips===c.chips,'projection diverged');
       check(materialKeys.every((k,i)=>c[k]===trip.materials[i]),'material forecast diverged');
+      check(trip.tooling.every((n,i)=>n===c.tooling[i])&&trip.remainder.every((n,i)=>n===c.remainder[i]),'manufacturing forecast diverged');
       const first=Math.min(...['Supplies','Air filters','Chips'].map(k=>trip.losses[k]||Infinity));
       check(firstShortage===(Number.isFinite(first)?first:0),'wrong warning date');
       count++;
@@ -421,7 +501,11 @@ try{
       if(c.due){
         if(c.month===8)c.order=[1,3,1,2,0,0,1,0,0];
         else if(c.month===34)c.order=[0,1,1,0,2,0,0,1,0];
-        else c.order=[1,0,0,0,2,0,0,0,0];
+        else{
+          const chips=stats.chipsLocal?0:2;
+          c.order=[0,0,1,0,chips,0,0,0,0];
+          if(cost()+20<=budget())c.order[0]=1;
+        }
         check(cost()<=budget(),'draft exceeds budget');
         request(false);requests++;
       }
@@ -456,7 +540,7 @@ try{
     found();capture(0,'Buried Starship',2.76);
     tunnel([0,0],[-.48,1.32],[-2.8,1.82],[-3.1,-.12],[-2.63,-1.36]);
     build('solar',-3.75,1.65);build('dig',-1,2);
-    learn(0);build('pit',2,.08);
+    learn(0);const mine=build('pit',2,.08);
     learn(1);sendFind();build('pump',-2,0);
     learn(2);const homes=[build('home',1.07,-.33)];capture(1,'First mine',1.4);
     learn(4);const farms=[build('garden',-2.15,1.24)];
@@ -473,7 +557,7 @@ try{
     build('studio',2.5,-2.59);
     capture(2,'Studio district',1.05);
     learn(8);build('lab',-1.75,-2);
-    learn(6);expand(works);
+    learn(6);expand(works);expand(mine);
     learn(9);build('core',-3.12,-1.94);
     build('core',.08,1.96);
     learn(10);learn(11);
@@ -485,15 +569,19 @@ try{
     for(const id of homes)expand(id,3);
     learn(13);build('board',.73,3.55);
     learn(14);build('fab',1.56,3);
+    learn(15);build('mill',-3.85,-.94);
+    learn(16);build('clinic',-2.17,-3.26);
+    learn(17);build('bay',3.68,-1.42);
     while(!c.won)step();
-    check(c.known.length===15,'incomplete research');
+    check(c.known.length===18,'incomplete research');
     check(!c.due&&c.independent>=26&&c.visits===requests,'dependent');
     check(materialKeys.every(k=>stats[k]>0&&report(34)[k]>0),'imported construction materials');
-    check(stats.filtersLocal&&stats.controlsLocal&&stats.healthy&&report(34).healthy,'local industry');
+    check(stats.filtersLocal&&stats.chipsLocal&&stats.healthy&&report(34).healthy,'local industry');
+    check(stats.products===500&&!stats.spares&&c.tooling.every(n=>n===25),'all 500 products');
     check(c.shows.length>0&&c.sent.length>0,'Earth support');
     check(panel==='won','missing independence view');
     capture(3,'Independence',.94);
-    return {album:album.toDataURL().split(',')[1],requests,history,months:c.month,residents:c.pop};
+    return {album:album.toDataURL().split(',')[1],requests,history,products:stats.products,months:c.month,residents:c.pop};
   });
   writeFileSync('gallery/journey.png',Buffer.from(run.album,'base64'));
   delete run.album;
@@ -519,10 +607,19 @@ try{
     await snap(fresh,'compact-'+width);
     if(width<400){
       await fresh.locator('#metrics .metric').first().tap();
-      assert.match(await fresh.locator('.outputs').innerText(),/6 \/ 6/);
-      assert.equal(await fresh.locator('.rates .mint').count(),6);
+      assert.match(await fresh.locator('.outputs').innerText(),/5 \/ 5/);
+      assert.equal(await fresh.locator('.rates .mint').count(),5);
       assert(await fresh.evaluate(()=>sheet.scrollWidth<=sheet.clientWidth+1&&sheet.scrollHeight<=sheet.clientHeight+1));
       await snap(fresh,'local-'+width);
+      await fresh.locator('.catalog').tap();
+      assert.equal(await fresh.locator('.complete').count(),20);
+      assert(await fresh.evaluate(()=>sheet.scrollWidth<=sheet.clientWidth+1&&sheet.scrollHeight<=sheet.clientHeight+1));
+      await snap(fresh,'products-'+width);
+      await fresh.locator('[data-do=line19]').tap();
+      await fresh.locator('[data-do=item24]').tap();
+      assert.equal(await fresh.locator('.recipe h3').innerText(),'Habitat computers');
+      assert(await fresh.evaluate(()=>sheet.scrollWidth<=sheet.clientWidth+1&&sheet.scrollHeight<=sheet.clientHeight+1));
+      await snap(fresh,'computer-'+width);
       await fresh.locator('[data-do=close]').tap();
     }
     const collisions=await fresh.evaluate(()=>{

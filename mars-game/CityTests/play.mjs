@@ -294,13 +294,16 @@ try{
     const due=restoreCity(structuredClone(old));
     old.freight={at:14,load:[0,2,1]};old.next=34;old.due=false;old.month=13;
     c=restoreCity(old);rebuild();
-    const offline=c.buildings.findIndex(b=>b.k==='solar');
+    const remote=c.buildings.findIndex(b=>b.k==='solar');
     const pit=c.buildings.find(b=>b.k==='pit');
-    const wasConnected=connections.has(offline);
+    const wasConnected=connections.has(remote);
     const alloy=c.alloy;month();
-    return [due.due,due.next,due.order,pit.t,wasConnected,c.tunnels.length,activeTunnels.length,c.alloy-alloy,c.visits,c.freight,c.filters,c.chips];
+    return [due.due,due.next,due.order,pit.t,wasConnected,c.tunnels.length,activeTunnels.length,c.alloy-alloy,
+      c.remainder[materialKeys.indexOf('alloy')],isMade('Bus bars'),c.visits,c.freight,c.filters,c.chips];
   });
-  assert.deepEqual(legacy,[true,8,[1,1,2,0,0,0,0,0,0],2,true,2,1,86,1,null,51,153]);
+  // The reconnected solar array now makes bus bars. Its first batch uses
+  // 0.01 alloy, leaving 85.99 of the 80 imported and six mined that month.
+  assert.deepEqual(legacy,[true,8,[1,1,2,0,0,0,0,0,0],2,true,2,1,85,99,true,1,null,51,153]);
   // A prior free-placement save keeps every bend, the price paid and cargo in transit.
   const existing=await p.evaluate(()=>{
     const old=start(0);

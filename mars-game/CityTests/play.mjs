@@ -345,7 +345,7 @@ try{
       ['garden',-2.63,-.94,2],['park',-1.2,2.28],['home',-.54,1.1,3],['market',.12,2.3,2],
       ['home',-1.3,3.27,3],['home',1,1.32,3],['studio',-.2,-1.3],['home',1.8,-.95,3],
       ['board',-2.5,-2],['solar',-3.87,-1.4],['solar',-4.24,-.37],['solar',-4.3,.7],
-      ['kiln',3.81,1.67],['chem',-1.16,-.54],['core',1.9,2.66],['pump',2,-3.74,2],['air',-.49,3.93,2],['market',1.13,3.95],
+      ['kiln',2.62,1.68],['chem',-1.16,-.54],['core',1.9,2.66],['pump',2,-3.74,2],['air',-.49,3.93,2],['market',1.13,3.95],
       ['mill',-4.68,-2.54],['clinic',2.72,3.9],['bay',4.73,-.55]
     ]){
       const id=build(x,y,k);
@@ -377,6 +377,8 @@ try{
     check(materialKeys.every(k=>stats[k]>0),'missing output');
     const weak=capacity({...output(),rare:2},120,34);
     check(!weak.healthy&&weak.products<500&&weak.spares>0,'rare metal stock hides insufficient mining');
+    const remoteKiln=capacity({...output(),glass:2},120,34);
+    check(!remoteKiln.healthy&&!remoteKiln.chipsLocal&&remoteKiln.products===425,'low glass should stop chips, robotics and computers');
     const dark=capacity({...output(),firm:0,dust:0},120,34);
     check(dark.products===0&&!dark.healthy,'unpowered products');
     // Drinking water first, then two units for polymers and eight for chips.

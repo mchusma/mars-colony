@@ -1,30 +1,38 @@
 # From Starship to city
 
-[Play offline](../Colony/City.html) · [Research](progression.png) · [Buildings](buildings.png) · [Flight rules](../CityTests/README.md)
+[**Play**](https://colony-made-on-mars.vercel.app/) · [Research](progression.png) · [Buildings](buildings.png) · [Flight rules](../CityTests/README.md)
 
-Choose **Build a city** on the iOS globe or open the downloaded `City.html`. Tap the planet for the illustrated guide. Each site saves separately.
+Tap the planet for the [illustrated guide](https://colony-made-on-mars.vercel.app/#guide). Tap the chart to zoom. Each landing site saves separately on this device. If two tabs share a city, **Continue here** switches to the latest save.
 
 ![Four stages of a single Arcadia settlement](journey.png)
 
-Try layouts without a budget in the [interactive design study](Proposals.html). Reload to start fresh.
+[Landing](landing.png) · [First station](station.png) · [City lights](night.png)
 
-[Desktop](Proposals.png) · [Portrait](Proposals-phone.png) · [Landscape](Proposals-landscape.png)
+Try layouts without a budget in the [early design study](Proposals.html). Reload to start fresh.
 
-## Your first tunnel
+[Desktop](Proposals.png) · [Portrait](Proposals-phone.png) · [Landscape](Proposals-landscape.png) · [Industry](study-chips.png) · [Goal](study-goal.png)
+
+## Getting around
 
 Bury the Starship. Put a mine on orange ore and a pump near blue ice. Both work on ordinary ground at lower yields. A survey near gold recovers a sample and four research points in four powered months.
 
 | Action | Gesture |
 | --- | --- |
 | Build | Pick a tool. Tap or drag to any open spot. |
-| [Bore a tunnel](iphone-tunnel.png) | Tap a destination or draw a curve. |
+| [Place a station](iphone-tunnel.png) | Drag to see which factories it serves. Release to build. |
 | Move a building | Deselect the tool and drag the building. |
 | Inspect or upgrade | Tap a building with no tool selected. |
 | Undo | Use the back arrow soon after an edit. |
 | Pan and zoom | Drag the land. Pinch or scroll to zoom. |
 | Fit the city | Tap the four corners on the camera bar. |
 
-Short airlocks are free. Distant sites include a tunnel in the price. Drag to preview the cost. Shared tunnels save alloy and blocks, run under buildings and connect at crossings. Existing saves keep their routes as tunnels.
+![An autonomous car on the road and a shuttle in the tunnel between the ship and the first station](commute.png)
+
+Every building gets a free road. Cars and shuttles drive themselves.
+
+A [station](station.png) costs 8 alloy and 8 blocks. The first connects to the Starship. Move or remove a stop and the city reroutes the tunnels. Old cities keep their original tunnels.
+
+With two crews, a factory in the ring can start two new products per month. Overlapping rings count once.
 
 On a keyboard use WASD to pan, Q and E to turn, F to frame the city, + and − to zoom, and Escape to leave a tool.
 
@@ -36,7 +44,7 @@ Tap the leaf to check local production. A full warehouse can still depend on imp
 
 | Landing | Independence |
 | --- | --- |
-| [<img src="landing-output.png" alt="The ship makes blocks and uses three chips a month" width="250">](landing-output.png) | [<img src="local-output.png" alt="All six materials have a monthly surplus" width="250">](local-output.png) |
+| [<img src="landing-output.png" alt="Blocks are the first local material" width="250">](landing-output.png) | [<img src="local-output.png" alt="Five materials and 500 goods produced locally" width="250">](local-output.png) |
 
 | Material | Local source | Uses |
 | --- | --- | --- |
@@ -45,13 +53,35 @@ Tap the leaf to check local production. A full warehouse can still depend on imp
 | Glass | Kiln, twice as productive near a mine | Solar arrays and farms |
 | Polymers | Polymer plant, 2 surplus water per batch | Pressure seals and circuits |
 | Rare metals | Deep mining on ore | Reactors and electronics |
-| Chips | Chip fab | Life support and studios |
+
+## Made on Mars
+
+Tap the crate or leaf, then **Made on Mars**. Search for a product or pick a line. Each line makes 25 goods in sequence. Tap a component to visit its supplier.
+
+| 20 lines | Chip recipe | Habitat computers |
+| --- | --- | --- |
+| [<img src="goods.png" alt="Production halfway to independence" width="220">](goods.png) | [<img src="chips.png" alt="Chips need wafers and circuit boards" width="220">](chips.png) | [<img src="computer.png" alt="Local robot arms and navigation chips" width="220">](computer.png) |
+
+Crews start products automatically. You get one crew per 12 residents, rounded up. A [first batch](first-batch.png) shows up above the factory. A checkmark celebrates the 25th product.
+
+**Prioritize** gives a line and its suppliers first pick of crews and materials. Air filters always come first. Local production uses fresh output. Leftovers accumulate in storage for construction.
+
+Earth sends air filters and chips separately. The other 498 goods travel as supplies. Even one missing product keeps the city dependent.
+
+| Local equipment | Effect |
+| --- | --- |
+| Hand drills | 25% cheaper stations |
+| Circuit boards and air filters | Chips last three times as long |
+| Survey drones | New surveys take half as long, rounded up |
+| Tunnel borers | Half-price stations, replacing the drill discount |
+
+Amber marks stalled lines. Moving a kiln away from its mine halves glass output. In [this city](bottleneck.png), that stops chips, robotics and computers. Move it back to restart all three.
 
 ## Research
 
 Pick any project to queue its prerequisites. The ship earns one point each month. Every eight people can staff a lab for another point, up to three labs.
 
-![Fifteen technologies from excavation to microchips](progression.png)
+![Eighteen technologies, including textiles, medicine and robotics](progression.png)
 
 ## Resupply
 
@@ -61,7 +91,7 @@ Tap **Launch** to [plan your cargo](cargo.png) while the city runs. The clock st
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Credits | 60 | 80 | 100 | 120 | 140 |
 
-A returned sample or a show's premiere earns a level. Broadcast a harvest at two farms, a night in the park with 24 residents, or a rover rally with two markets and 36 residents. Each takes three powered months. Reruns keep Earth interested. Shortages and quiet periods while dependent on imports can cost support.
+[Send a sample](flights.png) or premiere a show to earn a level. Broadcast a harvest at two farms, a night in the park with 24 residents, or a rover rally with two markets and 36 residents. Each takes three powered months. Reruns keep Earth interested. Shortages and quiet periods while dependent on imports can cost support.
 
 | Cargo | Credits | Local replacement |
 | --- | ---: | --- |
@@ -71,9 +101,9 @@ A returned sample or a show's premiere earns a level. Broadcast a harvest at two
 | 24 glass | 10 | Kiln |
 | 18 polymers | 10 | Polymer plant |
 | 8 rare metals | 20 | Deep mine on ore |
-| 420 supplies | 10 | Water, farms and oxygen |
+| 420 supplies | 10 | Water, food, oxygen and replacement parts |
 | 12 months of air filters | 10 | A workshop and one alloy per month |
-| 72 chips | 20 | Circuits stretch 24 months to 72. A chip fab ends imports. |
+| 72 chips | 20 | Local boards and filters stretch 24 months to 72. A working chip line ends imports. |
 
 Tap a material icon to choose its crate, then use + or −. Each selection keeps its own count. Safe windows can pass automatically after the first. Edit the draft or choose **Stop for next request** to take control.
 
@@ -83,9 +113,13 @@ Tap a material icon to choose its crate, then use + or −. Each selection keeps
 
 Pair mines with refineries and farms with pumps. Give homes a market, a park and space away from refineries to let them add floors.
 
-A chip fab needs a workshop, circuits, a refinery, a lab and 36 people. Each month it uses eight spare water, one glass and one rare metal from local production. Residents get water first. Reach 120 residents and cover every need locally through dust for 26 consecutive months without a shipment. Keep building after independence.
+Chips need 36 residents, silicon wafers and circuit boards. The first chip recipe uses eight spare water, one glass and one rare metal per month. Residents get water first.
 
-In [one playthrough](../CityTests/play.mjs), eight settlers opened a mine in month three. Three shipments and 15 technologies later, 132 residents celebrated independence in month 291.
+Keep all [500 goods](all-local.png) in production and supply 120 residents through dust for 26 consecutive months. An incoming flight, a delivery or a shortfall resets the count. You can keep building after independence.
+
+In [one playthrough](../CityTests/play.mjs), eight settlers opened a mine in month three. Three shipments and 18 technologies later, 132 residents celebrated independence in month 291.
+
+Older saves keep their city, orders and previous victory in the menu. The new trial starts at zero. Settled cities receive a window of spare parts to adapt.
 
 ![Independence in Arcadia](independence.png)
 

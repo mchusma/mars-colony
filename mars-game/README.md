@@ -2,31 +2,41 @@
 
 ## Build a city
 
-[City guide](Docs/City.md) · [Tech tree](Docs/progression.png) · [Building costs](Docs/buildings.png) · [Materials](Docs/City.md#materials)
+[**Play now**](https://colony-made-on-mars.vercel.app/) · [City guide](Docs/City.md) · [Tech tree](Docs/progression.png) · [Buildings](Docs/buildings.png) · [Production](Docs/City.md#made-on-mars)
 
-Open the downloaded [City.html](Colony/City.html) offline or choose **Build a city** on iOS. Build on open ground, drag buildings to move them and bore tunnels beneath the settlement. Tap the crate to see all six materials. Broadcasts and samples earn a bigger launch budget. Time runs until a supply request needs your decision. Each site has its own save.
+Place buildings and tunnel stations. The city lays roads, connects stations and runs every vehicle. Broadcasts and samples earn a bigger launch budget. Time runs until a supply request needs your decision.
+
+On iPhone, open the [game](https://colony-made-on-mars.vercel.app/) in Safari and choose **Share → Add to Home Screen**. Launch it once online. You can also open a downloaded [City.html](Colony/City.html) or choose **Build a city** in the iOS app. Each installation keeps its own saves, one per landing site.
+
+Tap the crate, then **Made on Mars**. Five materials feed 20 production lines. Bring all 500 goods online, from air filters to habitat computers, and keep 120 residents supplied through 26 months without imports.
 
 ![A playthrough from a buried Starship to an independent settlement](Docs/journey.png)
 
-[City tests](https://github.com/mchusma/mars-colony/actions/workflows/city.yml) play a complete city in Chrome and exercise the touch controls in WebKit. The camera reuses scenery while you move. Transit lights animate at up to 30 fps and respect Reduce Motion. [Motion checks](CityTests/README.md) use CPU throttling. Frame rates on older physical devices still need measurement.
+[City tests](https://github.com/mchusma/mars-colony/actions/workflows/city.yml) play a complete city in Chrome and exercise the touch controls in WebKit. The camera reuses scenery while you move. Cars and tunnel shuttles animate at up to 30 fps and respect Reduce Motion. [Motion checks](CityTests/README.md) use CPU throttling. Frame rates on older physical devices still need measurement.
 
 <details>
 <summary>Small phone performance in Chrome</summary>
 
-[This run](https://github.com/mchusma/mars-colony/actions/runs/52025257518) used a 375 × 667 viewport, 750 × 1334 canvas and 4× CPU slowdown. Times between animation frames are in milliseconds. Lower is faster.
+[This run](https://github.com/mchusma/mars-colony/actions/runs/52072133027) used a 375 × 667 viewport, 750 × 1334 canvas and 4× CPU slowdown. Times between animation frames are in milliseconds. Lower is faster.
 
 | Action | Frames | Median | 95th percentile | Slowest |
 | --- | ---: | ---: | ---: | ---: |
-| Pan across the valley | 180 | 16.9 | 20.7 | 26.1 |
-| Zoom | 48 | 16.6 | 17.3 | 17.5 |
-| Finish zooming | 38 | 16.7 | 34.1 | 36.7 |
-| Fit and rotate | 65 | 16.8 | 28.8 | 36.2 |
-| Place and undo | 36 | 16.6 | 36.4 | 43.7 |
-| Pan past 397 buildings | 120 | 16.9 | 23.2 | 28.7 |
+| Pan across the valley | 180 | 18.8 | 26.3 | 32.0 |
+| Zoom | 48 | 16.7 | 17.4 | 17.5 |
+| Finish zooming | 38 | 17.0 | 25.4 | 29.3 |
+| Fit and rotate | 65 | 16.8 | 28.6 | 37.4 |
+| Place and undo | 36 | 16.7 | 23.5 | 24.5 |
+| Pan past 397 buildings | 120 | 17.2 | 21.7 | 23.7 |
+| Large city edit | 36 | 17.0 | 52.6 | 59.4 |
+| Production and cargo | 52 | 16.9 | 36.0 | 58.2 |
 
-The first five rows use the [city after independence](Docs/city-phone.png). The last uses a larger test city. Runner load, GPU and screen size affect the results.
+The first five rows use the [city after independence](Docs/city-phone.png). The next two use 397 buildings, including 30 stations. The last opens [production](Docs/goods.png), advances a month as a dust front clears and edits a resupply request. Large edits and menus can still hitch. Runner load, GPU and screen size affect the results.
 
 </details>
+
+### Hosting
+
+[City.html](Colony/City.html) contains the game, its WebP artwork and touch controls. For an installable site, serve that file as `index.html` alongside the contents of [CitySite](CitySite/) at the root of a dedicated HTTPS origin. The service worker saves the game for offline use and checks for updates in the background. Reopen the game to load a downloaded update.
 
 ## Land here
 
@@ -82,7 +92,7 @@ In a Debug copy, use `-compact` to force the reduced settings and `-stats` to se
 - `Tools/check.sh`: rule tests, and a scripted player that has to win at every site.
 - `Tools/ui.sh Tools/play.swift`: runs the real controller through a launch, a landing and a save. It writes a save file, so set `CFFIXED_USER_HOME` to an empty folder first.
 - `Tools/ui.sh Tools/screens.swift <folder>`: draws the interface.
-- `UITests` checks the first visible landing, [tunneling](Docs/iphone-tunnel.png), materials, [resupply](Docs/cargo.png) and save recovery on iPhone. Campaign tests cover the arrival deck, scenic controls and repeated taps. Each test uses a separate temporary save.
+- `UITests` checks the first visible landing, [station placement](Docs/iphone-tunnel.png), materials, [production](Docs/chips.png), [resupply](Docs/cargo.png) and save recovery on iPhone. Campaign tests cover the arrival deck, scenic controls and repeated taps. Each test uses a separate temporary save.
 - `Tools/preview.sh Tools/sheet.swift <out.png> 0 4 0`: draws a sheet of models.
 
 ## License

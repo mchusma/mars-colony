@@ -4,6 +4,8 @@
 
 The [offline check](offline.mjs) opens a city with a missing icon and places a station in Chrome and WebKit. It checks recovery from a server error, a background update, an unchanged version and a fully offline reload. All seven images must load. After a round trip to Glacier without a connection, the station, tunnel, road and remaining alloy must match the saved city in Arcadia.
 
+It also opens Arcadia in two tabs. Closing the older tab and moving play back to it must both preserve the newer solar array and stations.
+
 ## Flight rules
 
 ```mermaid

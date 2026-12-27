@@ -32,6 +32,8 @@ button:active:not(:disabled){filter:brightness(.9)}
 [hidden]{display:none!important}
 svg{width:20px;height:20px;flex:none;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #game{position:fixed;inset:0;isolation:isolate;overflow:hidden}
+#otherTab{width:min(290px,90%);padding:20px;color:inherit;text-align:center}
+#otherTab::backdrop{background:#080f2099}
 #ground,#action{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #weather{position:absolute;inset:0;background:#f7984f49;pointer-events:none}
 #vista{position:absolute;inset:0;width:100%;pointer-events:none}
@@ -419,6 +421,10 @@ i.goodsArt{background-image:var(--factoryArt);background-size:400% 500%;backgrou
   <nav><button id="guideTree" class="chip">Tech tree</button><button id="guideModels" class="chip">Buildings</button><button id="guideClose" aria-label="Close guide" class="round">✕</button></nav>
   <div id="atlasScroll"><canvas id="atlas" width="1" height="1" aria-label="Illustrated progression. Tap to zoom."></canvas></div>
  </section>
+<dialog id="otherTab" class="glass" aria-labelledby="tabTitle">
+ <strong id="tabTitle">City updated in another tab</strong>
+ <button id="reopen" class="primary">Continue here</button>
+</dialog>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -873,19 +879,41 @@ function restoreCity(old){
 }
 // If a newer or damaged save cannot load, leave it untouched. Restart is
 // the only action that explicitly replaces an unreadable save.
-let c,storageOK=true,protectedSave=false,rawSave;
-try{rawSave=window.citySave??localStorage.getItem(storageKey)}catch{storageOK=false}
+const saveBridge=window.webkit?.messageHandlers?.saveCity;
+let c,storageOK=true,protectedSave=false,lastSaved=null,superseded=false;
+if(!saveBridge)try{lastSaved=localStorage.getItem(storageKey)}catch{storageOK=false}
+let rawSave=window.citySave??lastSaved;
 if(rawSave){
  try{c=restoreCity(JSON.parse(rawSave))}catch{}
  if(!c){protectedSave=true;storageOK=false}
 }
 c??=start(siteIndex);
 rawSave=null;
-function save(){
- if(protectedSave)return;
+// A background tab can be suspended when the storage event fires. Also
+// compare the last known copy before every write, especially on pagehide.
+function pauseOlderTab(){
+ superseded=true;
+ if(document.hidden||!sheets.length)return;
+ cancelAnimationFrame(frame);cancelGesture();
+ if(!$('otherTab').open)$('otherTab').showModal();
+}
+function checkSave(){
+ if(saveBridge)return;
  try{
-  const data=JSON.stringify(c),handler=window.webkit?.messageHandlers?.saveCity;
-  if(handler)handler.postMessage(data);else localStorage.setItem(storageKey,data);
+  if(superseded||localStorage.getItem(storageKey)!==lastSaved)pauseOlderTab();
+ }catch{storageOK=false}
+}
+function save(){
+ if(protectedSave||superseded)return;
+ try{
+  if(saveBridge){saveBridge.postMessage(JSON.stringify(c));storageOK=true;return}
+  if(!c.founded&&lastSaved===null)return;
+  if(localStorage.getItem(storageKey)!==lastSaved){pauseOlderTab();return}
+  const data=JSON.stringify(c);
+  if(data!==lastSaved){
+   localStorage.setItem(storageKey,data);
+   lastSaved=data;
+  }
   storageOK=true;
  }catch{storageOK=false}
 }
@@ -3402,6 +3430,7 @@ action.addEventListener('wheel',e=>{
  zoomBy(Math.exp(-clamp(e.deltaY,-120,120)*.0027),e.clientX,e.clientY);
 },{passive:false});
 addEventListener('keydown',e=>{
+ if(superseded)return;
  if(e.target.id==='goodsQuery'&&e.key!=='Escape')return;
  if(gesture){
   if(e.key==='Escape')cancelGesture();
@@ -3420,7 +3449,7 @@ addEventListener('keydown',e=>{
 });
 let last=0,lastPaint=0,lastHover=null;
 function animate(now){
- if(document.hidden)return;
+ if(document.hidden||superseded)return;
  const dt=last?Math.min(now-last,500):0;last=now;
  if(paintedLastFrame&&dt>25&&dt<400)slowUntil=now+30000;
  paintedLastFrame=false;
@@ -3453,10 +3482,25 @@ function animate(now){
  }
  frame=requestAnimationFrame(animate);
 }
+if(!saveBridge){
+ const transferKey=storageKey+'-resume';
+ addEventListener('storage',event=>{
+  if(event.key===transferKey&&event.newValue)pauseOlderTab();
+  else if(event.key===storageKey||event.key===null)checkSave();
+ });
+ addEventListener('pageshow',checkSave);
+ $('otherTab').oncancel=e=>e.preventDefault();
+ $('reopen').onclick=()=>{
+  // A second visible window should yield the clock as we reload its save.
+  try{localStorage.setItem(transferKey,String(Date.now()))}catch{}
+  location.reload();
+ };
+}
 document.addEventListener('visibilitychange',()=>{
  cancelAnimationFrame(frame);last=0;
  if(!sheets.length)return;
- if(document.hidden){cancelGesture();discardDetail();save()}else frame=requestAnimationFrame(animate);
+ if(document.hidden){cancelGesture();discardDetail();save()}
+ else{checkSave();if(!superseded)frame=requestAnimationFrame(animate)}
 });
 addEventListener('blur',cancelGesture);
 addEventListener('pagehide',()=>{cancelGesture();save()});

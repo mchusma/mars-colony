@@ -97,6 +97,31 @@ try{
   await page.tap('[data-do=site0]');
   await page.getByText('Arcadia',{exact:true}).and(page.locator('#cityName')).waitFor();
   assert.deepEqual(await city(),[72,'station',1,1]);
+  // Two windows share one site. Navigating the older tab away must
+  // never write its outdated copy over construction in the newer one.
+  const second=await page.context().newPage();
+  second.setDefaultTimeout(8000);
+  second.on('pageerror',error=>errors.push(error.message));
+  await second.goto(url);
+  await second.tap('[data-tool=solar]');
+  await second.touchscreen.tap(...await second.evaluate(()=>project(1.9,.1)));
+  await second.waitForFunction(()=>c.buildings.length===3);
+  await page.goto('about:blank');
+  await second.reload();
+  assert.deepEqual(await second.evaluate(()=>[c.alloy,c.glass,c.buildings[2]?.k]),[60,19,'solar']);
+  await page.goto(url);
+  await second.bringToFront();
+  await second.tap('[data-tool=station]');
+  await second.touchscreen.tap(...await second.evaluate(()=>project(-2,.1)));
+  await second.waitForFunction(()=>activeTunnels.length===2);
+  await page.bringToFront();
+  await page.tap('#reopen');
+  await page.waitForFunction(()=>activeTunnels.length===2&&!superseded);
+  await second.goto('about:blank');
+  await second.close();
+  await page.reload();
+  assert.deepEqual(await city(),[52,'station',3,2]);
+  console.log(browser.browserType().name(),'Closing a stale tab and continuing in a second tab offline passed');
   assert.deepEqual(errors,[]);
   console.log(browser.browserType().name(),'Missing icon, server error, background update, offline launch, separate site saves and artwork passed');
 }finally{

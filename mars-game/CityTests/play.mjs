@@ -396,7 +396,10 @@ try{
     const routeMap=snapshot();
     check(place(point(8,2),'station',firstStop)&&startCount()===2,'move a stop');
     undoEdit();check(snapshot()===routeMap,'undo move');
-    demolish(firstStop);check(activeTunnels.length===1&&roads.length===3&&activeTunnels[0].path[0]===c.buildings[0],'reroute to hub');
+    demolish(firstStop);check(activeTunnels.length===1&&roads.length===3&&activeTunnels[0].path[0]===c.buildings[0]&&startCount()===2,'reroute to hub');
+    check(place(point(8,2),'station',secondStop)&&startCount()===1,'outside station reach');
+    undoEdit();check(startCount()===2,'station reach after undo');
+    c.pop=8;check(startCount()===1,'an extra slot still needs its own crew');c.pop=24;
     demolish(secondStop);check(!activeTunnels.length&&roads.length===2&&startCount()===1,'last station');
     undoEdit();check(activeTunnels.length===1&&startCount()===2,'restore station');
     const stockBefore=stock();
@@ -654,7 +657,7 @@ try{
     learn(7);const oxygen=[build('air',-.86,-.42)];
     build('solar',-4.35,2.62);build('chem',-1.63,-1.05);farms.push(build('garden',-2.63,-.78));
     learn(5);build('market',1.2,-1.46);build('park',.18,-1.23);
-    build('station',.1,2.3);
+    build('station',-.8,3.25);
     build('studio',2.5,-2.59);
     capture(2,'Studio district',1.05);
     learn(8);build('lab',-1.75,-2);

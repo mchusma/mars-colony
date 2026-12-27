@@ -16,6 +16,16 @@ async function player(width,height,deviceScaleFactor=1,saved=''){
 }
 try{
   const phone=await player(390,844);
+  assert(await phone.evaluate(()=>{
+    const all=[...sheets,$('regolith'),$('skies')];
+    if(all.length!==7||all.some(img=>!img.complete||!img.naturalWidth))return false;
+    for(const [sheet,l,t,r,b] of Object.values(models)){
+      const src=sheets[sheet];
+      if(l<0||t<0||l>=r||t>=b||r>src.naturalWidth||b>src.naturalHeight)return false;
+    }
+    for(const k of Object.keys(types))if(k!=='clear'&&!models[k])return false;
+    return ['home','pit','pump','market','works','garden','solar','air'].every(k=>models[k+2]&&models[k+3]);
+  }));
   const tap=selector=>phone.locator(selector).tap();
   const doTap=action=>tap('[data-do="'+action+'"]');
   const lot=async (x,y)=>phone.touchscreen.tap(...await phone.evaluate(([x,y])=>project(x,y),[x,y]));
@@ -237,6 +247,14 @@ try{
   assert(Math.abs(restored.x-1.31)<.02&&Math.abs(restored.y-.2)<.02);
   await p.reload();
   assert.deepEqual(await p.evaluate(()=>[activeTunnels[0].path,c.buildings[2]]),[path,restored]);
+  await p.waitForFunction(()=>!changed&&!moved);
+  assert(await p.evaluate(()=>{
+    const bottom=$('vista').getBoundingClientRect().bottom;
+    return live.every(i=>{
+      const b=c.buildings[i];
+      return project(b.x,b.y)[1]-heightOf(b)*unit>=bottom-2;
+    });
+  }));
   // The old basin ended at coordinate 13. Cross that boundary and build
   // on open ground without first laying a public tunnel.
   await p.evaluate(()=>panTo(19.37,-4.66,W/2,H*.52));

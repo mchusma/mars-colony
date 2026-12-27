@@ -1,6 +1,15 @@
 name: Colony
 on:
   workflow_dispatch:
+    inputs:
+      simulator:
+        description: GitHub-hosted simulator runner
+        type: choice
+        default: macos-26
+        options:
+          - macos-26
+          - macos-15
+          - macos-26-intel
   push:
     paths: &game ["mars-game/Colony/**", "mars-game/Colony.xcodeproj/**", "mars-game/EngineTests/**", "mars-game/UITests/**", "mars-game/Tools/**", "mars-game/Package.swift", ".github/workflows/colony.yml"]
   pull_request:
@@ -44,7 +53,7 @@ jobs:
     concurrency:
       group: colony-simulator-${{ github.ref }}
       cancel-in-progress: true
-    runs-on: macos-26
+    runs-on: ${{ inputs.simulator || 'macos-15' }}
     timeout-minutes: 75
     defaults:
       run:

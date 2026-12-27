@@ -2,7 +2,7 @@ name: City
 on:
   workflow_dispatch:
   push:
-    paths: &city ["mars-game/Colony/City.html", "mars-game/CityTests/**", "mars-game/Docs/Proposals.html", ".github/workflows/city.yml"]
+    paths: &city ["mars-game/Colony/City.html", "mars-game/CitySite/**", "mars-game/CityTests/**", "mars-game/Docs/Proposals.html", ".github/workflows/city.yml"]
   pull_request:
     paths: *city
 permissions:
@@ -18,11 +18,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Prepare Chrome
         run: |
-          cp CityTests/play.mjs CityTests/touch.mjs "$RUNNER_TEMP/"
+          cp CityTests/play.mjs CityTests/touch.mjs CityTests/offline.mjs "$RUNNER_TEMP/"
           npm install --prefix "$RUNNER_TEMP" --ignore-scripts --no-audit --no-fund playwright-core@1.55.0
           mkdir gallery
       - name: Play city mode and capture the map
         run: node "$RUNNER_TEMP/play.mjs"
+      - name: Reopen the installed game offline
+        run: node "$RUNNER_TEMP/offline.mjs"
       - name: Play the touch controls in WebKit
         run: |
           "$RUNNER_TEMP/node_modules/.bin/playwright-core" install --with-deps webkit
@@ -33,4 +35,5 @@ jobs:
           name: colony-city
           path: |
             mars-game/Colony/City.html
+            mars-game/CitySite/
             mars-game/gallery/

@@ -1,0 +1,13 @@
+{
+  "framework": null,
+  "headers": [
+    {
+      "source": "/offline.js",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    },
+    {
+      "source": "/colony.webmanifest",
+      "headers": [{ "key": "Content-Type", "value": "application/manifest+json" }]
+    }
+  ]
+}

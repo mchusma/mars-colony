@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
-import {chromium} from 'playwright-core';
+import {chromium,webkit} from 'playwright-core';
 
 // Test the static site on loopback without depending on a production deployment.
 const pages=new Map([
@@ -30,10 +30,13 @@ const server=createServer((req,res)=>{
     }
     res.setHeader('ETag',etag);
     res.setHeader('X-Edition',edition);
+    // Only the service worker should be able to supply an offline navigation.
+    res.setHeader('Cache-Control','no-store');
   }
   res.writeHead(200,{'Content-Type':entry[1]}).end(readFileSync(entry[0]));
 });
-const browser=await chromium.launch({channel:'chrome'});
+const safari=process.argv[2]==='webkit';
+const browser=safari?await webkit.launch():await chromium.launch({channel:'chrome'});
 try{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const url='http://127.0.0.1:'+server.address().port+'/';
@@ -42,7 +45,7 @@ try{
   page.on('pageerror',error=>errors.push(error.message));
   page.setDefaultTimeout(8000);
   await page.goto(url);
-  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  await page.waitForFunction(()=>!!navigator.serviceWorker?.controller);
   assert.equal(await page.locator('link[rel=manifest]').getAttribute('href'),'colony.webmanifest');
   await page.tap('#bury');
   await page.tap('[data-tool=station]');
@@ -53,7 +56,7 @@ try{
   unavailable=true;
   const failedUpdate=once(server,'unavailable',{signal:AbortSignal.timeout(8000)});
   const cached=await page.reload();
-  assert(cached.fromServiceWorker());
+  if(!safari)assert(cached.fromServiceWorker());
   assert.equal(cached.headers()['x-edition'],'1');
   assert.deepEqual(await city(),[72,'station',1,1]);
   assert.deepEqual(await failedUpdate,['"edition-1"']);
@@ -70,14 +73,25 @@ try{
   assert.deepEqual(await unchanged,['"edition-2"']);
   await page.context().setOffline(true);
   const response=await page.reload();
-  assert(response.fromServiceWorker());
+  if(!safari)assert(response.fromServiceWorker());
   assert.equal(response.headers()['x-edition'],'2');
   assert.deepEqual(await city(),[72,'station',1,1]);
   await page.waitForFunction(()=>!moved&&!changed&&sheets.length===5);
   assert(await page.evaluate(()=>[...sheets,$('regolith'),$('skies')].every(image=>image.naturalWidth>0)));
-  await page.screenshot({path:'gallery/offline.png'});
+  await page.screenshot({path:safari?'gallery/webkit-offline.png':'gallery/offline.png'});
+  // Switch sites with no server available. Each one has its own save slot.
+  await page.tap('#home');
+  await page.tap('[data-do=site1]');
+  await page.getByText('Glacier',{exact:true}).and(page.locator('#cityName')).waitFor();
+  await page.waitForSelector('#bury');
+  await page.tap('#bury');
+  assert.deepEqual(await city(),[80,undefined,0,0]);
+  await page.tap('#home');
+  await page.tap('[data-do=site0]');
+  await page.getByText('Arcadia',{exact:true}).and(page.locator('#cityName')).waitFor();
+  assert.deepEqual(await city(),[72,'station',1,1]);
   assert.deepEqual(errors,[]);
-  console.log('Missing icon, server error, background update, offline launch, local save and artwork passed');
+  console.log(browser.browserType().name(),'Missing icon, server error, background update, offline launch, separate site saves and artwork passed');
 }finally{
   await browser.close();
   server.close();

@@ -2,7 +2,7 @@
 
 [City](https://github.com/mchusma/mars-colony/actions/workflows/city.yml) opens the offline game in Chrome and WebKit. [Colony](https://github.com/mchusma/mars-colony/actions/workflows/colony.yml) runs the same map inside iOS.
 
-The [offline check](offline.mjs) opens a city with a missing icon and places a station. It checks recovery from a server error, a background update, an unchanged version and a fully offline reload. All seven images must load and the station, tunnel, road and remaining alloy must match the saved city.
+The [offline check](offline.mjs) opens a city with a missing icon and places a station in Chrome and WebKit. It checks recovery from a server error, a background update, an unchanged version and a fully offline reload. All seven images must load. After a round trip to Glacier without a connection, the station, tunnel, road and remaining alloy must match the saved city in Arcadia.
 
 ## Flight rules
 

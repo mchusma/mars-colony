@@ -65,11 +65,8 @@ b,strong{font-weight:780;font-variant-numeric:tabular-nums}
 #mission{padding:10px 13px;text-align:left;max-width:56vw}#mission svg{color:var(--gold);width:17px}
 #clock{gap:2px;padding:5px}.speed{padding:6px 9px;border-radius:10px;color:#cad9ed;font-weight:800;min-height:30px}
 .speed.on{background:var(--gold);color:var(--deep)}#date{padding:0 8px;min-width:84px;font-variant-numeric:tabular-nums}
-#camera{position:absolute;right:var(--pad);bottom:calc(var(--bottom) + 118px);display:grid;gap:6px;padding:5px}
-#camera button,.round{height:40px;width:40px;display:grid;place-items:center;border-radius:12px;flex:none}
-#camera button+button{border-top:1px solid var(--line)}
-#camera .on,.round{background:#ffffff10;color:var(--gold)}
-#camera #zoom{color:var(--gold);font-size:11px;font-weight:850;text-align:center}
+.round{height:40px;width:40px;display:grid;place-items:center;border-radius:12px;flex:none}
+.round{background:#ffffff10;color:var(--gold)}
 /* Center the scroll view in layout. WebKit can expose overlapping button
    frames to assistive controls when the scroll view itself is translated. */
 #dock{position:absolute;bottom:var(--bottom);left:var(--pad);right:var(--pad);width:max-content;margin-inline:auto;max-width:calc(100% - 2 * var(--pad));padding:6px;display:flex;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;gap:3px}
@@ -79,10 +76,10 @@ b,strong{font-weight:780;font-variant-numeric:tabular-nums}
 .build canvas{height:46px;width:62px}.build svg{height:36px;width:26px;margin:5px}
 .build span{font-size:12px;font-weight:760;white-space:nowrap}.build small{font-size:10px;color:var(--gold);font-weight:800}
 .build.active small{color:#61341f}.build.poor:not(.active){opacity:.55}
-#hint{position:absolute;bottom:calc(var(--bottom) + 110px);left:50%;transform:translateX(-50%);padding:10px 16px;max-width:calc(100% - 148px);font-size:13px;text-align:center;font-weight:650;pointer-events:none;width:max-content}
+#hint{pointer-events:none}
 #toast{position:absolute;top:calc(var(--top) + 136px);left:50%;transform:translateX(-50%);font-weight:750;color:#192337;background:#ffe3ac;padding:10px 16px;max-width:80%;width:max-content;box-shadow:0 7px 22px #2a172635;border-radius:14px;pointer-events:none;text-align:center}
 #restore{position:absolute;top:var(--top);right:var(--pad);width:44px;height:44px;opacity:.7}
-#game.photo #hud,#game.photo #below,#game.photo #dock,#game.photo #hint,#game.photo #camera,#game.photo #toast{display:none}
+#game.photo #hud,#game.photo #below,#game.photo #dock,#game.photo #hint,#game.photo #coach,#game.photo #spot,#game.photo #toast{display:none}
 #scrim{position:absolute;inset:0;background:#080f2080}
 #sheet{position:absolute;top:calc(var(--top) + 4px);bottom:auto;right:var(--pad);max-height:calc(100% - var(--top) - var(--bottom) - 8px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;width:min(410px,calc(100% - 2 * var(--pad)));padding:20px;touch-action:pan-y}
 #sheet.modal{top:50%;left:50%;right:auto;transform:translate(-50%,-50%);width:min(448px,calc(100% - 2 * var(--pad)))}
@@ -103,7 +100,7 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
 .toggle{display:flex;gap:8px;align-items:center;margin:12px 0;font-size:13px;color:#d7e5f3}input{accent-color:#75e7be;width:18px;height:18px}
 .chip{font-size:12px;padding:6px 9px;border-radius:8px;font-weight:750;background:#ffffff10}
 .chip.on{color:var(--deep);background:var(--gold)}
-@media(hover:hover){button:not(:disabled):not(.on):not(.active):hover{filter:brightness(1.17)}.build:not(.active):hover,#camera button:hover{background:#ffffff17}}
+@media(hover:hover){button:not(:disabled):not(.on):not(.active):hover{filter:brightness(1.17)}.build:not(.active):hover{background:#ffffff17}}
 @media(max-width:1000px){.metric{min-width:74px;padding:0 8px;gap:5px}.metric svg{width:18px;height:18px}.metric strong{font-size:15px}#home{padding-right:10px}.planet{width:31px;height:31px}#home b{font-size:15px}.build{width:66px}}
 @media(max-width:800px){
  :root{--pad:9px;--top:max(9px,env(safe-area-inset-top));--bottom:max(9px,env(safe-area-inset-bottom))}
@@ -122,53 +119,26 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
  #date{padding:0 3px;min-width:60px}.speed{min-width:26px;padding:5px}
  #dock{width:calc(100% - 2 * var(--pad));padding:4px;border-radius:15px}
  .build{width:62px;height:76px}.build canvas{height:41px;width:55px}
- .build span{font-size:11px}#hint{bottom:calc(var(--bottom) + 95px);max-width:calc(100% - 84px);font-size:12px;left:46%}
- #camera{bottom:calc(var(--bottom) + 96px);gap:2px;padding:3px}#camera button{height:39px;width:39px}
+ .build span{font-size:11px}
  #toast{font-size:12px}
  #sheet{padding:16px;left:50%;transform:translateX(-50%)}
 }
 @media(max-width:365px){.metric{flex:auto;gap:4px}.metric svg{width:16px;height:16px}#earth>svg:last-child{display:none}#home b{font-size:13px}.planet{width:27px;height:27px}#date{font-size:10px;min-width:54px}#mission{max-width:46%}}
-@media(max-height:600px){#camera{bottom:calc(var(--bottom) + 84px);grid-template-columns:1fr 1fr}#camera #zoom{display:none}.build{height:62px}.build canvas{height:30px;width:42px}#hint{bottom:calc(var(--bottom) + 85px)}}
-#science{position:absolute;bottom:calc(var(--bottom) + 114px);left:var(--pad);padding:11px 15px;min-width:130px;text-align:left;font-size:13px}
-#science small{display:block;font-size:10px;margin-bottom:3px}
-#science .track{margin:6px 0 0;height:4px}
 #bury{position:absolute;bottom:calc(var(--bottom) + 40px);width:min(260px,70%);left:50%;margin-left:max(-130px,-35%);font-size:19px;min-height:56px;touch-action:none}
-#game.photo #science,#game.photo #bury{display:none}
+#game.photo #bury{display:none}
 #game.start #metrics,#game.start #earth,#game.start #clock{display:none}
 #game.start #mission{display:none}
-#game.start [data-cam=undo],#game.start [data-cam=turn],#game.start #zoom{display:none}
-#game.start #camera{gap:4px}
 #sheet header button{margin:0;width:40px}
 #sheet .choice{position:sticky;bottom:-3px;z-index:1;background:#1b2b42;box-shadow:0 2px 10px #0b1425b5}
 #sheet .choice button{min-height:40px}
 @media(max-width:800px){
  #game:not(.start) #toast{top:calc(var(--top) + 142px)}
- #game:not(.start) #zoom{display:none}
 }
 @media(max-height:660px){
- #camera{gap:1px}
- #camera button{width:32px;height:32px}
  #sheet.modal{padding:12px}
  #sheet.modal .entry{padding:5px 0}
  #sheet.modal header,#sheet.modal .block{margin:6px 0}
  #sheet.modal .primary,#sheet.modal .secondary{min-height:40px;margin-top:6px}
-}
-.tree{display:grid;grid-template-columns:repeat(3,1fr);gap:11px 6px;margin:16px 0}
-.node{border-radius:11px;padding:10px 2px;min-height:73px;position:relative;border:1px solid #ffffff1f;background:#33435b;font-size:12px;font-weight:750}
-.node canvas{display:block;width:min(90px,10.5vh);max-width:100%;margin:-6px auto 0}.node small{display:block;font-size:10px;letter-spacing:0;margin-top:4px}
-.node.done{background:#19484d;color:var(--mint)}.node.queued{border-color:var(--gold)}.node.chosen{box-shadow:0 0 0 2px var(--blue)}
-.node.locked{background:#172337;color:#bdc9da}
-.node:is(:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(7),:nth-child(10),:nth-child(11),:nth-child(12)):before{content:'';position:absolute;width:1px;height:11px;background:#ffffff60;left:50%;bottom:100%}
-#game.start #camera{bottom:calc(var(--bottom) + 116px)}
-@media(max-width:800px){
- #science{bottom:calc(var(--bottom) + 96px);padding:8px 10px;min-width:105px;font-size:12px}
- #hint{bottom:calc(var(--bottom) + 165px)}
- #game.start #mission{max-width:65%}
- .node{font-size:11px}
-}
-@media(max-height:600px){
- #game:not(.start) #science{bottom:calc(var(--bottom) + 86px)}
- #game:not(.start) #hint{left:52%;max-width:40%;bottom:calc(var(--bottom) + 85px)}
 }
 #guide{position:absolute;inset:0;z-index:5;display:flex;align-items:center;flex-direction:column;padding-top:var(--top);background:#0c1728}
 #guide nav{width:min(94%,900px);padding:6px 8px;display:flex;gap:7px;align-items:center;justify-content:center}
@@ -183,11 +153,6 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
  .build canvas{width:40px;height:30px}
  .build svg{margin:0;height:30px}
  .build span{font-size:11px}
- #camera{bottom:calc(var(--bottom) + 81px);padding:3px;gap:2px}
- #camera button{height:32px;width:32px}
- #game.start #camera{bottom:calc(var(--bottom) + 82px)}
- #game:not(.start) #science{bottom:calc(var(--bottom) + 81px);padding:6px 9px;min-width:93px;font-size:11px}
- #game:not(.start) #hint{bottom:calc(var(--bottom) + 82px);max-width:44%;font-size:11px;padding:6px 9px}
  #bury{bottom:calc(var(--bottom) + 12px);min-height:43px;font-size:16px}
 }
 @media(max-height:600px) and (min-width:530px){
@@ -205,16 +170,14 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
  #game:not(.start) #toast{top:calc(var(--top) + 49px);max-width:36%;font-size:11px;padding:6px}
 }
 @media(max-height:600px) and (max-width:529px){
- #game:not(.start) #hint{bottom:calc(var(--bottom) + 154px);left:39%;max-width:65%}
- #game:not(.start) #toast{max-width:73%}
+ #game:not(.start) #toast{max-width:83%}
 }
-#game.celebrating>:is(#topControls,#science,#dock,#camera,#toast,#hint,#restore){display:none}
+#game.celebrating>:is(#topControls,#coach,#dock,#spot,#toast,#hint,#restore){display:none}
 #game.celebrating #scrim{background:linear-gradient(transparent 58%,#17152caa)}
 #game.celebrating #sheet{top:auto;bottom:var(--bottom);left:50%;right:auto;transform:translateX(-50%);text-align:center;background:none;border:0;box-shadow:none;text-shadow:0 2px 10px #431e29}
 #game.celebrating h2{font-size:clamp(30px,6.5vw,44px)}
 #game.celebrating #sheet small{color:#ffe19e}
 #game.celebrating #sheet button{max-width:240px;margin:14px auto 0}
-.node .seq{display:grid;place-items:center;position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:9px;color:#13233b;background:var(--gold);font-size:10px}
 .show canvas{display:block;border-radius:9px;flex:none;width:59px;height:42px}
 .show>div{flex:1}
 .show+.show{margin:0}
@@ -298,11 +261,10 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
  #sheet.modal .primary,#sheet.modal .secondary{min-height:40px;margin-top:6px}
 }
 @media(max-width:800px){
- #hint{left:44%;max-width:calc(100% - 92px)}
  .build small svg{width:12px;height:12px}
 }
 @media(max-height:600px) and (min-width:530px){
- #game:not(.start) #hint{left:51%;bottom:calc(var(--bottom) + 81px);max-width:45%;font-size:10px}
+ #game:not(.start) #hint{font-size:11px}
  .token{font-size:12px}.token svg{height:15px;width:15px}
  .build small svg{width:11px;height:11px}
  .build small{min-height:12px}
@@ -391,6 +353,111 @@ i.goodsArt{background-image:var(--factoryArt);background-size:400% 500%;backgrou
  .recipe .ingredient{min-height:32px}
  .productRow{min-height:35px}
 }
+#sheet .depart{display:flex;gap:8px;position:sticky;bottom:0;border-radius:13px;background:#142338}
+#sheet .depart button{margin:0;min-height:44px}
+.depart .secondary{flex:0 0 26%}
+.arrivalTip{font-size:12px;padding:3px 0 10px}
+@media(max-height:640px){
+ #sheet.modal{font-size:13px;padding:10px}
+ #sheet.modal h2{font-size:21px}
+ #sheet.modal .entry{padding:3px 0}
+ #sheet.modal header{margin:0 0 3px}
+ #sheet.modal .track{margin:4px 0}
+ #sheet.modal .block{padding:7px 8px}
+ #sheet.modal .manifest{padding-top:5px}
+ #sheet.modal small,#sheet.modal .block p{font-size:11px}
+ #sheet.modal .arrivalTip{padding:0 0 4px}
+}
+@media(max-height:520px){
+ #sheet.modal .depart{position:static}
+}
+/* One lesson shares the space above the tray with the selected tool's bill. */
+#hint,#coach{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--bottom) + 108px);width:max-content;max-width:calc(100% - 2 * var(--pad));text-align:center;font-size:13px;font-weight:700}
+#coach{display:flex;border-radius:15px;align-items:center;color:#fff6df}
+#lesson,#quiet{display:flex;align-items:center;justify-content:center;min-height:44px}
+#lesson{gap:9px;padding:6px 10px 6px 14px;text-align:left}
+#lesson svg{color:var(--gold);width:18px}
+#quiet{color:#bfcee0;width:42px;flex:none;position:relative}
+#quiet:before{content:'';position:absolute;left:0;height:50%;border-left:1px solid var(--line)}
+#quiet svg{width:17px}
+.build.next{background:#ffc36414;box-shadow:inset 0 0 0 1.8px var(--gold);color:var(--gold)}
+#spot{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;will-change:transform}
+#spot i,#spot:before{position:absolute;content:"";top:-12px;left:-24px;width:48px;height:24px;box-sizing:border-box;border-radius:100%;border:2px solid #fff8cc;background:#fffbb925;box-shadow:0 1px 3px #622313aa}
+#spot:after{content:"";position:absolute;top:-27px;left:-7px;border:7px solid transparent;border-top:9px solid #fff9d5;filter:drop-shadow(0 1px 2px #6a3024)}
+@keyframes beacon{from{opacity:1;transform:scale(.95)}to{opacity:0;transform:scale(1.65)}}
+@media(prefers-reduced-motion:no-preference){#spot i{animation:beacon 1.5s ease-out infinite}}
+.price{display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.price .tokens{gap:10px}
+.price>.token{gap:3px}
+.viewOptions{display:flex;gap:8px;margin:6px 0 8px}
+.viewOptions button{height:44px;flex:1;border-radius:12px;background:#ffffff0f;color:var(--gold)}
+.crew{display:flex;align-items:center;justify-content:center;gap:12px;padding:9px 6px;background:linear-gradient(125deg,#2f455d,#21374a);border-radius:14px}
+.crew canvas{height:90px;width:70px}
+.assignments{margin-top:14px}
+.assignment,.assignment b{display:flex;align-items:center;gap:8px}
+.assignment{width:100%;min-height:44px;justify-content:space-between;padding:0 4px}
+.assignment+.assignment{border-top:1px solid var(--line)}
+.assignment b{color:var(--blue)}
+.assignment svg{width:17px}
+#sheet.journey{padding:16px 14px 0;scroll-padding:12px 0 144px}
+#sheet.journey header{margin:0 1px 10px}
+.scores{display:flex;align-items:center;gap:4px;margin-bottom:12px}
+.scores button{display:flex;align-items:center;justify-content:center;flex:1;gap:4px;min-height:39px;padding:2px;white-space:nowrap;background:#ffffff09;color:#bbcbdf;font-size:12px;border-radius:10px}
+.scores svg{color:var(--blue);width:16px}
+.scores button:nth-child(2) svg{color:var(--gold)}
+.scores button:nth-child(3) svg{color:var(--mint)}
+.scores b{font-size:14px;color:white}
+.chapter{margin:12px 0 10px}
+.chapter small{display:flex;align-items:center;gap:9px;font-size:10px;color:#b7c9db;margin:0 1px 5px}
+.chapter small:after{content:"";height:1px;flex:1;background:var(--line)}
+.plans{display:flex;gap:6px}
+.plan{flex:1;min-width:0;position:relative;font-size:12px;letter-spacing:-.025em;font-weight:750;border:1px solid #ffffff21;border-radius:13px;background:radial-gradient(ellipse at 50% 105%,#415e79,#243a51);padding:2px 0 7px;display:grid;justify-items:center}
+.plan canvas{width:100%;max-width:92px;pointer-events:none}
+.plan.locked{background:#101d30;color:#b2bfd1}
+.plan.locked canvas{opacity:.62}
+.plan.built{background:linear-gradient(#1d3a44,#225052);color:var(--mint)}
+.plan.path{border-color:#ffce72aa}
+.plan.path canvas{opacity:1}
+.plan[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--gold);border-color:var(--gold);color:var(--gold)}
+.plan i{position:absolute;right:3px;top:3px;display:grid;place-items:center;width:18px;height:18px;font-style:normal;font-size:11px;border-radius:50%;background:#0a1525ad}
+.plan i svg{width:12px;height:12px;stroke-width:2.5}
+.plan.path i{color:var(--deep);background:var(--gold)}
+#sheet.journey .choice{position:sticky;bottom:0;background:linear-gradient(#1c3047,#121e32);margin:12px -14px 0;padding:10px 14px max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line);box-shadow:0 -10px 22px #0c162869}
+.journey .choice strong{font-size:16px}
+#sheet .choice .chip{min-height:32px;color:var(--blue);font-size:12px;padding:4px 9px}
+#sheet .choice .primary{min-height:44px;margin:8px 0 0}
+#sheet .choice p{font-size:13px}
+#sheet .choice svg{width:15px}
+@media(max-width:800px){
+ #hint,#coach{bottom:calc(var(--bottom) + 96px);font-size:12px}
+ .metric{gap:4px;padding:0 2px}
+ .metric svg{width:16px;height:16px}
+ .metric strong{font-size:13px}
+}
+@media(max-width:385px){
+ .plan{font-size:11px}
+ .scores button{gap:2px;font-size:11px}.scores b{font-size:13px}
+ .scores svg{width:15px}
+ #metrics:has(>:nth-child(6)) strong{font-size:12px}
+ #metrics:has(>:nth-child(6)) svg{width:14px}
+ .token,.price .token{font-size:12px;gap:2px}
+ .token svg{width:15px}
+ .price,.price .tokens{gap:7px}
+ #sheet.journey{padding-inline:11px}
+ #sheet.journey .choice{margin-inline:-11px;padding-inline:11px}
+ .plan i{width:15px;height:15px}
+}
+@media(max-height:600px){
+ #hint,#coach{bottom:calc(var(--bottom) + 79px);font-size:12px}
+ #lesson,#quiet{min-height:39px}
+}
+@media(max-height:520px){
+ #sheet.journey{padding-top:10px;scroll-padding-bottom:100px}
+ #sheet.journey .choice{display:grid;grid-template-columns:1fr auto;padding:7px 12px 9px;gap:4px 8px;align-items:center}
+ .choice .note{grid-column:1}
+ #sheet .choice .primary{grid-area:1 / 2 / 3;margin:0;padding:6px 9px;font-size:13px}
+ .plan canvas{max-width:76px}
+}
 </style>
 </head>
 <body>
@@ -403,14 +470,17 @@ i.goodsArt{background-image:var(--factoryArt);background-size:400% 500%;backgrou
    <button class="glass" id="earth" aria-label="Plan resupply"></button>
   </div>
   <div id="below">
-   <button class="glass" id="mission" aria-label="Colony report"></button>
+   <button class="glass" id="mission" aria-label="Roadmap"></button>
    <div class="glass" id="clock"><b id="date"></b><button class="speed" data-rate="1">1×</button><button class="speed" data-rate="2">2×</button><button class="speed" data-rate="5">5×</button></div>
   </div>
  </div>
- <button class="glass" id="science"></button>
  <button class="primary" id="bury">Bury Starship</button>
- <div class="glass" id="camera"></div>
- <div id="hint" class="glass" hidden></div>
+ <div id="spot" aria-hidden="true" hidden><i></i></div>
+ <div id="coach" class="glass" hidden>
+  <button id="lesson" aria-live="polite"></button>
+  <button id="quiet" aria-label="Hide tutorial"></button>
+ </div>
+ <div id="hint" class="glass" role="status" hidden></div>
  <div class="glass" id="dock" role="group" aria-label="Construction"></div>
  <div id="toast" hidden role="status"></div>
  <button id="restore" class="glass" aria-label="Show controls" hidden></button>
@@ -418,8 +488,8 @@ i.goodsArt{background-image:var(--factoryArt);background-size:400% 500%;backgrou
  <section id="sheet" class="glass" role="dialog" aria-label="Colony details" hidden></section>
 </main>
  <section id="guide" hidden aria-label="Field guide">
-  <nav><button id="guideTree" class="chip">Tech tree</button><button id="guideModels" class="chip">Buildings</button><button id="guideClose" aria-label="Close guide" class="round">✕</button></nav>
-  <div id="atlasScroll"><canvas id="atlas" width="1" height="1" aria-label="Illustrated progression. Tap to zoom."></canvas></div>
+  <nav><button id="guideTree" class="chip">Roadmap</button><button id="guideModels" class="chip">Buildings</button><button id="guideClose" aria-label="Close guide" class="round">✕</button></nav>
+  <div id="atlasScroll"><canvas id="atlas" width="1" height="1" aria-label="Roadmap to independence. Tap to zoom."></canvas></div>
  </section>
 <dialog id="otherTab" class="glass" aria-labelledby="tabTitle">
  <strong id="tabTitle">City updated in another tab</strong>
@@ -430,6 +500,11 @@ i.goodsArt{background-image:var(--factoryArt);background-size:400% 500%;backgrou
 const $=id=>document.getElementById(id);
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
 const iconPaths={
+ robot:'M12 3V1M6 6h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a2 2 0 0 1 2-2M1 11v4m22-4v4M8 11v2m8-2v2m-6 4h4',
+ map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6 3V5',
+ lock:'M5 10h14v11H5zM8 10V6a4 4 0 0 1 8 0v4m-4 5v2',
+ check:'M4 12l5 5L20 6',
+ time:'M12 6v6l4 2M2 12a10 10 0 1 1 20 0 10 10 0 1 1-20 0',
  search:'M17 17l5 5M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
  star:'m12 2 3.1 6.5L22 9.4l-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 6.9-.9Z',
  bed:'M3 4v16m18 0V9a2 2 0 0 0-2-2h-7v7M3 14h18M9 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
@@ -466,7 +541,7 @@ const materials={
  blocks:  {name:'Blocks',icon:'blocks',color:'#ff9a73',source:'pit',hint:'Regolith · Ship + mines'},
  glass:   {name:'Glass',icon:'glass',color:'#80e3ff',source:'kiln',hint:'Kiln · Near a mine'},
  polymer: {name:'Polymers',icon:'polymer',color:'#ff9abd',source:'chem',hint:'Polymer plant · 2 water'},
- rare:    {name:'Rare metals',icon:'rare',color:'#cdb0ff',source:'pit',hint:'Deep mining · On ore'}
+ rare:    {name:'Rare metals',icon:'rare',color:'#cdb0ff',source:'pit',hint:'Lab + refinery · On ore'}
 };
 const materialKeys=Object.keys(materials);
 const stocks={...materials,
@@ -489,14 +564,14 @@ const types={
  park:  {name:'Park',cost:{alloy:15,glass:4,polymer:2},w:1,tip:'Gardens attract new residents.'},
  clear: {name:'Clear',cost:{},tip:'Recover half the base materials.'},
  pit:   {name:'Mine',cost:{alloy:10,blocks:3},w:1,jobs:5,tip:'Deep mines on ore yield rare metals.'},
- lab:   {name:'Lab',cost:{alloy:26,glass:4,rare:2},w:3,jobs:7,tip:'+1 research · Up to three labs.'},
+ lab:   {name:'Lab',cost:{alloy:26,glass:4,rare:2},w:3,jobs:7,tip:'Instruments · Deep mines with a refinery.'},
  core:  {name:'Reactor',cost:{alloy:42,blocks:8,rare:4},w:0,jobs:5,tip:'40 power · Dustproof.'},
  shop:  {name:'Workshop',cost:{alloy:22,blocks:4},w:3,jobs:6,tip:'Filters · Tools · Machines'},
  board: {name:'Circuits',cost:{alloy:32,polymer:4,rare:3},w:4,jobs:8,tip:'Circuit boards triple chip life.'},
  fab:   {name:'Chip fab',cost:{alloy:60,glass:10,rare:8,polymer:6},w:10,jobs:15,tip:'Wafers · Chips need 8 spare water.'},
  mill:  {name:'Mill',cost:{alloy:20,blocks:4,polymer:5},w:3,jobs:7,tip:'Textiles · Spacesuits'},
  clinic:{name:'Clinic',cost:{alloy:22,glass:5,polymer:4},w:3,jobs:9,tip:'Medical equipment · Rescue kits'},
- bay:   {name:'Robotics',cost:{alloy:38,blocks:5,polymer:6,rare:4},w:5,jobs:12,tip:'Robots · Rovers · Tunnel borers'},
+ bay:   {name:'Robotics',cost:{alloy:38,blocks:5,polymer:6,rare:4},w:5,jobs:12,tip:'Build robots for the workforce.'},
  pad:   {name:'Starship',cost:{},w:0,jobs:8,tip:'12 beds · 8 air · 4 power · 2 blocks.'}
 };
 // A bill only lists required materials. Always check the whole bill before
@@ -702,6 +777,7 @@ const benefits=new Map([
  ['Hand drills','25% cheaper stations'],
  ['Circuit boards','3× chip life with filters'],
  ['Chips','Local chips · +4 / mo'],
+ ['Assembly robots','Half-price robots'],
  ['Survey drones','2× faster surveys'],
  ['Tunnel borers','Half-price stations']
 ]);
@@ -710,56 +786,44 @@ function isMade(title,counts=stats.active){
  return counts[item.line]>item.index;
 }
 
-// Each column grows downward. Later projects can draw from two fields.
-const tech=[
- ['Excavation',3,[],['pit'],'Open shallow mines.'],
- ['Ice drills',4,[],['pump'],'Pump buried ice.'],
- ['Pressure seals',4,[],['home'],'Build 12-bed habitats.'],
- ['Smelting',8,[0],['works','kiln'],'Alloy, glass and level 2 upgrades.'],
- ['Hydroponics',7,[1],['garden'],'Grow food near wells.'],
- ['Public halls',7,[2],['market','park','studio'],'Open shops, parks and a studio.'],
- ['Deep mining',15,[3,1],[],'Mine rare metals on ore.'],
- ['Electrolysis',10,[1],['air','chem'],'Oxygen and polymers from ice.'],
- ['Field science',9,[2],['lab'],'Labs accelerate research.'],
- ['Fission',22,[6,8],['core'],'Generate 40 power in any weather.'],
- ['Closed loops',18,[4,7],[],'Farms and wells yield 50% more.'],
- ['3D printing',18,[8,3],[],'Level 3 upgrades. Faster growth.'],
- ['Toolmaking',7,[0,2],['shop'],'Make filters from local alloy.'],
- ['Electronics',14,[12,3,8],['board'],'Assemble controllers from imported chips.'],
- ['Microchips',24,[13,9,10,11],['fab'],'Turn local wafers into chips.'],
- ['Textiles',10,[2,7],['mill'],'Weave clothing and spacesuits.'],
- ['Medicine',14,[4,8],['clinic'],'Make medical and rescue equipment.'],
- ['Robotics',18,[13,11],['bay'],'Build rovers and industrial robots.']
-];
-const names=tech.map(a=>a[0]);
-const needs=Object.fromEntries(tech.flatMap((a,i)=>a[3].map(k=>[k,i])));
-const has=(i,state=c)=>state.known.includes(i);
-const unlocked=k=>needs[k]===undefined||has(needs[k]);
-const scienceRate=(state=c,s=stats)=>1+(s.ratio===1?Math.min(3,Math.floor(state.pop/8),s.counts.lab||0):0);
-function route(id,queue=[],state=c){
- if(id==null||has(id,state)||queue.includes(id))return queue;
- for(const req of tech[id][2])route(req,queue,state);
- queue.push(id);return queue;
+// Each permit comes from construction. Plans stay open after demolition,
+// but only buildings still operating can supply the city or win the trial.
+const requires={
+ solar:[],pit:[],pump:[],station:[],dig:[],
+ home:['solar'],garden:['pump'],air:['pump'],
+ works:['pit'],kiln:['pit'],shop:['pit','home'],
+ market:['home'],park:['home'],studio:['market'],
+ chem:['pump','works'],lab:['shop','garden'],core:['works','lab'],
+ mill:['chem'],clinic:['lab'],board:['lab','kiln'],
+ fab:['board','chem','core'],bay:['board']
+};
+const plans=Object.keys(requires);
+const advances={
+ second:['works'],deep:['works','lab'],loops:['garden','air'],third:['works','lab','kiln']
+};
+const stillNeeded=(k,state=c)=>(requires[k]||advances[k]).filter(i=>!state.built.includes(i));
+const unlocked=(k,state=c)=>k==='clear'||state.legacy.includes(k)||!stillNeeded(k,state).length;
+function pathTo(goal,queue=[]){
+ if(c.built.includes(goal)||queue.includes(goal))return queue;
+ if(!unlocked(goal))for(const key of stillNeeded(goal))pathTo(key,queue);
+ if(requires[goal])queue.push(goal);
+ return queue;
 }
-function discover(state){
- if(state.target==null)return [];
- const steps=route(state.target,[],state),learned=[];
- while(steps.length&&state.science>=tech[steps[0]][1]){
-  const id=steps.shift();state.science-=tech[id][1];state.known.push(id);learned.push(id);
- }
- if(!steps.length)state.target=null;
- return learned;
-}
-function showDiscovery(id){
- news(names[id]+' · '+(tech[id][3].map(k=>types[k].name).join(' + ')||tech[id][4]));
-}
-function research(){
- for(const id of discover(c))showDiscovery(id);
- stats=report();
+const labor={pit:2,pump:1,garden:2,air:1,works:3,kiln:1,shop:2,market:1,
+ studio:1,dig:1,chem:1,lab:2,core:1,mill:2,clinic:2,board:2,fab:4,bay:2};
+const workers=(k,t=1)=>(labor[k]||0)*t;
+const freeHands=(s=stats)=>s.hands-s.assigned;
+const sparePower=(s=stats)=>s.made-s.used;
+const powerDraw=k=>Math.max(0,types[k].w||0);
+function constraint(k,bill=buildCost(k)){
+ if(!k||k==='clear')return '';
+ if(workers(k)&&workers(k)>freeHands())return 'Need '+(workers(k)-freeHands())+' more workers';
+ if(powerDraw(k)&&powerDraw(k)>sparePower())return 'Need '+(powerDraw(k)-sparePower())+' more power';
+ return need(bill);
 }
 function found(){
  if(c.founded)return;
- c.founded=true;elapsed=0;rise(c.buildings[center]);news('8 settlers · Excavation underway');rebuild();
+ c.founded=true;elapsed=0;rise(c.buildings[center]);rebuild();
 }
 const sites=[
  ['AP-1','Arcadia',1,1,1],['AP-9','Glacier',1.3,1,1],['EM-16','Erebus',1.5,1,.95],
@@ -773,11 +837,11 @@ const finds=['Meteorite','Opal vein','Lava tube crystal','Ice core','Basalt glas
 const cargo=[
  ['Settlers',8,20,'people'],['Alloy',40,20,'alloy'],['Supplies',420,10,'local'],
  ['Air filters',12,10,'filter'],['Chips',72,20,'chip'],
- ['Blocks',40,10,'blocks'],['Glass',24,10,'glass'],['Polymers',18,10,'polymer'],['Rare metals',8,20,'rare']
+ ['Blocks',40,10,'blocks'],['Glass',24,10,'glass'],['Polymers',18,10,'polymer'],['Rare metals',8,20,'rare'],['Robots',4,20,'robot']
 ];
 // Deposits are a terrain layer. Buildings keep precise world coordinates, independent
 // of the terrain samples and the pixels currently on screen.
-const cargoStock=[null,'alloy','stock','filters','chips','blocks','glass','polymer','rare'];
+const cargoStock=[null,'alloy','stock','filters','chips','blocks','glass','polymer','rare','robots'];
 const N=26,mid=13,at=(x,y)=>(y+mid)*N+x+mid,px=i=>i%N-mid,py=i=>Math.floor(i/N)-mid;
 const center=0,maxTier=3;
 const sq=(x,y)=>x*x+y*y;
@@ -807,9 +871,9 @@ function start(site){
  for(const [x,y] of [[2,0],[3,2],[2,3],[3,3],[-3,-3],[-2,-4],[5,-2]])terrain[at(x,y)]='ore';
  for(const [x,y] of [[-5,-3],[4,-3],[5,-3],[-4,4],[0,5]])terrain[at(x,y)]='rock';
  [[-1,2],[4,0],[-4,-2],[1,-4],[4,5],[-7,3]].forEach(([x,y],i)=>terrain[at(x,y)]='find'+i);
- return {version:4,site,terrain,...starterMaterials,...newIndustry(),buildings:[{k:'pad',x:0,y:0,t:1,age:0}],tunnels:[],
+ return {version:5,site,terrain,...starterMaterials,...newIndustry(),buildings:[{k:'pad',x:0,y:0,t:1,age:0}],tunnels:[],
   pop:8,month:0,next:8,support:3,alloy:80,stock:480,filters:18,chips:120,
-  founded:false,known:[],target:0,science:0,freight:null,order:[1,1,2,2,0,0,0,0,0],
+  founded:false,built:[],legacy:[],guided:true,goal:'',robots:2,freight:null,order:[1,1,2,2,0,0,0,0,0,0],
   due:false,auto:true,skip:false,bad:0,active:false,show:0,program:1,aired:[],samples:[],sent:[],
   independent:0,won:false,history:[],last:'Welcome to Mars',shortage:false,settled:0,shows:[],visits:0};
 }
@@ -818,9 +882,10 @@ function start(site){
 function restoreCity(old){
  if(old.site!==siteIndex||old.terrain?.length!==N*N)return null;
  const grid=old.version==null||old.version===1;
- if(!grid&&![2,3,4].includes(old.version))return null;
+ if(!grid&&![2,3,4,5].includes(old.version))return null;
  const legacy=grid||old.version===2;
- const validOrder=load=>Array.isArray(load)&&(grid?load.length>=3&&load.length<=5:load.length===(legacy?5:cargo.length))&&load.every(n=>Number.isInteger(n)&&n>=0);
+ const slots=old.version===5?cargo.length:legacy?5:9;
+ const validOrder=load=>Array.isArray(load)&&(grid?load.length>=3&&load.length<=5:load.length===slots)&&load.every(n=>Number.isInteger(n)&&n>=0);
  if(!validOrder(old.order)||old.freight&&!validOrder(old.freight.load))return null;
  if(grid){
   if(old.tiles?.length!==N*N||old.tiles[at(0,0)]?.k!=='pad')return null;
@@ -851,7 +916,7 @@ function restoreCity(old){
   old={...old,version:3,...starterMaterials,tunnels:old.roads.map(({path,paid})=>({path,paid:{alloy:paid||0}}))};
   delete old.roads;
  }
- if(legacy){
+ if(old.version<5){
   while(old.order.length<cargo.length)old.order.push(0);
   if(old.freight)while(old.freight.load.length<cargo.length)old.freight.load.push(0);
  }
@@ -874,7 +939,22 @@ function restoreCity(old){
  if(old.buildings?.[0]?.k!=='pad'||!old.buildings.every(b=>!b||validPoint(b)&&Object.hasOwn(types,b.k)))return null;
  if(old.buildings.some(b=>b?.k==='station'&&![4,6,8].some(n=>b.paid?.alloy===n&&b.paid.blocks===n&&Object.keys(b.paid).length===2)))return null;
  if(!old.tunnels?.every(r=>r.path?.length&&r.path.every(validPoint)&&r.paid&&typeof r.paid==='object'&&Object.entries(r.paid).every(([k,n])=>materialKeys.includes(k)&&Number.isInteger(n)&&n>=0)))return null;
- if(!['known','samples','sent','aired','shows','history'].every(k=>Array.isArray(old[k])))return null;
+ if(!['samples','sent','aired','shows','history'].every(k=>Array.isArray(old[k])))return null;
+ if(old.version===4){
+  // Preserve earned plans and passive bonuses, without inventing buildings
+  // or changing the trial, production lines, stock or cargo already in flight.
+  const prior=[['pit'],['pump'],['home'],['works','kiln','second'],['garden'],['market','park','studio'],
+   ['deep'],['air','chem'],['lab'],['core'],['loops'],['third'],['shop'],['board'],['fab'],['mill'],['clinic'],['bay']];
+  if(!Array.isArray(old.known)||!old.known.every(i=>Number.isInteger(i)&&prior[i]))return null;
+  const built=[...new Set(old.buildings.filter(b=>b&&requires[b.k]).map(b=>b.k))];
+  const assigned=old.buildings.reduce((n,b)=>n+(b?workers(b.k,b.t):0),0);
+  old={...old,version:5,built,legacy:[...new Set([...built,...old.known.flatMap(i=>prior[i])])],
+   robots:Math.max(2,assigned-old.pop),guided:!old.won,goal:''};
+  delete old.known;delete old.science;delete old.target;
+ }
+ const validPlans=(list,allowed)=>Array.isArray(list)&&list.every(k=>allowed.includes(k));
+ if(!validPlans(old.built,plans)||!validPlans(old.legacy,[...plans,...Object.keys(advances)])||
+  !Number.isSafeInteger(old.robots)||old.robots<0||typeof old.guided!=='boolean'||(old.goal!==''&&!plans.includes(old.goal)))return null;
  return old;
 }
 // If a newer or damaged save cannot load, leave it untouched. Restart is
@@ -954,28 +1034,27 @@ function soften(points){
  path.push(points[points.length-1]);
  return path;
 }
-// The hub and every door get a public road. The hub and stations also
-// form their own express network. Both are derived, so moving a stop,
-// demolition, undo and loading a city all give the same connections.
+// Only stations connect to the hub by tunnel. Walking routes are short
+// assignments for the robots on hand and leave the terrain untouched.
 const stationRange=2.5;
 const factories=new Set(lines.map(l=>l.plant));
 const vicinity=new Map();
 const neighboring=p=>vicinity.get(Math.floor(p.x/3)*1048576+Math.floor(p.y/3))||[];
-let live=[],stats,connections=new Map(),roads=[],activeTunnels=[],traffic=[];
-function servicePath(a,b,express){
- const h=express ? .34 : -.17;
+let live=[],stats,connections=new Map(),activeTunnels=[],shuttles=[],walks=[];
+function servicePath(a,b){
+ const h=.34;
  const m=between(a,b,.5),f=h*Math.min(1,3/distance(a,b));
  m.x+=(b.y-a.y)*f;m.y-=(b.x-a.x)*f;
  return soften(soften([a,m,b]));
 }
-function routeInfo(path,express=false){
+function routeInfo(path){
  const miles=[0];
  for(let j=1;j<path.length;j++)miles.push(miles[j-1]+distance(path[j-1],path[j]));
- return {path,miles,length:miles.at(-1),express};
+ return {path,miles,length:miles.at(-1)};
 }
 // Prim's algorithm joins each unserved site to the nearest connected
 // one. No distance matrix. Unchanged edges keep their curves and mileage.
-function autoRoutes(ids,previous,express){
+function autoRoutes(ids,previous){
  const n=ids.length;
  if(n<2)return [];
  const old=new Map(previous.map(r=>[r.key,r])),routes=[];
@@ -998,19 +1077,46 @@ function autoRoutes(ids,previous,express){
   const lo=Math.min(ids[from[v]],ids[v]),hi=Math.max(ids[from[v]],ids[v]);
   const a=c.buildings[lo],b=c.buildings[hi],key=lo+':'+hi,r=old.get(key);
   routes.push(r&&r.path[0]===a&&r.path.at(-1)===b?r:
-   {...routeInfo(servicePath(a,b,express),express),key});
+   {...routeInfo(servicePath(a,b)),key});
  }
  return routes;
 }
 function planRoutes(){
- roads=autoRoutes(live,roads,false);
  const stations=live.filter(i=>i===center||c.buildings[i].k==='station');
- activeTunnels=autoRoutes(stations,activeTunnels,true);
- // Earlier cities keep their original tunnels and their exact bends.
- for(const {path} of c.tunnels)if(path.length>1)activeTunnels.push(routeInfo(path,true));
- const fleet=list=>list.filter(r=>r.length>1.04).sort((a,b)=>b.length-a.length);
- const trains=fleet(activeTunnels).slice(0,5);
- traffic=trains.concat(fleet(roads).slice(0,14-trains.length));
+ activeTunnels=autoRoutes(stations,activeTunnels);
+ for(const {path} of c.tunnels)if(path.length>1)activeTunnels.push(routeInfo(path));
+ shuttles=activeTunnels.filter(r=>r.length>1.04).sort((a,b)=>b.length-a.length).slice(0,4);
+ assignWalks();
+}
+function assignWalks(){
+ walks=[];
+ if(!c.founded)return;
+ // One robot inspects the lander. The others carry parts between a
+ // worksite and its nearest neighbor. Long trips stay near the worksite.
+ const jobs=live.slice(1),count=Math.min(c.robots,10,jobs.length+2);
+ for(let n=0;n<count;n++){
+  const site=n&&jobs.length?jobs[Math.floor((n-1)*jobs.length/(count-1))]:center;
+  const b=c.buildings[site];
+  let a=null,nearest=4.5**2;
+  if(site)for(const id of neighboring(b)){
+   if(site===id)continue;
+   const p=c.buildings[id],d=sq(b.x-p.x,b.y-p.y);
+   if(d<nearest){nearest=d;a=p}
+  }
+  if(!a){
+   const ring=[];
+   for(let i=0;i<=20;i++){
+    const angle=Math.PI*i/10;
+    ring.push(point(b.x+Math.cos(angle)*.99,b.y+Math.sin(angle)*.99));
+   }
+   walks.push({...routeInfo(ring),loop:true,site});
+  }else{
+   const dx=(b.x-a.x)/Math.sqrt(nearest),dy=(b.y-a.y)/Math.sqrt(nearest);
+   const side=n%2?1:-1;
+   const offset=(p,r)=>point(p.x-dy*r*side,p.y+dx*r*side);
+   walks.push({...routeInfo(soften([offset(a,.48),offset(between(a,b,.5),.85),offset(b,.56)])),site});
+  }
+ }
 }
 function network(sites){
  const previous=sites?connections:null;
@@ -1055,7 +1161,7 @@ function lotBonus(p,k){
  if(k==='station')return stationBonus(p);
  const ground=resource(p);
  if(k==='pump')return ground==='ice'?'Ice · full yield':'Brine · lower yield';
- if(k==='pit')return ground==='ore'?(has(6)?'Ore + rare metals':'Rich ore'):'Surface ore';
+ if(k==='pit')return ground==='ore'?(unlocked('deep')?'Ore + rare metals':'Rich ore'):'Surface ore';
  if(k==='kiln')return live.some(i=>c.buildings[i].k==='pit'&&distance(p,c.buildings[i])<=2)?'4 glass / mo':'2 glass / mo';
  if(k==='garden'&&live.some(i=>c.buildings[i].k==='pump'&&distance(p,c.buildings[i])<=2))return 'Water nearby · +8';
  if(k==='works'&&live.some(i=>c.buildings[i].k==='pit'&&distance(p,c.buildings[i])<=2))return 'Mine nearby · +4';
@@ -1066,32 +1172,32 @@ const budget=()=>40+20*c.support;
 const cost=()=>c.order.reduce((v,n,i)=>v+n*cargo[i][2],0);
 const dust=m=>m%39>=34;
 // The same production and consumption rules run both the planner and the city.
-// Forecasts keep the current layout. They include queued research, population
+// Forecasts keep the current layout. They include staffing, population
 // growth, automatic extra floors, dust and any shipment already in transit.
 function output(state=c){
  const [, ,water,iron,sun]=sites[state.site];
- const s={sun:0,dust:0,firm:0,used:0,beds:0,jobs:0,mining:0,blocks:2,glass:0,rare:0,water:0,air:0,food:0,counts:{},served:{},enjoy:0,expand:[],surveys:[]};
+ const s={sun:0,dust:0,firm:0,used:0,assigned:0,beds:0,jobs:0,mining:0,blocks:2,glass:0,rare:0,water:0,air:0,food:0,counts:{},served:{},enjoy:0,expand:[],surveys:[]};
  for(const i of live){
   const b=state.buildings[i],{k,t}=b,d=types[k],ore=connections.get(i).terrain==='ore';
   s.counts[k]=(s.counts[k]||0)+1;
   if(factories.has(k)&&near(i,'station',stationRange))s.served[k]=(s.served[k]||0)+1;
   if(k==='dig'&&b.age<b.duration)s.surveys.push(i);
-  s.jobs+=(d.jobs||0)*t;
+  s.jobs+=(d.jobs||0)*t;s.assigned+=workers(k,t);
   if(k==='solar'){
    s.sun+=Math.floor(14*t*sun);s.dust+=Math.floor(14*t*sun*.63);
   }else s.used+=(d.w||0)*t;
   if(k==='pad'){s.firm+=4;s.beds+=12;s.air+=8}
   if(k==='core')s.firm+=40;
-  if(k==='pit')s.mining+=iron*t*(ore?(has(6,state)?6:3):(has(6,state)?3:1));
-  if(k==='pit'){s.blocks+=t;if(ore&&has(6,state))s.rare+=2*t}
+  if(k==='pit')s.mining+=iron*t*(ore?(unlocked('deep',state)?6:3):(unlocked('deep',state)?3:1));
+  if(k==='pit'){s.blocks+=t;if(ore&&unlocked('deep',state))s.rare+=2*t}
   if(k==='kiln')s.glass+=near(i,'pit')?4:2;
   if(k==='works')s.mining+=iron*t*((ore?6:3)+(near(i,'pit')?4:0));
   if(k==='pump'){
    const ice=connections.get(i).terrain==='ice';
-   s.water+=Math.floor((ice?32:12)*water*(has(10,state)?1.5:1))*t;
+   s.water+=Math.floor((ice?32:12)*water*(unlocked('loops',state)?1.5:1))*t;
   }
   if(k==='air')s.air+=32*t;
-  if(k==='garden')s.food+=(near(i,'pump')?32:24)*t*(has(10,state)?1.5:1);
+  if(k==='garden')s.food+=(near(i,'pump')?32:24)*t*(unlocked('loops',state)?1.5:1);
   if(k==='home'){
    s.beds+=12*t;
    const market=near(i,'market'),park=near(i,'park'),noise=near(i,'works',1.45);
@@ -1201,10 +1307,11 @@ function hasParts(item,active){
 }
 function capacity(s,pop,m,state=c,commission=false){
  const r={...s,made:s.firm+(dust(m)?s.dust:s.sun)};
- r.ratio=Math.min(1,r.made/Math.max(1,s.used));
+ r.hands=pop+state.robots;
+ r.staff=Math.min(1,r.hands/Math.max(1,s.assigned));
+ r.ratio=Math.min(r.staff,r.made/Math.max(1,s.used));
  for(const k of ['water','air','food'])r[k]=Math.floor(s[k]*r.ratio);
- r.staff=Math.min(1,2*pop/Math.max(1,s.jobs-8));
- r.alloy=Math.floor(s.mining*r.ratio*r.staff);
+ r.alloy=Math.floor(s.mining*r.ratio);
  const powered=r.ratio===1;
  r.blocks=2+Math.floor((s.blocks-2)*r.ratio);
  r.glass=powered?s.glass:0;r.rare=powered?s.rare:0;
@@ -1245,14 +1352,15 @@ function consume(state,s){
  state.filters=Math.max(0,state.filters);
  state.chips=Math.max(0,state.chips);
  state.shortage=missing[0]||'';
- if(s.ratio<.8)missing.push('Power');
+ if(s.made<s.used*.8)missing.push('Power');
+ if(s.staff<1)missing.push('Workers');
  if(state.pop>s.beds)missing.push('Homes');
  return missing;
 }
 function grow(state,s,m){
  if(!s.comfort)return null;
  if(state.pop<Math.min(s.beds,s.jobs,s.food,s.air,s.water)&&s.enjoy>0){
-  if(++state.settled>=(has(11,state)?2:3)){state.pop++;state.settled=0}
+  if(++state.settled>=(unlocked('third',state)?2:3)){state.pop++;state.settled=0}
  }
  if(m%4===0&&s.beds-state.pop<=3&&s.jobs>state.pop&&s.made>s.used&&s.expand.length){
   return s.expand[0];
@@ -1260,46 +1368,34 @@ function grow(state,s,m){
  return null;
 }
 // A simulated month has no UI or storage effects. Flights land before production.
-// Research may unlock a new floor, speed up growth or change a resource yield.
 function advance(state,supply,load){
  const m=++state.month;
  const delivery=load?unpack(state,supply.beds,load):null;
- const learned=[];
- const study=points=>{
-  state.science+=points;
-  const results=discover(state);
-  if(results.length){learned.push(...results);supply=output(state)}
- };
- if(state.known.length<tech.length){
-  const made=supply.firm+(dust(m)?supply.dust:supply.sun);
-  study(scienceRate(state,{counts:supply.counts,ratio:made>=supply.used?1:0}));
- }
  const s=capacity(supply,state.pop,m,state,true);
  const missing=consume(state,s);
  let floor=null;
  if(missing.length){
   state.bad++;
-  if(m%2===0&&state.pop>4)state.pop-=Math.max(1,Math.floor(state.pop*.035));
+  if(m%2===0&&state.pop>4&&missing.some(k=>k!=='Workers'))state.pop-=Math.max(1,Math.floor(state.pop*.035));
  }else{
   floor=grow(state,s,m);
   if(floor!=null){state.buildings[floor].t++;supply=output(state)}
  }
  const samples=[];
- if(supply.firm+(dust(m)?supply.dust:supply.sun)>=supply.used){
+ if(s.ratio===1){
   for(const id of supply.surveys){
    const b=state.buildings[id];
    if(b.age<b.duration&&++b.age===b.duration){
     samples.push(b.sample);
-    study(4);
    }
   }
  }
- return {supply,missing,learned,samples,floor,delivery,production:s};
+ return {supply,missing,samples,floor,delivery,production:s};
 }
 function forecast(order=null){
  // Clone only the objects advance() can change. City layout and tunnel access
  // stay fixed until the player makes another edit.
- const state={...c,known:c.known.slice(),tooling:c.tooling.slice(),remainder:c.remainder.slice(),buildings:c.buildings.map(b=>b&&(b.k==='dig'||b.k==='home')?{...b}:b)};
+ const state={...c,tooling:c.tooling.slice(),remainder:c.remainder.slice(),buildings:c.buildings.map(b=>b&&(b.k==='dig'||b.k==='home')?{...b}:b)};
  const arrival=c.next+6;
  let supply=output(state);
  const result={settled:0,returned:0,problem:'',at:0,losses:{},through:arrival+25};
@@ -1317,6 +1413,7 @@ function forecast(order=null){
  }
  result.reserve=state.stock;
  result.people=state.pop;
+ result.robots=state.robots;
  result.filters=state.filters;
  result.chips=state.chips;
  result.materials=materialKeys.map(k=>state[k]);
@@ -1345,7 +1442,7 @@ function news(msg){
 function support(n,reason){
  const last=c.support;c.support=clamp(last+n,1,5);
  // Drafts may survive a budget cut. Trim extra crates first.
- for(const id of [5,8,7,6,0,1,2,4,3])while(cost()>budget()&&c.order[id])c.order[id]--;
+ for(const id of [5,8,7,6,9,0,1,2,4,3])while(cost()>budget()&&c.order[id])c.order[id]--;
  news(reason+(c.support!==last?' · Earth '+(n>0?'+1':'−1'):''));
 }
 function readyShow(id){
@@ -1379,9 +1476,9 @@ function safeCycle(){
  if(c.shortage)return false;
  const normal=dust(c.month)?report(0):stats;
  if(!normal.comfort||normal.alloy<=0)return false;
- // With every product sustained through dust, no inbound crew, research
- // or extra floors, growth stops at capacity. No stores can run down.
- if(normal.healthy&&!normal.expand.length&&!c.freight&&c.target==null&&
+ // With every product sustained through dust, no inbound crew or extra
+ // floors, growth stops at capacity. No stores can run down.
+ if(normal.healthy&&!normal.expand.length&&!c.freight&&
     (dust(c.month)?stats:report(34)).healthy)return true;
  return !forecast().problem;
 }
@@ -1416,7 +1513,7 @@ function upgradePrice(i){
  const b=c.buildings[i],base=types[b.k].cost;
  return scaleBill(base,b.t===1?1.3:2.4);
 }
-function tierLimit(state=c){return has(11,state)?maxTier:has(3,state)?2:1}
+function tierLimit(state=c){return unlocked('third',state)?maxTier:unlocked('second',state)?2:1}
 function canGrow(b){return b&&b.t<tierLimit()&&['pit','home','market','works','solar','garden','pump','air'].includes(b.k)}
 function month(){
  if(c.due||!c.founded)return;
@@ -1426,11 +1523,10 @@ function month(){
  if(lastEdit&&c.month>lastEdit.month+1)lastEdit=null;
  if(step.delivery){
   const {settled,returned}=step.delivery;
-  c.freight=null;c.visits++;
+  c.freight=null;c.visits++;assignWalks();
   news(returned?returned+' returned · No beds':'Touchdown'+(settled?' · +'+settled+' residents':''));
   if(!reduced)landing=performance.now();
  }
- for(const id of step.learned)showDiscovery(id);
  const before=prior.reduce((sum,n)=>sum+n,0),after=c.tooling.reduce((sum,n)=>sum+n,0);
  if(after>before){
   celebrateProduct(prior);
@@ -1443,7 +1539,7 @@ function month(){
  }
  if(dust(c.month)!==dust(c.month-1)){
   // The sky and haze sit above the cached map. A weather change can
-  // leave every building, road and pending zoom strip in place.
+  // leave every building, tunnel and pending zoom strip in place.
   horizon();news(dust(c.month)?'Dust front · Solar at 63%':'Skies clear');
  }
  if(c.shortage&&c.shortage!==prev)news(c.shortage+' exhausted');
@@ -1468,7 +1564,7 @@ function month(){
 }
 let lastEdit=null;
 function rememberEdit(id,charged){
- lastEdit={id,before:c.buildings[id],charged,month:c.month};
+ lastEdit={id,before:c.buildings[id],charged,month:c.month,built:c.built,goal:c.goal};
 }
 function undoEdit(){
  if(!lastEdit||c.due||panel)return;
@@ -1476,6 +1572,8 @@ function undoEdit(){
  if(Object.keys(charged).some(k=>c[k]+charged[k]<0)){tell('Salvage already used');return}
  const after=c.buildings[id];
  if(id!=null)c.buildings[id]=before||null;
+ c.built=lastEdit.built;c.goal=lastEdit.goal;
+ if(tool&&!unlocked(tool))setTool('');
  pay(charged,-1);lastEdit=null;
  rebuild([before,after]);tell('Undone');
 }
@@ -1496,7 +1594,7 @@ function quote(p,k,id=-1){
  if(footprint(p,k,id))return {fail:'Occupied'};
  const price=id>=0?{}:buildCost(k);
  if(k==='dig'&&id<0&&!findSurvey(p))return {fail:'No unclaimed finds'};
- return {price,fail:need(price)};
+ return {price,fail:id>=0?'':constraint(k,price)};
 }
 function rise(p){
  roofline=null;
@@ -1515,13 +1613,13 @@ function celebrateProduct(prior){
 }
 function rebuild(sites){
  roofline=null;
- const before=[...roads,...activeTunnels];
+ const before=activeTunnels;
  network(sites);stats=report();
  if(!sites)changed=true;
  if(!changed){
   for(const p of sites)if(p)mark(p);
-  // A new nearest neighbor can replace an edge outside the edited lot.
-  const after=new Set([...roads,...activeTunnels]);
+  // A new station can replace an edge outside the edited lot.
+  const after=new Set(activeTunnels);
   for(const route of before)if(!after.delete(route))for(const p of route.path)mark(p,.55);
   for(const route of after)for(const p of route.path)mark(p,.55);
  }
@@ -1539,7 +1637,16 @@ function place(p,k=tool,id=-1){
  if(k==='station'&&id<0)b.paid=price;
  if(k==='dig'&&id<0)Object.assign(b,findSurvey(p));
  Object.assign(b,{x:p.x,y:p.y});c.buildings[slot]=b;
+ const first=!c.built.includes(k);
+ const available=first?plans.filter(key=>!unlocked(key)):null;
+ if(first)c.built=[...c.built,k];
+ if(c.goal===k)c.goal='';
+ if(c.guided&&id<0&&tool===k&&k===lesson?.key)setTool('');
  pay(price);rise(b);rebuild([lastEdit.before,b]);
+ if(first){
+  const next=available.filter(key=>unlocked(key));
+  if(next.length)news('Unlocked · '+next.map(key=>types[key].name).join(' + '));
+ }
  if(k==='dig'&&id<0)tell('Survey · '+b.duration+' months');
  else if(k==='studio'&&id<0)openSheet('earth');
  return true;
@@ -1554,7 +1661,7 @@ function demolish(id){
 }
 function upgrade(i){
  const b=c.buildings[i];
- if(c.due||!canGrow(b)||shortage(upgradePrice(i)))return;
+ if(c.due||!canGrow(b)||constraint(b.k,upgradePrice(i)))return;
  lastEdit=null;pay(upgradePrice(i));b.t++;rise(b);rebuild([b]);
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1601,8 +1708,6 @@ function zoomBy(f,x=W/2,y=H*.52){
 }
 function scaleMap(interactive=false){
  unit=clamp(Math.min(W/11,H/10),26,68)*cam.z;
- const label=Math.round(cam.z*100)+'%';
- if($('zoom').textContent!==label)$('zoom').textContent=label;
  if(interactive){
   moved=true;
   zoomUntil=performance.now()+140;
@@ -2193,7 +2298,6 @@ function sprite(key,draw,u=0,v=0,scale=1){
  }
  g.drawImage(sprites.get(key),u-x*scale,v-y*scale,w*scale,h*scale);
 }
-const roadStyle=[[12,'#71352f99'],[9.5,'#f5b98b'],[8.5,'#443541'],[7,'#91817a'],[5.4,'#625461']];
 function shell(dim=night){
  return [[16,'#60293599'],[14,'#dda577'],[12,'#293c50'],[10.5,dim?'#197db0':'#6b8b91'],
   [8,dim?'#57dfef':'#b3dadd'],[5,dim?'#90ffff':'#e4fff5'],[2.7,'#384d5e','rib'],[1.5,'#f5ddba','inset']];
@@ -2299,9 +2403,6 @@ function tubeLines(lines,style,position=project,pitch=unit){
   if(pattern){g.lineCap='butt';g.stroke(ribs);g.lineCap='round'}
   else g.stroke();
  }
- if(night&&style===roadStyle&&pitch>=26){
-  g.setLineDash([1.3*z,16*z]);g.lineWidth=1.2*z;g.strokeStyle='#fee2a2';g.stroke();g.setLineDash([]);
- }
 }
 const wrap=(a,b)=>((a%b)+b)%b;
 // Paint one continuous patch of regolith in world coordinates. The pattern
@@ -2324,6 +2425,10 @@ function dunes(cx,cy,z,{l,t,w,h}){
  g.fillRect(l-1,t-1,w+2,h+2);
 }
 const resourcesByCanvas=new WeakMap();
+function depositPosition(a,b,i,k){
+ const spread=k==='rock'?.98:.34;
+ return point(a+(noise(i,33)-.5)*spread,b+(noise(i,11)-.5)*spread);
+}
 function deposits(cx,cy,z,inView,area,targets,inset,preview){
  // Enumerate just the visible diagonals. Outer deposits come from the
  // site seed, so an unbounded map needs no extra save data.
@@ -2337,8 +2442,7 @@ function deposits(cx,cy,z,inView,area,targets,inset,preview){
   if(k.startsWith('find'))k=c.sent.includes(+k.slice(4))||c.samples.includes(+k.slice(4))?'sand':'find';
   if(k==='sand')continue;
   const v=Math.floor(noise(i)*24);
-  const spread=k==='rock'?.98:.34;
-  const worldX=a+(noise(i,33)-.5)*spread,worldY=b+(noise(i,11)-.5)*spread;
+  const {x:worldX,y:worldY}=depositPosition(a,b,i,k);
   const [x,y]=onMap(worldX,worldY);
   if(!inView(x,y,1.7))continue;
   if(targets&&k!=='rock'){
@@ -2407,7 +2511,6 @@ function paintMap(ctx,area,targets=[],inset=0){
  if(night){
   g.fillStyle='#14163aba';g.fillRect(l-1,t-1,w+2,h+2);
  }
- drawTubes(roads.map(r=>r.path),preview?[[10,'#674f52']]:roadStyle);
  drawTubes(activeTunnels.map(r=>r.path),preview?[[16,'#eac798'],[13,'#466276'],[8,'#92dfe7']]:shell());
  if(!preview)for(const {path} of activeTunnels)for(const p of [path[0],path.at(-1)]){
   const [x,y]=onMap(p.x,p.y);
@@ -2456,22 +2559,22 @@ function paintMap(ctx,area,targets=[],inset=0){
  g.restore();
 }
 function previewAccess(p,k,id){
- const station=k==='station';
+ if(k!=='station')return;
  let nearest=Infinity,other;
  for(const i of live){
   if(i===id)continue;
   const b=c.buildings[i];
-  if(station&&i!==center&&b.k!=='station')continue;
+  if(i!==center&&b.k!=='station')continue;
   const d=sq(b.x-p.x,b.y-p.y);
   if(d<nearest){other=b;nearest=d}
  }
  if(other){
   const slot=id>=0?id:c.buildings.indexOf(null);
   const reverse=slot>=0&&slot<c.buildings.indexOf(other);
-  const path=reverse?servicePath(p,other,station):servicePath(other,p,station);
-  tubeLines([path],station?shell():roadStyle);
+  const path=reverse?servicePath(p,other):servicePath(other,p);
+  tubeLines([path],shell());
  }
- if(station){
+ {
   const [x,y]=project(p.x,p.y),r=unit*stationRange*Math.SQRT2;
   oval('#52e5de20',x,y,r,r/2);
   g.strokeStyle='#abfff1cc';g.lineWidth=1.6;g.stroke();
@@ -2489,6 +2592,7 @@ let previewTop=26,previewBottom=Infinity;
 const previewBounds=new ResizeObserver(()=>{
  previewTop=$('topControls').getBoundingClientRect().bottom+19;
  previewBottom=$('dock').getBoundingClientRect().top-19;
+ if(spot)trackSpot();
 });
 previewBounds.observe($('topControls'));
 previewBounds.observe($('dock'));
@@ -2526,60 +2630,121 @@ function previewLot(){
  g.fillStyle='#101a2cee';g.beginPath();g.roundRect(u-w/2,v-14,w,28,11);g.fill();
  g.fillStyle=invalid?'#ffa48d':'#fff2c1';g.fillText(message,u,v,w-24);g.restore();
 }
-// Project the wheels, chassis and canopy separately so the roof stays
-// above the road as a vehicle follows the bend.
-function vehicle(angle,express,freight){
+function shuttle(angle){
  const c=Math.cos(angle),s=Math.sin(angle);
  function layer(y,fill,x,r,w,h,corner){
   g.save();g.transform(c,.62*s,-s,.62*c,0,y);
   g.fillStyle=fill;g.beginPath();g.roundRect(x,r,w,h,corner);g.fill();g.restore();
  }
- if(night)glow(8*c,5*s-2,express?8:11,express?'#73ffffe0':'#fff4bca8');
+ if(night)glow(8*c,5*s-2,8,'#73ffffe0');
  oval('#411c2670',1,1.5,8.3,3.8);
- if(express){
-  layer(0,'#294c62',-9,-4.6,18,9.2,4);
-  layer(-1.5,'#f59636',-8.5,-4,17,8,3.8);
-  layer(-2.6,'#fff2d2',-8.1,-3.7,16.2,7.4,3.4);
-  layer(-2.7,'#14536a',-6.2,-2.7,12.4,5.4,2.5);
-  layer(-3,'#8bd0df',-4.4,-2,6,2,1);
-  return;
- }
- layer(-.4,'#2b2b38',-6.6,-5,13.2,10,2.3);
- layer(-1.6,'#8d523e',-6.8,-4,13.6,8,2);
- layer(-2.8,freight?'#ffad45':'#fff8e0',-7,-3.8,14,7.6,2);
- layer(-3.7,'#233847',freight?-.2:-4.6,-3,freight?5.4:10,6,2.4);
- layer(-4.4,'#7cc4d8',freight?1:-2.5,-2.1,freight?3:5.1,2.1,1);
- if(freight)layer(-3.9,'#f47230',-6,-3,5,6,1);
- for(const j of [-1,1]){
-  const x=c*6.1-s*j*2,y=(s*6.1+c*j*2)*.62;
-  oval('#fff5c6',x,y-2.8,1.1,.8);
-  oval('#f7542c',-x,-y-2,.8,.7);
- }
+ layer(0,'#294c62',-9,-4.6,18,9.2,4);
+ layer(-1.5,'#f59636',-8.5,-4,17,8,3.8);
+ layer(-2.6,'#fff2d2',-8.1,-3.7,16.2,7.4,3.4);
+ layer(-2.7,'#14536a',-6.2,-2.7,12.4,5.4,2.5);
+ layer(-3,'#8bd0df',-4.4,-2,6,2,1);
 }
-// Cap the fleet regardless of city size. Cars run automatically,
-// following the road in world space at a constant speed between stops.
+// Draw a small set of jointed walking poses once. All the workers share
+// them, including the portrait in the labor report. Feet plant on alternate
+// half strides. A loaded worker braces the crate instead of swinging its arms.
+const poses=new Map();
+function workerPose(frame,loaded,back){
+ const key=frame+(loaded?16:0)+(back?32:0);
+ if(poses.has(key))return poses.get(key);
+ const canvas=document.createElement('canvas'),old=g;
+ canvas.width=100;canvas.height=128;
+ g=canvas.getContext('2d');g.scale(4,4);g.translate(12,30);
+ g.lineCap=g.lineJoin='round';
+ const phase=tau*frame/16,lift=Math.abs(Math.sin(phase)),hip=-9.6+.65*lift;
+ const dark='#182238',pearl='#fff9e6',cool='#9cb6c9',copper='#ff9233';
+ function joint(x,y,r,col){
+  oval(dark,x,y,r+.35,r+.35);oval(col,x-.08,y-.15,r,r);
+ }
+ function leg(side){
+  const move=side*Math.cos(phase),up=Math.max(0,side*Math.sin(phase));
+  const hx=-side,fx=hx+move*3.9,fy=-1.1-2.6*up+side*.45;
+  const kx=(hx+fx)/2+1+1.2*up,ky=(hip+fy)/2-1;
+  line(dark,2.65,hx,hip,kx,ky,fx,fy);
+  line(side>0?pearl:cool,1.98,hx,hip+.5,kx-.06,ky-.75);
+  line(side>0?pearl:cool,1.48,kx,ky+.92,fx,fy-1);
+  line(dark,1.65,fx-.15,fy,fx+1.9,fy+.19);
+  joint(kx,ky,.7,'#51677c');
+ }
+ function arm(side){
+  const x=-side*2.3,y=hip-6.4+side*.27;
+  const swing=loaded?0:-side*Math.cos(phase);
+  const ex=x+(loaded?.45:1.9*swing-1),ey=y+3.8-.5*Math.abs(swing);
+  const fx=loaded?4.7:x+1.65+3*swing,fy=loaded?hip-2:ey+3.6-Math.max(0,swing)*2;
+  line(dark,2.45,x,y,ex,ey,fx,fy);
+  line(side>0?pearl:cool,1.9,x,y+.1,ex,ey-.68);
+  line(side>0?pearl:cool,1.55,ex+.44,ey+.45,fx,fy-.25);
+  joint(x,y,1.42,side>0?pearl:cool);joint(fx,fy,.84,dark);
+ }
+ leg(-1);arm(-1);leg(1);
+ line(dark,4.1,0,hip,.33,hip-8.4);
+ oval(dark,0,hip,2.8,1.55);
+ poly(dark,-2.5,hip-3,-3.5,hip-7.6,2,hip-8.2,4,hip-6,2,hip-2.8);
+ poly(cool,-2.3,hip-3.2,-3.1,hip-7.3,.3,hip-7.8,2,hip-3.05);
+ poly(pearl,-1.45,hip-7.35,1.9,hip-7.8,3.5,hip-5.95,2,hip-3.35,-1.35,hip-4);
+ line(back?dark:copper,1,-.48,hip-5.7,2.4,hip-6.05);
+ if(loaded){
+  poly('#6e402d',2,hip-5,6.4,hip-6,9.2,hip-4.75,9.2,hip+.24,5.4,hip+1.13,2,hip);
+  poly('#ffca5c',2,hip-5,6.4,hip-6,9.2,hip-4.75,5.4,hip-3.84);
+  poly(copper,5.4,hip-3.8,9.2,hip-4.75,9.2,hip-.3,5.4,hip+.52);
+  line('#fff2b6',.82,7.4,hip-4.2,7.4,hip-1.42);
+ }
+ arm(1);
+ const x=loaded?1.18:.86,y=hip-10.6;
+ joint(x,y,3.1,pearl);
+ if(!back){
+  oval('#102034',x+.9,y+.05,2.51,2.36,-.16);
+  line('#82e6ff',.84,x+.63,y-.25,x+2.86,y-.54);
+ }else line('#385267',1,x-1.4,y+1,x+1.4,y+1);
+ oval(cool,x-2.1,y+.31,.78,1.18);
+ g=old;poses.set(key,canvas);return canvas;
+}
+function onRoute(r,at){
+ const {path,miles}=r;
+ let i=1,j=path.length-1;
+ while(i<j){const mid=(i+j)>>1;if(miles[mid]<at)i=mid+1;else j=mid}
+ const a=path[i-1],b=path[i];
+ const p=between(a,b,(at-miles[i-1])/(miles[i]-miles[i-1]||1));
+ const [x,y]=project(p.x,p.y);
+ if(x< -28||x>W+28||y< -15||y>H+64)return null;
+ for(const id of neighboring(p)){
+  const site=c.buildings[id];
+  const [u,v]=rotate(p.x-site.x,p.y-site.y),dx=u-v,dy=(u+v)*.5;
+  if(Math.abs(dx)<.56&&dy<.15&&dy> -heightOf(site))return null;
+ }
+ const [u,v]=rotate(b.x-a.x,b.y-a.y);
+ return [x,y,u-v,u+v];
+}
 function transit(now){
- const z=clamp(unit/48,.5,1.9);
- for(const [index,r] of traffic.entries()){
-  const {path,miles,length,express}=r;
-  const phase=(now*(express ? .00155 : .00083)/length+noise(index+41)*2)%2;
-  const d=(1-Math.abs(1-phase))*length;
-  let i=1,j=path.length-1;
-  while(i<j){const mid=(i+j)>>1;if(miles[mid]<d)i=mid+1;else j=mid}
-  const a=path[i-1],b=path[i],p=between(a,b,(d-miles[i-1])/(miles[i]-miles[i-1]||1));
-  const [x,y]=project(p.x,p.y);
-  if(x< -20||x>W+20||y< -20||y>H+20)continue;
-  // Disappear into the garage or under a building at a crossing.
-  let covered=false;
-  for(const id of neighboring(p)){
-   const building=c.buildings[id];
-   const [u,v]=rotate(p.x-building.x,p.y-building.y),dx=u-v,dy=(u+v)*.5;
-   if(Math.abs(dx)<.57&&dy<.26&&dy> -heightOf(building)){covered=true;break}
-  }
-  if(covered)continue;
-  const [u,v]=rotate(b.x-a.x,b.y-a.y),angle=Math.atan2(u+v,u-v)+(phase>=1?Math.PI:0);
+ const z=clamp(unit/48,.45,2.8);
+ for(const [index,r] of shuttles.entries()){
+  const phase=(now*.00155/r.length+noise(index+41)*2)%2;
+  const pose=onRoute(r,(1-Math.abs(1-phase))*r.length);
+  if(!pose)continue;
+  const [x,y,u,v]=pose;
   g.save();g.translate(x,y);g.scale(z,z);
-  vehicle(angle,express,index%3===0);
+  shuttle(Math.atan2(v,u)+(phase>=1?Math.PI:0));
+  g.restore();
+ }
+ for(const [index,r] of walks.entries()){
+  const stride=.00031+.00004*(index%3),span=r.length+(r.loop?0:.17);
+  const t=(now*stride/span+.074+index*.41)%(r.loop?1:2),reverse=t>=1;
+  const d=clamp((reverse?2-t:t)*span,0,r.length);
+  const pose=onRoute(r,d);
+  if(!pose)continue;
+  const [x,y,u,v]=pose,sign=reverse?-1:1;
+  const frame=d===r.length?3:Math.floor(d/.32*16*sign)&15;
+  g.save();g.translate(x,y);g.scale(z,z);
+  oval('#6d342e69',3,1,8.5,2.25,.13);
+  oval('#572f3285',.6,0,4,1.26);
+  if(night)glow(0,-9,17,'#8addff60');
+  if(u*sign<0)g.scale(-1,1);
+  const carrying=r.loop?!!(index%2):reverse;
+  g.drawImage(workerPose(frame,carrying,v*sign<-.35*Math.abs(u)),-12,-30,25,32);
   g.restore();
  }
 }
@@ -2589,6 +2754,7 @@ function showResources(){
  // Choosing a tool changes only the outlines, leaving the landscape intact.
  g.beginPath();
  for(const canvas of stage.children)for(const p of resourcesByCanvas.get(canvas)||[]){
+  if(spot&&!$('spot').hidden&&sq(p.x-spot.x,p.y-spot.y)<.01)continue;
   if(p.k!==kind||p.id>=0&&(c.sent.includes(p.id)||c.samples.includes(p.id)))continue;
   const [x,y]=project(p.x,p.y);
   if(x< -unit||x>W+unit||y<skyEdge||y>H+unit||footprint(p,tool))continue;
@@ -2634,7 +2800,7 @@ function overlay(now){
 }
 </script>
 <script>
-let preview=0,dockVersion='',focusBefore;
+let focusPlan='',dockVersion='',focusBefore,lesson=null,spot=null;
 const siteName=sites[siteIndex][1],sheet=$('sheet');
 const el=(tag,cls,body)=>'<'+tag+' class="'+cls+'">'+body+'</'+tag+'>';
 const btn=(action,label,style='secondary',off=false)=>'<button class="'+style+'" data-do="'+action+'"'+(off?' disabled':'')+'>'+label+'</button>';
@@ -2668,9 +2834,10 @@ const lineAction=id=>'line'+id;
 function lineBlock(id,s=stats){
  const {plant,items}=lines[id],n=s.active[id];
  if(n===lineSize)return null;
- const build=k=>['source'+k,unlocked(k)?'Build '+types[k].name:names[needs[k]]];
+ const build=k=>['source'+k,(unlocked(k)?'Build ':'Unlock ')+types[k].name];
  if(!s.counts[plant])return build(plant);
- if(s.ratio<1)return build(has(9)?'core':'solar');
+ if(s.staff<1)return ['labor','More workers'];
+ if(s.ratio<1)return build('solar');
  if(id===chipLine&&!n){
   if(c.pop<36)return ['city','36 residents'];
   if(s.water<c.pop+8)return ['sourcepump','8 spare water'];
@@ -2678,7 +2845,7 @@ function lineBlock(id,s=stats){
  const item=items[n],part=item.parts.find(p=>s.active[p.line]<=p.index);
  if(part)return [partAction(part),part.title];
  for(const key in item.bill)if(s.free[key]<item.bill[key]){
-  if(key==='rare'&&!has(6))return ['sourcedeep',names[6]];
+  if(key==='rare'&&!unlocked('deep'))return ['sourcedeep','Deep mining'];
   if(key==='polymer'&&s.counts.chem&&s.water<c.pop+2)return ['sourcepump','Water for polymers'];
   return ['source'+materials[key].source,'More '+materials[key].name.toLowerCase()];
  }
@@ -2742,7 +2909,7 @@ function linePanel(){
  const state=local?'Local':installed?'Paused':index===n?'Next':'Queued';
  const amount=(key,n)=>{
   const m=stocks[key]||{name:'Water',icon:'water',color:'#80e3ff'};
-  const source=key==='water'?'pump':key==='rare'&&!has(6)?'deep':m.source;
+  const source=key==='water'?'pump':key==='rare'&&!unlocked('deep')?'deep':m.source;
   return btn('source'+source,'<i style="color:'+m.color+'">'+icon(m.icon)+'</i>'+m.name+' <b>'+n+'</b>','ingredient');
  };
  const materialsUsed=Object.entries(item.bill).map(([k,v])=>amount(k,v/100)).join('')+
@@ -2775,8 +2942,8 @@ function linePanel(){
 
 function suppliesPanel(){
  return header('','Materials')+materialKeys.map(k=>{
-  const m=stocks[k],source=k==='rare'&&!has(6)?'deep':m.source;
-  const name=source==='deep'?names[6]:unlocked(source)?types[source].name:names[needs[source]];
+  const m=stocks[k],source=k==='rare'&&!unlocked('deep')?'deep':m.source;
+  const name=source==='deep'?'Deep mining':types[source].name;
   const why=m.hint;
   return '<div class="inventory"><i style="color:'+m.color+'">'+icon(m.icon)+'</i><div><b>'+m.name+'</b><p>'+why+'</p></div>'+
    '<div class="balance"><b>'+c[k]+'</b><p class="'+(stats[k]>0?'mint':stats[k]<0?'gold':'')+'">'+rateText(k)+'</p></div>'+
@@ -2784,33 +2951,56 @@ function suppliesPanel(){
  }).join('')+catalogLink()+btn('flight',icon('earth')+' Plan resupply');
 }
 const supportBar=()=>el('div','bar',[1,2,3,4,5].map(n=>el('i',n<=c.support?'lit':'','')).join(''));
+// The next lesson is a suggestion, never a forced sequence. Pinning a
+// destination follows its missing buildings until the city can build it.
+const guidance={
+ solar:['Tap Solar for power','Tap open ground · +14 power'],
+ pit:['Mine orange ore for alloy','Tap orange ore for more alloy'],
+ pump:['Pump blue ice for water','Tap blue ice for more water'],
+ home:['Build homes for arrivals','Tap near the ship · 12 beds'],
+ garden:['Grow food beside water','Tap near water for more food'],
+ air:['Make air for new arrivals','Tap open ground · Air for 32'],
+ shop:['Make air filters here','Tap open ground · Filters need alloy'],
+ works:['Refine ore for upgrades','Tap near a mine · +4 alloy'],
+ kiln:['Fire glass beside a mine','Tap near a mine · 2× glass'],
+ chem:['Make polymers from water','Tap open ground · Needs 2 spare water'],
+ market:['Open a market near homes','Tap near homes to help them grow'],
+ dig:['Survey gold for Earth','Tap gold to collect a sample'],
+ lab:['Build a lab for rare metals','Tap open ground · Deep mines with a refinery'],
+ board:['Make circuits to save chips','Tap open ground · 3× chip life with filters'],
+ fab:['Make chips on Mars','Tap open ground · Chips need 36 people'],
+ core:['Power the city through dust','Tap open ground · +40 power']
+};
 function priority(){
- if(!c.founded)return ['Shelter 8 settlers'];
  if(c.won&&c.independent>=26&&stats.healthy)return ['Independent','city'];
- if(c.samples.length)return ['Send '+finds[c.samples[0]].toLowerCase(),'earth'];
- if(stats.made<stats.used)return ['Add power',has(9)?'core':'solar'];
- if(stats.beds<c.pop)return ['Build homes','home'];
- if(!stats.counts.pit)return ['Open a mine','pit'];
- if(!stats.counts.shop&&c.filters<=6)return ['Make filters','shop'];
- if(stats.water<c.pop)return ['Drill blue ice','pump'];
- if(stats.food<c.pop)return ['Grow food','garden'];
- if(stats.air<c.pop)return ['Make oxygen','air'];
- if(!stats.counts.home||c.pop>=stats.beds)return ['Build homes','home'];
- if(!stats.counts.market)return ['Open a market','market'];
- if(!stats.counts.shop)return ['Make filters','shop'];
- if(!stats.counts.works)return ['Refine ore','works'];
- if(!stats.gross.glass)return ['Make glass','kiln'];
- if(!stats.gross.polymer)return stats.counts.chem?['Water for polymers','pump']:['Make polymers','chem'];
- if(!stats.counts.lab)return ['Open a lab','lab'];
- if(!has(6))return ['Deep mining','deep'];
- if(!stats.gross.rare)return ['Mine on ore','pit'];
- if(!stats.counts.board)return ['Make circuits','board'];
+ if(freeHands()<0)return ['Add workers','labor'];
+ if(sparePower()<0)return ['Restore power','solar'];
+ if(c.goal)return ['',c.goal];
+ if(c.samples.length)return ['Send a sample for Earth support','earth'];
+ const n=stats.counts;
+ if(!n.solar&&!n.core)return ['','solar'];
+ if(!n.pit)return ['','pit'];
+ if(!n.pump||stats.water<c.pop)return ['','pump'];
+ if(!n.home||stats.beds<c.pop+(c.freight?.load[0]||0)*8)return ['','home'];
+ if(!n.shop&&c.filters<=6)return ['','shop'];
+ if(stats.food<c.pop)return ['','garden'];
+ if(!n.air||stats.air<c.pop)return ['','air'];
+ if(!n.shop)return ['','shop'];
+ if(!n.dig&&!c.sent.length&&c.support<5)return ['','dig'];
+ if(c.next===8)return ['Plan your first resupply','flight'];
+ if(c.pop>=stats.beds)return ['','home'];
+ if(!n.market)return ['','market'];
+ if(!n.works)return ['','works'];
+ if(!stats.gross.glass)return ['','kiln'];
+ if(!stats.gross.polymer)return n.chem?['Water for polymers','pump']:['','chem'];
+ if(!n.lab)return ['','lab'];
+ if(!stats.gross.rare)return ['Mine orange ore for rare metals','pit'];
+ if(!n.board)return ['','board'];
  if(stats.jobs<=c.pop)return ['Create jobs','market'];
- if(c.pop>=36&&!stats.counts.fab)return ['Make chips','fab'];
- if(!stats.alloy)return ['Mine orange ore','pit'];
+ if(!n.core)return ['','core'];
+ if(c.pop>=36&&!n.fab)return ['','fab'];
  if(stats.products<goalGoods){
-  const pin=c.focusLine;
-  const ids=pin>=0?[pin,...defaultOrder]:defaultOrder;
+  const pin=c.focusLine,ids=pin>=0?[pin,...defaultOrder]:defaultOrder;
   for(const id of ids){
    const block=lineBlock(id);
    if(block?.[0].startsWith('source'))return [block[1],block[0].slice(6)];
@@ -2821,19 +3011,124 @@ function priority(){
  if(!report(34).healthy)return ['Prepare for dust','city'];
  return [c.independent+' / 26 months local','city'];
 }
+function nextLesson(){
+ let [title,key]=priority();
+ if(!requires[key]&&key!=='deep')return {title,action:key};
+ const goal=key;
+ if(!unlocked(goal)||key==='deep'){
+  key=pathTo(goal)[0]||'pit';title='';
+ }
+ if(freeHands()<workers(key))return {title:'Bring workers for '+types[key].name,action:'labor'};
+ if(sparePower()<powerDraw(key)){title='Add power for '+types[key].name;key='solar'}
+ const bill=buildCost(key),missing=shortage(bill);
+ if(missing){
+  const source=missing==='rare'&&!unlocked('deep')?'deep':stocks[missing].source;
+  if(stats[missing]>0){
+   const months=Math.ceil((bill[missing]-c[missing])/stats[missing]);
+   return {title:types[key].name+' · '+months+' mo to save '+stocks[missing].name.toLowerCase(),action:'materials'};
+  }
+  if(source!=='deep'&&unlocked(source)&&!constraint(source)){
+   key=source;title='Make '+stocks[missing].name.toLowerCase()+' here';
+  }else return {title:'Request '+stocks[missing].name.toLowerCase()+' from Earth',action:'flight'};
+ }
+ return {key,title:title||guidance[key]?.[0]||'Build '+types[key].name};
+}
 function offer(k){
  if(k==='deep'||!unlocked(k)){
-  openSheet('tech');preview=k==='deep'?6:needs[k];renderSheet();
-  revealTech();return;
+  openSheet('roadmap');focusPlan=k==='deep'?(pathTo('deep')[0]||'pit'):k;
+  renderSheet();revealPlan();return;
  }
  choose(k);
  $('dock').querySelector('[data-tool="'+k+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
 }
+function followLesson(){
+ if(!lesson||panel||c.due)return;
+ if(lesson.key)offer(lesson.key);else openSheet(lesson.action);
+}
+function setGuide(enabled){
+ c.guided=enabled;if(!enabled)c.goal='';
+ hideSheet();update();save();
+}
+function workTokens(k,bill){
+ const cell=(key,n,bad)=>n?'<span class="token '+(bad?'bad':key==='robot'?'blue':'gold')+'" aria-label="'+n+(key==='robot'?' workers':' power')+'">'+icon(key)+n+'</span>':'';
+ return '<span class="price">'+tokens(bill,true)+cell('robot',workers(k),workers(k)>freeHands())+
+  cell('power',powerDraw(k),powerDraw(k)>sparePower())+'</span>';
+}
+// Suggest an open patch without snapping or restricting the player's tap.
+// Positions are in world space so the pointer follows pans and pinches.
+function suggestedPlot(k){
+ const kind=highlight[k];
+ const open=p=>!footprint(p,k);
+ const atSource=kind&&kind!=='find';
+ const okay=p=>open(p)&&(!atSource||resource(p)===kind);
+ if(kind){
+  const candidates=[];
+  for(let i=0;i<c.terrain.length;i++){
+   const h=c.terrain[i];
+   if(h===kind||kind==='find'&&h.startsWith('find')&&!c.sent.includes(+h.slice(4))&&!c.samples.includes(+h.slice(4))){
+    const p=depositPosition(px(i),py(i),i,h);
+    if(okay(p))candidates.push(p);
+   }
+  }
+  if(candidates.length)return candidates.sort((a,b)=>sq(a.x-cam.x,a.y-cam.y)-sq(b.x-cam.x,b.y-cam.y))[0];
+ }
+ const wanted={garden:'pump',kiln:'pit',market:'home',park:'home',station:'shop'}[k];
+ const anchor=wanted&&c.buildings.find(b=>b?.k===wanted)||spaceport;
+ for(const [a,b] of [[-1.28,-.7],[.68,1.12],[1.22,-.65],[-.5,1.18],[.16,-1.62],[-1.34,.52],[1.43,.75]]){
+  const p=point(anchor.x+a,anchor.y+b);
+  if(okay(p)&&resource(p)==='sand')return p;
+ }
+ return null;
+}
+function centerSuggestion(){
+ if(!spot||gesture)return;
+ // A new tray or a device rotation may not have reached ResizeObserver yet.
+ // Read the actual safe area only when the player picks a guided tool.
+ const top=$('topControls').getBoundingClientRect().bottom+39;
+ const bottom=$('hint').getBoundingClientRect().top-24;
+ const [x,y]=project(spot.x,spot.y);
+ const u=clamp(x,38,W-38),v=top>bottom?(top+bottom)/2:clamp(y,top,bottom);
+ if(x!==u||y!==v)panTo(spot.x,spot.y,u,v);
+ trackSpot();
+}
+function trackSpot(){
+ const target=$('spot');
+ if(!spot){if(!target.hidden)target.hidden=true;return}
+ const [x,y]=project(spot.x,spot.y);
+ const hidden=x<25||x>W-25||y<previewTop+11||y>previewBottom-49||!!gesture;
+ if(target.hidden!==hidden)target.hidden=hidden;
+ if(!target.hidden){
+  target.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0)';
+ }
+}
+function coach(){
+ const prev=lesson;
+ lesson=c.founded&&!c.due?nextLesson():null;
+ const active=c.guided&&!!lesson&&!c.won;
+ $('coach').hidden=!active||!!tool;
+ const aim=active&&lesson.key;
+ const prior=$('dock').querySelector('.next');
+ const next=aim&&!tool?$('dock').querySelector('[data-tool="'+aim+'"]'):null;
+ if(prior!==next){
+  prior?.classList.remove('next');next?.classList.add('next');
+  if(next&&(!prev||prev.key!==aim||!prior))next.scrollIntoView({block:'nearest',inline:'nearest'});
+ }
+ if(!$('coach').hidden){
+  const button=$('lesson');
+  if(button.dataset.tip!==lesson.title){
+   button.dataset.tip=lesson.title;
+   button.innerHTML=icon(lesson.action==='flight'||lesson.action==='earth'?'earth':lesson.action==='labor'?'robot':'target')+lesson.title;
+  }
+ }
+ const previous=spot;
+ spot=aim&&aim===tool?suggestedPlot(tool):null;
+ if(previous||spot)trackSpot();
+}
 function dock(){
- const v=c.known.join('-')+night;
+ const v=plans.filter(k=>unlocked(k)).join('-')+night;
  if(v!==dockVersion){
   dockVersion=v;
-  const tools=['station','solar','pit','pump','home','works','kiln','garden','air','chem','market','park','studio','lab','shop','mill','clinic','board','fab','bay','core','dig','clear'].filter(unlocked);
+  const tools=[...plans.filter(k=>unlocked(k)),'clear'];
   $('dock').innerHTML=tools.map(k=>'<button class="build" data-tool="'+k+'" aria-label="'+types[k].name+'">'+
   (k==='clear'?icon('clear'):'<canvas width="124" height="92"></canvas>')+'<span>'+types[k].name+'</span>'+'<small>'+(k==='clear'?'½':Object.keys(types[k].cost).map(key=>'<i style="color:'+stocks[key].color+'">'+icon(stocks[key].icon)+'</i>').join(''))+'</small>'+'</button>').join('');
   for(const b of $('dock').children){
@@ -2844,7 +3139,7 @@ function dock(){
  }
  for(const b of $('dock').children){
   const k=b.dataset.tool;
-  b.classList.toggle('active',k===tool);b.classList.toggle('poor',!!shortage(buildCost(k)));
+  b.classList.toggle('active',k===tool);b.classList.toggle('poor',!!constraint(k));
   const pressed=String(k===tool);
   if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed);
  }
@@ -2861,15 +3156,16 @@ function updateStatus(){
   bar.dataset.layout=layout;
   const vital=(key,name)=>'<button class="metric" title="'+name+'"><span>'+icon(key)+'</span><strong></strong></button>';
   const power=vital('power','Power');
+  const hands='<button class="metric" data-kind="labor" title="Free workers"><span>'+icon('robot')+'</span><strong></strong></button>';
   if(keys.length){
    bar.innerHTML=keys.map(k=>{
     const m=stocks[k];
     return '<button class="metric balance" data-kind="'+(k==='chips'?'chips':'stock')+'" title="'+m.name+'"><span style="color:'+m.color+'">'+icon(m.icon)+'</span><strong></strong></button>';
-   }).join('')+power;
+   }).join('')+hands+power;
   }else{
    const bins=materialKeys.map(k=>'<i style="background:'+stocks[k].color+'"></i>').join('');
    const crate='<button class="metric" data-kind="stock" aria-label="Materials" title="Materials">'+el('span','gold',icon('stock'))+el('span','bins',bins)+'</button>';
-   bar.innerHTML=vital('people','People')+crate+power+vital('local','Local');
+   bar.innerHTML=vital('people','People')+hands+crate+power+vital('local','Local');
   }
  }
  function readout(index,value,color,display=value){
@@ -2878,7 +3174,8 @@ function updateStatus(){
   if(color&&button.firstElementChild.className!==color)button.firstElementChild.className=color;
   setText(button.lastElementChild,display);
  }
- readout(keys.length||2,signed(stats.made-stats.used),stats.made<stats.used?'bad':'gold');
+ readout(keys.length||1,freeHands(),freeHands()<0?'bad':freeHands()?'blue':'gold');
+ readout(keys.length?keys.length+1:3,signed(sparePower()),sparePower()<0?'bad':'gold');
  if(keys.length){
   keys.forEach((k,i)=>{
    const n=c[k];
@@ -2887,8 +3184,8 @@ function updateStatus(){
   });
  }else{
   readout(0,c.pop,c.pop>stats.beds?'bad':'blue');
-  readout(3,stats.local+'%',c.shortage?'bad':'mint');
-  const bins=bar.children[1].lastElementChild.children;
+  readout(4,stats.local+'%',c.shortage?'bad':'mint');
+  const bins=bar.children[2].lastElementChild.children;
   materialKeys.forEach((k,i)=>{
    const capacity=[80,48,22,16,8][i];
    bins[i].style.height=clamp(c[k]/capacity*100,9,100)+'%';
@@ -2900,38 +3197,31 @@ function update(){
  setText($('cityName'),storageOK?siteName:'Not saved');
  $('cityName').classList.toggle('bad',!storageOK);
  $('home').setAttribute('aria-description',storageOK?siteName:siteName+' · Not saved');
- $('bury').hidden=c.founded;$('science').hidden=$('dock').hidden=!c.founded;
+ $('bury').hidden=c.founded;$('dock').hidden=!c.founded;
  setText($('date'),dateText(c.month));
  for(const b of document.querySelectorAll('.speed'))b.classList.toggle('on',+b.dataset.rate===speed);
- const current=route(c.target)[0];
- $('science').innerHTML=label(c.known.length===tech.length?'Research':'Research · '+c.science)+'<b class="mint">'+
-  (current!=null?names[current]:c.known.length===tech.length?'Complete':'Choose tech')+'</b>'+
-  (current!=null?track(c.science,tech[current][1]):'');
  const flight=c.due?'Request now':c.freight?'Arrival · '+(c.freight.at-c.month)+' mo':(localWindow()?'Auto':'Launch')+' · '+(c.next-c.month)+' mo';
  const earth=$('earth');
  if(!earth.firstChild)earth.innerHTML=icon('earth')+'<b></b>'+icon('arrow');
  setText(earth.children[1],flight);
  earth.title='Earth · Level '+c.support+' · '+budget()+' credits';
  earth.setAttribute('aria-description',flight+' · '+earth.title);
- const mission=$('mission');
- if(!mission.firstChild)mission.innerHTML=icon('target')+'<span></span>';
- setText(mission.lastElementChild,priority()[0]);
+ if(!$('mission').firstChild)$('mission').innerHTML=icon('map')+'Roadmap';
  updateTools();
  if(panel)renderSheet();
 }
 function updateTools(){
  updateStatus();
- $('camera').querySelector('[data-cam=undo]').disabled=!lastEdit;
  $('hint').hidden=!tool;
  $('action').classList.toggle('tool',!!tool);
  if(tool){
-  const cost=buildCost(tool),miss=shortage(cost);
+  const cost=buildCost(tool),miss=constraint(tool);
   const tip=tool==='station'&&tunnelRate()<1?'Station · −'+(100-100*tunnelRate())+'%':
    tool==='dig'&&isMade('Survey drones')?'Drones · 2× faster surveys':types[tool].tip;
-  const msg=miss?need(cost):tip.replace(/\.$/,'');
-  $('hint').innerHTML=(tool==='clear'?'':tokens(cost,true))+'<span class="'+(miss?'bad':'')+'">'+msg+'</span>';
+  const msg=miss||(c.guided&&guidance[tool]?.[1])||tip.replace(/\.$/,'');
+  $('hint').innerHTML=(tool==='clear'?'':workTokens(tool,cost))+'<span class="'+(miss?'bad':'')+'">'+msg+'</span>';
  }
- dock();
+ dock();coach();
 }
 function setTool(k){
  if(highlight[k]!==highlight[tool])moved=true;
@@ -2939,14 +3229,14 @@ function setTool(k){
 }
 function choose(k){
  if(!c.founded||c.due||k&&!unlocked(k))return;
- cancelGesture();hideSheet();setTool(k);updateTools();
+ cancelGesture();hideSheet();setTool(k);updateTools();centerSuggestion();
 }
 function hideSheet(){
  if(c.due)return;
  const wasCelebrating=panel==='won';
  panel='';sheet.hidden=$('scrim').hidden=true;$('game').classList.remove('celebrating');
  if(wasCelebrating&&fitted)frameCity();
- for(const id of ['hud','below','dock','camera','bury','science','action'])$(id).inert=false;
+ for(const id of ['hud','below','dock','coach','bury','action'])$(id).inert=false;
  if(focusBefore?.isConnected)focusBefore.focus({preventScroll:true});
  focusBefore=null;
 }
@@ -2959,11 +3249,10 @@ function openSheet(name){
  if(name==='won'){tool='';setPhoto(false)}
  if(name==='flight')cargoChoice=1;
  if(name==='products')lookup='';
- if(name==='tech')preview=c.target??tech.findIndex((_,i)=>!has(i));
- if(preview===-1)preview=0;
- for(const id of ['hud','below','dock','camera','bury','science','action'])$(id).inert=true;
+ if(name==='roadmap')focusPlan=c.goal||lesson?.key||'solar';
+ for(const id of ['hud','below','dock','coach','bury','action'])$(id).inert=true;
  renderSheet();sheet.scrollTop=0;
- if(name==='tech')revealTech();
+ if(name==='roadmap')revealPlan();
  if(name==='won')frameCity(true);
  sheet.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
 }
@@ -3003,12 +3292,13 @@ function plan(){
  const packed=industrialCargo.reduce((n,i)=>n+c.order[i],0);
  return header((c.due?'Paused · ':'Launch · ')+dateText(c.next),c.due?'Request resupply':'Plan resupply')+
   (c.freight?card(pair('Inbound · '+dateText(c.freight.at),c.freight.load.map((n,i)=>n*cargo[i][1]+' '+cargo[i][0].toLowerCase()).filter((_,i)=>c.freight.load[i]).join(' · '))):'')+
+  (c.guided&&c.next===8?el('p','arrivalTip','Pick a load · 6 months to Mars'):'')+
   pair('<span class="blue">Earth · Level '+c.support+'</span>',cost()+' / '+budget()+' credits')+track(cost(),budget())+
-  [0,2,3,4].map(i=>manifestEntry(i,tags[i])).join('')+el('div','manifest',kinds.join(''))+manifestEntry(cargoChoice)+
-  card(pair('Arrival · '+dateText(arrival),'+'+trip.settled+' people · '+packed+(packed===1?' crate':' crates'))+
-   (trip.returned?el('p','bad',trip.returned+' need beds or return to Earth'):'')+
+  [0,9,2,3,4].map(i=>manifestEntry(i,i===9?freeHands()+' free':tags[i])).join('')+el('div','manifest',kinds.join(''))+manifestEntry(cargoChoice)+
+  card(pair('Arrival · '+dateText(arrival),'+'+trip.settled+' people · '+(c.order[9]?'+'+4*c.order[9]+' robots':packed+(packed===1?' crate':' crates')))+
+   (trip.returned?el('p','bad',trip.returned+' will return without beds'):'')+
    el('p',trip.problem?'bad':'mint',covered))+
-  (c.due?btn('request',icon('rocket')+' Request · '+cost(),'primary',!cost()||cost()>budget())+btn('pass','Pass this window'):
+  (c.due?el('div','depart',btn('request',icon('rocket')+' Request · '+cost(),'primary',!cost()||cost()>budget())+btn('pass','Pass')):
    btn('earth','Earth projects '+icon('arrow'))+(!c.won?check('auto','Pass safe windows after the first',c.auto):'')+
    ((c.auto||c.won)&&c.next>8?check('manual','Stop for next request',c.skip):'')+
    btn('close','Save plan','primary'));
@@ -3026,7 +3316,7 @@ function earthPanel(){
  return header('Earth · '+budget()+' credits','Support '+c.support+' / 5')+supportBar()+
   card(pair('Premiere or sample','+1 · 20 credits')+note('Shortages or silence during imports cost support.'))+
   pair('<h3>Broadcasts</h3>','3 months')+
-  (!studio?btn('buildstudio',unlocked('studio')?'Build studio':'Research public halls'):'')+shows+
+  (!studio?btn('buildstudio',unlocked('studio')?'Build studio':'Unlock studio'):'')+shows+
   '<h3>Return cargo</h3>'+entry(ready?finds[c.samples[0]]:c.sent.length+' / 6 sent',
    survey?finds[survey.sample]+' · '+(survey.duration-survey.age)+' mo':ready?'Ready to launch':(isMade('Survey drones')?2:4)+' months near gold',send)+
   btn('flight','Plan resupply');
@@ -3057,9 +3347,9 @@ function poster(canvas,id){
 }
 function cityPanel(){
  const storm=report(34),s=stats,now=forecast();
- const source=k=>unlocked(k)?types[k].name:names[needs[k]];
+ const source=k=>types[k].name;
  const basics=[
-  ['Beds','bed',s.beds,c.pop,'home'],['Jobs','jobs',s.jobs,c.pop,'market'],['Power','power',s.made,s.used,has(9)?'core':'solar'],
+  ['Beds','bed',s.beds,c.pop,'home'],['Jobs','jobs',s.jobs,c.pop,'market'],['Power','power',s.made,s.used,unlocked('core')?'core':'solar'],
   ['Water','water',s.water,c.pop,'pump'],['Food','food',s.food,c.pop,'garden'],['Air','air',s.air,c.pop,'air']
  ].map(([name,symbol,value,demand,k])=>{
   const amount=demand?value+' / '+demand:signed(value);
@@ -3092,38 +3382,105 @@ function cityPanel(){
   el('div','outlook',pair(dust(c.month)?'Dust front':'Dust in '+(34-c.month%39)+' mo',el('span',balance<0?'bad':'mint',signed(balance)+' power'))+
    (s.staff<1?note('Industry staffed · '+Math.floor(s.staff*100)+'%'):'')+
    (c.freight?note('Trial starts after delivery.'):''))+
-  el('div','row cityLinks',btn('earth','Earth projects')+btn('tech','Research'));
+  el('div','row cityLinks',btn('earth','Earth projects')+btn('roadmap','Roadmap'));
 }
-const examples=[['pit'],['pump'],['home'],['works','kiln'],['garden'],['market','park','studio'],['pit'],['air','chem'],['lab'],['core'],['pump','garden'],['home'],['shop'],['board'],['fab'],['mill'],['clinic'],['bay']];
-function drawExamples(i,x,y,scale){
- const list=examples[i];
- for(let j=0;j<list.length;j++){
-  g.save();g.translate(x+(j-(list.length-1)*.5)*61*scale,y);
-  const s=scale*(list.length===1?1:list.length===2?.86:.76);
-  const tier=i===6||i===11?3:i===10?2:1;
-  const factor=s*Math.min(1,62/modelFor(list[j],tier)[6]);
-  g.scale(factor,factor);building(list[j],tier);g.restore();
+// The live roadmap and the field guide share the same milestones. The
+// dependencies come directly from the city's construction rules.
+const chapters=[
+ ['First output',['solar','pit','pump']],
+ ['Life support',['home','garden','air']],
+ ['Local industry',['shop','works','kiln']],
+ ['Community',['market','park','studio']],
+ ['Field work',['station','dig','lab']],
+ ['Everyday goods',['chem','mill','clinic']],
+ ['Machines',['core','board','fab','bay']]
+];
+const outcomes={
+ solar:'Power for the first buildings',pit:'Alloy and blocks from ore',pump:'Drinking water from ice',
+ home:'12 beds for new arrivals',garden:'Food for 24 · 32 beside water',air:'Oxygen for 32 · Pair with a farm for higher yields',
+ shop:'Replace imported air filters',works:'More alloy · Level 2 upgrades',kiln:'Glass for solar panels and farms',
+ market:'Homes nearby attract residents',park:'Homes near a market and park grow taller',studio:'Premieres raise Earth’s budget',
+ station:'Tunnel · 2× factory slots nearby',dig:'Send samples to raise Earth’s budget',lab:'Rare metals with a refinery',
+ chem:'Turn spare water into polymers',mill:'Clothes and spacesuits',clinic:'Medical and rescue gear',
+ core:'40 power through dust',board:'Filters and boards triple chip life',fab:'Local chips · 36 residents and spare water',bay:'Build robot workers on Mars'
+};
+function planCard(k,order){
+ const name=types[k].name,built=c.built.includes(k),ready=unlocked(k);
+ const state=built?'Built':ready?'Available':'Locked';
+ const step=order.indexOf(k)+1;
+ const badge=built?icon('check'):step?step:ready?'':icon('lock');
+ return '<button class="plan '+(built?'built':ready?'ready':'locked')+(step?' path':'')+
+  '" data-do="plan'+k+'" aria-label="'+name+' · '+state+'" aria-pressed="'+(focusPlan===k)+'">'+
+  '<canvas width="160" height="92"></canvas>'+name+(badge?el('i','',badge):'')+'</button>';
+}
+function roadmap(){
+ const k=focusPlan,order=pathTo(k),next=order[0]||k;
+ const metric=(key,n,max,title)=>'<button data-do="'+(key==='stock'?'products':'city')+'" aria-label="'+title+' '+n+' of '+max+'">'+
+  icon(key)+'<b>'+n+'</b> / '+max+(key==='time'?' mo':'')+'</button>';
+ const headerBar=header(stats.local+'% local','Independence')+
+  el('div','scores',metric('people',c.pop,120,'Residents')+metric('stock',stats.products,goalGoods,'Goods')+
+   metric('time',c.independent,26,'Months without imports'));
+ const path=chapters.map(([name,row])=>'<div class="chapter">'+label(name)+
+   el('div','plans',row.map(key=>planCard(key,order)).join(''))+'</div>').join('');
+ const missing=stillNeeded(k).map(parent=>types[parent].name).join(' + ');
+ const detail=next!==k?'Needs '+missing:outcomes[k];
+ const build=btn('follow'+k,'Build '+types[next].name+icon('arrow'),'primary');
+ const choice=el('div','choice',el('div','row spread','<strong>'+types[k].name+'</strong>'+
+  btn('guidance',c.guided?'Hide tips':'Show tips','chip'))+note(detail)+build);
+ return headerBar+path+btn('guide','Illustrated guide')+choice;
+}
+function paintPlans(){
+ const old=g;
+ for(const a of sheet.querySelectorAll('.plan canvas')){
+  const k=a.parentElement.dataset.do.slice(4);
+  g=a.getContext('2d');g.lineJoin=g.lineCap='round';
+  g.translate(80,65);
+  const s=Math.min(1.5,64/modelFor(k,1)[6]);
+  g.scale(s,s);oval('#06132299',0,5,41,15);building(k);
  }
+ g=old;
 }
-function treePanel(){
- const q=route(preview),active=route(c.target),[name,points,req,keys,tip]=tech[preview];
- const cost=q.reduce((a,i)=>a+tech[i][1],0),months=Math.ceil(Math.max(0,cost-c.science)/scienceRate());
- return header('Research · +'+scienceRate()+' / mo',c.science+' available')+
-  el('div','tree',tech.map(([n,p,r],i)=>btn('preview'+i,
-   (q.length>1&&q.includes(i)?el('span','seq',q.indexOf(i)+1):'')+'<canvas width="206" height="94"></canvas>'+n+label(has(i)?'✓':active.includes(i)?'→ '+p:p+' pts'),
-   'node '+(has(i)?'done':r.some(k=>!has(k))?'locked':'')+(active.includes(i)?' queued':'')+(i===preview?' chosen':''))).join(''))+
-  el('div','block choice',pair(name,has(preview)?'Ready':points+' pts')+note(tip)+
-   (q.length>1?el('p','note gold',q.length+' steps · '+names[q[0]]+' first'):'')+
-  (has(preview)?el('div','row',keys.map(k=>btn('build'+k,types[k].name)).join('')):
-   btn('study',c.target===preview?'Researching · '+months+' mo':months?'Research path · '+months+' mo':'Unlock now','primary',c.target===preview)))+
-  (active.length?btn('bank','Bank points'):'')+btn('guide','Illustrated guide');
-}
-function revealTech(){
- const node=sheet.querySelector('.chosen')?.getBoundingClientRect();
+function revealPlan(){
+ const node=sheet.querySelector('.plan[aria-pressed=true]')?.getBoundingClientRect();
  if(!node)return;
  const top=sheet.getBoundingClientRect().top+8,bottom=sheet.querySelector('.choice').getBoundingClientRect().top-8;
  if(node.top<top)sheet.scrollTop-=top-node.top;
  else if(node.bottom>bottom)sheet.scrollTop+=node.bottom-bottom;
+}
+function followPlan(k){
+ c.goal=c.built.includes(k)?'':k;
+ if(c.goal)c.guided=true;
+ hideSheet();setTool('');update();save();
+ if(c.goal)followLesson();else offer(k);
+}
+const robotBill=()=>isMade('Assembly robots')?{alloy:4,polymer:1,chips:1}:{alloy:8,polymer:2,chips:2};
+function robotIssue(){
+ if(!stats.counts.bay)return 'Build Robotics first';
+ if(sparePower()<0)return 'Restore power';
+ return need(robotBill());
+}
+function assembleRobot(){
+ if(c.due||robotIssue())return;
+ pay(robotBill());c.robots++;lastEdit=null;stats=report();assignWalks();moved=true;
+ update();save();
+}
+function laborPanel(){
+ const n=freeHands();
+ const group=new Map();
+ for(const i of live){
+  const {k,t}=c.buildings[i];
+  if(labor[k])group.set(k,(group.get(k)||0)+workers(k,t));
+ }
+ const list=Array.from(group,([k,n])=>btn('locate'+k,types[k].name+'<b>'+icon('robot')+n+'</b>','assignment')).join('');
+ const bill=robotBill(),issue=robotIssue();
+ const make=stats.counts.bay?btn('assemble','Build robot '+tokens(bill,true),'primary',!!issue)+(issue?note(issue):''):
+  btn('buildbay',unlocked('bay')?'Build Robotics':'Unlock Robotics');
+ return header(stats.assigned+' / '+stats.hands+' at work','Workforce')+
+  el('div','crew','<canvas width="125" height="160"></canvas><div><h2 class="'+(n<0?'bad':'mint')+'">'+Math.abs(n)+(n<0?' short':' free')+'</h2>'+
+    note(c.pop+' residents + '+c.robots+' robots')+'</div>')+
+  (n<0?note('Industry slowed · Clear a site or add workers.'):'')+
+  btn('flight',icon('earth')+' Request workers')+make+
+  (list?el('div','assignments',list):'');
 }
 function inspect(){
  const {p,id}=selection;
@@ -3131,26 +3488,32 @@ function inspect(){
  if(!b){
   const key=t==='ice'?'pump':t==='ore'?'pit':t.startsWith('find')?'dig':'station';
   return header('Terrain',t.startsWith('find')?'Gold marker':({sand:'Open ground',ore:'Iron ore',ice:'Buried ice',rock:'Rock face'})[t])+
-   (unlocked(key)?btn('here'+key,types[key].name+' '+tokens(buildCost(key),true),'primary'):btn('build'+key,names[needs[key]],'primary'))+
+   (unlocked(key)?btn('here'+key,types[key].name+' '+workTokens(key,buildCost(key)),'primary'):btn('build'+key,'Unlock '+types[key].name,'primary'))+
    (key!=='station'?btn('herestation','Station '+tokens(buildCost('station'),true)):'');
  }
  const d=types[k],level=b.t,bonus=lotBonus(b,k);
  return header(k==='station'?'Express link':factories.has(k)&&near(id,'station',stationRange)?'Station · 2× slots':'Connected',d.name+(level>1?' · '+level:''))+
   note(d.tip)+(bonus?el('p','mint',bonus):'')+
-  (d.jobs?card(pair('Jobs',d.jobs*level)+pair('Power',signed(k==='core'?40:k==='pad'?4:-d.w*level))):'')+
+  (d.w||d.jobs?card(pair('Workers',workers(k,level))+pair('Power',signed(k==='core'?40:k==='pad'?4:k==='solar'?Math.floor(14*level*sites[c.site][4]*(dust(c.month)?.63:1)):-d.w*level))):'')+
+  (k==='bay'?btn('labor','Build a robot'):'')+
   (k==='dig'?note(finds[b.sample]+' · '+b.age+' / '+b.duration):'')+
   (k==='pad'?btn('flight','Plan resupply','primary'):'')+
   lines.map(({plant,name},i)=>plant===k?btn(lineAction(i),name+' · '+stats.active[i]+' / '+lineSize+icon('arrow')):'').join('')+
   (['dig','studio'].includes(k)?btn('earth','Earth projects'):'')+
-  (canGrow(b)?btn('upgrade','Upgrade '+tokens(upgradePrice(id),true),'primary',!!shortage(upgradePrice(id))):'')+
+  (canGrow(b)?btn('upgrade','Upgrade '+workTokens(k,upgradePrice(id)),'primary',!!constraint(k,upgradePrice(id)))+
+   (constraint(k,upgradePrice(id))?note(constraint(k,upgradePrice(id))):''):'')+
   (k!=='pad'?btn('remove','Clear '+tokens(refundFor(b)),'secondary warning')+note('Drag to move'):'');
 }
 function menu(){
  return header(storageOK?'Autosave':'Saving unavailable',siteName)+
-  (protectedSave?note('This save could not open. Restart to replace it.'):'')+btn('guide','Illustrated guide')+
-  (c.founded?catalogLink()+btn('tech','Research')+btn('earth','Earth projects'):'')+
+  (protectedSave?note('This save could not open. Restart to replace it.'):'')+
+  el('div','viewOptions',[...(lastEdit?[['undo','Undo']]:[]),['focus','Fit city'],['turn','Rotate'],['sun',night?'Day':'Night'],['camera','Hide controls']].map(([k,n])=>
+   '<button data-cam="'+k+'" title="'+n+'" aria-label="'+n+'">'+icon(k)+'</button>').join(''))+
+  btn('guidance',c.guided?'Hide tutorial':'Show tutorial')+
+  (c.founded?btn('roadmap','Roadmap')+catalogLink()+btn('labor','Workforce')+btn('earth','Earth projects'):'')+
+  btn('guide','Illustrated guide')+
   (c.originalWin?note('✓ Independent under the original charter'):'')+
-  card(note('Drag land to pan · Pinch to zoom')+note('Place stations · Roads and tunnels auto-link'))+
+  note('Drag to pan · Pinch or scroll to zoom')+
   c.history.map(([date,text])=>entry(text,date,'')).join('')+
   (window.webkit?.messageHandlers?.closeCity?btn('exit','Landing sites'):sites.map(([id,n],i)=>i===siteIndex?'':btn('site'+i,n)).join(''))+
   (c.founded||protectedSave?btn('reset','Restart '+siteName,'secondary warning'):'');
@@ -3158,12 +3521,13 @@ function menu(){
 function renderSheet(){
  const top=sheet.scrollTop,prior=sheet.contains(document.activeElement)?document.activeElement.dataset.do:null;
  sheet.classList.toggle('modal',c.due);
+ sheet.classList.toggle('journey',panel==='roadmap');
  sheet.classList.toggle('production',['products','line','search'].includes(panel));
  if(panel==='products'&&$('goodsTotal')){updateProducts();return}
  if(panel==='search'&&$('goodsQuery')){
   $('goodsResults').innerHTML=searchResults();paintIcons($('goodsResults'));return;
  }
- sheet.innerHTML=({products:productsPanel,search:searchPanel,line:linePanel,materials:suppliesPanel,flight:plan,tech:treePanel,city:cityPanel,earth:earthPanel,menu,tile:inspect,
+ sheet.innerHTML=({products:productsPanel,search:searchPanel,line:linePanel,materials:suppliesPanel,flight:plan,roadmap,labor:laborPanel,city:cityPanel,earth:earthPanel,menu,tile:inspect,
   won:()=>label(siteName+' · 26 months without imports')+'<h2>Independent</h2>'+btn('close','Keep building','primary'),
   reset:()=>header(siteName,'Erase this city?')+btn('menu','Cancel')+btn('erase','Restart','secondary warning')})[panel]()
   .replace('data-do="close"><svg','aria-label="Close" data-do="close"><svg');
@@ -3171,12 +3535,8 @@ function renderSheet(){
  if(panel==='products')updateProducts();
  paintIcons(sheet);
  if(panel==='earth')sheet.querySelectorAll('.show canvas').forEach(poster);
- if(panel==='tech'){
-  sheet.querySelectorAll('.node canvas').forEach((a,i)=>{
-   g=a.getContext('2d');g.lineJoin=g.lineCap='round';
-   drawExamples(i,103,68,i===11?1.05:examples[i].length===1?1.2:1.04);
-  });
- }
+ if(panel==='roadmap')paintPlans();
+ if(panel==='labor')sheet.querySelector('.crew canvas').getContext('2d').drawImage(workerPose(3,true,false),0,0,125,160);
  sheet.scrollTop=top;
  if(prior)sheet.querySelector('[data-do="'+prior+'"]')?.focus({preventScroll:true});
 }
@@ -3192,7 +3552,9 @@ sheet.addEventListener('change',e=>{
  save();update();
 });
 sheet.addEventListener('click',e=>{
- const a=e.target.closest('button')?.dataset.do;
+ const control=e.target.closest('button');
+ if(control?.dataset.cam&&!c.due){hideSheet();camera(control.dataset.cam);return}
+ const a=control?.dataset.do;
  if(!a)return;
  if(a==='pass'||a==='request'){request(a==='pass');return}
  if(a.startsWith('cargo')){selectCargo(Number(a.slice(5)));return}
@@ -3222,9 +3584,15 @@ sheet.addEventListener('click',e=>{
  if(a==='guide'){fieldGuide(0);return}
  if(a==='close')hideSheet();
  else if(a.startsWith('source'))offer(a.slice(6));
- else if(a.startsWith('preview')){preview=Number(a.slice(7));renderSheet();revealTech()}
- else if(a==='study'||a==='bank'){
-  c.target=a==='bank'?null:preview;research();hideSheet();save();update();
+ else if(a==='guidance')setGuide(!c.guided);
+ else if(a==='assemble')assembleRobot();
+ else if(a.startsWith('plan')){focusPlan=a.slice(4);renderSheet();revealPlan()}
+ else if(a.startsWith('follow'))followPlan(a.slice(6));
+ else if(a.startsWith('locate')){
+  const id=c.buildings.findIndex(b=>b?.k===a.slice(6));
+  if(id<0)return;
+  const b=c.buildings[id];selection={id,p:b};hideSheet();choose('');
+  cam.z=W<600?1.75:1.36;scaleMap(true);panTo(b.x,b.y,W*.5,H*.54);rise(b);
  }else if(a.startsWith('build')){
   offer(a.slice(5));
  }else if(a.startsWith('here')){
@@ -3265,7 +3633,7 @@ function frameCity(celebrating=false){
   left=Math.min(left,x-y-1);right=Math.max(right,x-y+1);
   top=Math.min(top,(x+y)*.5-heightOf(b)-.3);bottom=Math.max(bottom,(x+y)*.5+.5);
  }
- const side=celebrating||photo?14:W<800?54:70;
+ const side=14;
  const start=Math.max(H*.287,celebrating||photo?0:$('below').getBoundingClientRect().bottom+4);
  const end=celebrating?sheet.getBoundingClientRect().top-8:photo?H-18:$('dock').getBoundingClientRect().top-14;
  const width=W-14-side,height=Math.max(85,end-start);
@@ -3284,13 +3652,10 @@ function camera(a){
  if(a==='turn'){cam.rot=(cam.rot+1)%4;changed=true;if(fitted)frameCity()}
  if(a==='sun'){
   night=!night;changed=true;releaseSprites();
-  $('camera').querySelector('[data-cam="sun"]').classList.toggle('on',night);dock();
+  dock();
  }
  if(a==='camera')setPhoto(true);
 }
-$('camera').innerHTML=[['plus','Zoom in'],['minus','Zoom out'],['turn','Rotate'],['focus','Fit city'],['undo','Undo'],['sun','Night'],['camera','Hide controls']].map(([k,n],i)=>
- (i===1?'<div id="zoom"></div>':'')+'<button title="'+n+'" aria-label="'+n+'" data-cam="'+k+'">'+icon(k)+'</button>').join('');
-$('camera').onclick=e=>camera(e.target.closest('button')?.dataset.cam);
 $('restore').innerHTML=icon('eye');$('restore').onclick=()=>setPhoto(false);
 // This button sits outside the map gestures. Handle a single direct touch
 // immediately, even if WebKit later cancels the synthesized click.
@@ -3304,15 +3669,15 @@ $('bury').addEventListener('touchstart',e=>{
 },{passive:false});
 $('bury').onclick=settle;
 $('home').onclick=()=>openSheet('menu');
-$('mission').onclick=()=>{
- if(!c.founded){recenter();return}
- const [,k]=priority();if(types[k]||k==='deep')offer(k);else openSheet(k);
-};
+$('mission').onclick=()=>openSheet('roadmap');
+$('lesson').onclick=followLesson;
+$('quiet').innerHTML=icon('close');
+$('quiet').onclick=()=>setGuide(false);
 $('metrics').onclick=e=>{
  const kind=e.target.closest('[data-kind]')?.dataset.kind;
- if(kind==='chips')openLine(chipLine,0);else openSheet(kind==='stock'?'materials':'city');
+ if(kind==='chips')openLine(chipLine,0);else openSheet(kind==='labor'?'labor':kind==='stock'?'materials':'city');
 };
-$('science').onclick=()=>openSheet('tech');
+
 $('earth').onclick=()=>openSheet('flight');
 $('scrim').onclick=hideSheet;
 // WebKit can omit the synthesized click after a tap in a scroll view.
@@ -3350,7 +3715,7 @@ $('clock').onclick=e=>{
 const pointers=new Map(),action=$('action');
 let gesture=null;
 function cancelGesture(){
- gesture=null;hover=null;pointers.clear();
+ gesture=null;hover=null;pointers.clear();if(spot)trackSpot();
 }
 function tapLot(p){
  if(photo||c.due||panel)return;
@@ -3380,7 +3745,7 @@ action.onpointerdown=e=>{
   const p=hit(x,y),item=pick(p),pan=e.button!==0||e.shiftKey||photo;
   const move=!tool&&!pan&&item.id>center;
   gesture={x,y,anchor:[p.x,p.y],drag:false,pan,start:p,candidate:move?item.id:-1};
-  hover=p;
+  hover=p;if(spot)trackSpot();
  }else if(pointers.size===2)startPinch();
 };
 function position(x,y){
@@ -3477,11 +3842,11 @@ function animate(now){
   if(coarse||unit>paintedUnit*1.14||unit<paintedUnit*.8)sharpen();
   else zoomUntil=0;
  }
- if(guide.hidden&&(changed||moved||preparing||lastHover!==hover||(!reduced&&!c.due&&c.founded&&(popEffects.length||traffic.length||landing||departure)&&now-lastPaint>=32))){
+ if(guide.hidden&&(changed||moved||preparing||lastHover!==hover||(!reduced&&!c.due&&c.founded&&(popEffects.length||walks.length||shuttles.length||landing||departure)&&now-lastPaint>=32))){
   const adjustSky=moved||changed||lastHover!==hover;
   if((moved||preparing)&&!changed)shiftTerrain();
   if(changed)scenery();
-  if(adjustSky)positionHorizon();
+  if(adjustSky){positionHorizon();if(spot)trackSpot()}
   if(edits){
    repaint(base);
    for(const canvas of patches.values())repaint(canvas.getContext('2d'));
@@ -3537,7 +3902,7 @@ window.addEventListener('load',()=>{
 },{once:true});
 </script>
 <script>
-// The guide and the simulation share the same model functions and technology data.
+// The guide and the simulation share the same model functions and building prerequisites.
 const atlas=$('atlas'),guide=$('guide');
 function fieldGuide(page){
  if(c.due)return;cancelGesture();
@@ -3597,7 +3962,7 @@ function fieldGuide(page){
  for(let i=0;i<22;i++)oval(i%2?'#ffcf7536':'#992e3c53',noise(i)*160-80,noise(i,5)*160-80,20+noise(i,6)*45,3+noise(i,7)*5);
  oval('#ffefb8',0,-78,36,9);g.restore();
  text('C O L O N Y     /     FIELD GUIDE     0'+(page+1),56,51,20,amber,800);
- text(page?'Building the valley':'From Starship to city',54,115,64,white,800);
+ text(page?'Building the valley':'Road to independence',54,115,64,white,800);
  if(page===0){
   panelBox(54,180,1212,205,28,'#223850','#425368');
   plate('pad',167,300,1.22,1,false);arrow(282,280,amber);
@@ -3605,55 +3970,53 @@ function fieldGuide(page){
   text('Landing',167,356,23,white,750,'center');
   text('Bury the hull',391,356,23,white,750,'center');
   line('#ffffff20',2,536,208,536,357);
-  text('8 SETTLERS    /    12 BUNKS    /    4 POWER',589,220,20,amber,800);
-  for(const [i,k] of ['station','solar','dig'].entries()){
-   const x=682+i*212;model(k,x,295,1.3);
+  text('8 SETTLERS    /    2 ROBOTS    /    4 POWER',593,215,21,amber,800);
+  g.drawImage(workerPose(3,true,false),631,225,91,117);
+  text('Labor',676,352,22,white,700,'center');
+  for(const [i,k] of ['station','dig'].entries()){
+   const x=886+i*220;model(k,x,298,1.28);
    text(types[k].name,x,352,22,white,700,'center');
   }
-  const pos=id=>[238+(id%3)*422,484+Math.floor(id/3)*245+(id>=12?55:0)+(id>=15?55:0)];
-  for(let i=0;i<3;i++){
-   const [x]=pos(i);
-   text(['01    INDUSTRY','02    LIFE SUPPORT','03    SETTLEMENT'][i],x,438,23,colors[i],800,'center');
+  const map={
+   solar:[0,0,'Power'],pit:[2,0,'Alloy + blocks'],pump:[3.5,0,'Ice to water'],
+   home:[0,1,'Beds'],kiln:[1,1,'Glass'],works:[2,1,'Level 2'],garden:[3,1,'Food'],air:[4,1,'Oxygen'],
+   market:[0,2,'Jobs'],park:[1,2,'Growth'],shop:[2,2,'Air filters'],chem:[4,2,'From water'],
+   studio:[0,3,'Earth support'],lab:[2,3,'Instruments'],mill:[4,3,'Spacesuits'],
+   board:[1,4,'Circuit boards'],clinic:[2,4,'Medicine'],core:[3,4,'Steady power'],
+   bay:[1,5,'Robot workers'],fab:[3,5,'Local chips']
+  };
+  const pos=k=>[168+246*map[k][0],442+263*map[k][1]];
+  const ink=k=>map[k][0]<1.5?amber:map[k][0]>2.5?sky:mint;
+  // Extra waypoints keep secondary supply paths off the illustrations.
+  const routes={
+   'pit-shop':[532,907],'pump-chem':[1030,903],'garden-lab':[906,1163],
+   'kiln-board':[544,1426],'works-core':[792,1424],'chem-fab':[1030,1696]
+  };
+  for(const k in map){
+   const [x,y]=pos(k);
+   for(const [i,from] of requires[k].entries()){
+    const [a,b]=pos(from),col=ink(from);
+    const u=x+(i-(requires[k].length-1)*.5)*54,v=b+211+i*14;
+    const via=routes[from+'-'+k];
+    const path=via?[a,b+185,a,v,via[0],v,...via,u,via[1],u,y]:[a,b+185,a,v,u,v,u,y];
+    line('#0c192d',9,...path);line(col,3.5,...path);
+    poly(col,u-8,y-14,u+8,y-14,u,y+1);
+   }
   }
-  // Split long routes through the open channels between columns.
-  function link(from,to,points=[],dx=0,ex=0){
-   const [sx,sy]=pos(from),[tx,ty]=pos(to),ink=colors[from%3];
-   const x=sx+dx,y=sy+181,u=tx+ex,v=ty;
-   line('#0e1c30',9,x,y,...points,u,v);
-   line(ink,3.5,x,y,...points,u,v);
-   poly(ink,u-7,v-11,u+7,v-11,u,v+1);
-   oval(ink,x,y,5,5);
+  for(const [k,[,,info]] of Object.entries(map)){
+   const [x,y]=pos(k),col=ink(k);
+   panelBox(x-108,y,216,185,22,grad(0,y,0,y+185,'#263d55','#1a2d43'),col+'87');
+   text(types[k].name,x,y+30,26,white,760,'center');
+   glow(x,y+102,89,col+'22');model(k,x,y+116,1.52);
+   text(info,x,y+161,21,col,670,'center');
   }
-  for(const [a,b] of [[0,3],[1,4],[2,5],[3,6],[6,9],[7,10],[8,11]])link(a,b);
-  link(1,6,[572,687,445,687,445,950,326,950],-88,88);
-  link(1,7,[748,705,853,705,853,949,750,949],88,90);
-  link(2,8,[1172,687,1292,687,1292,949,1172,949],90,90);
-  link(4,10,[570,933,462,933,462,1193,570,1193],-90,-90);
-  link(3,11,[146,933,28,933,28,1176,1166,1176],-92,84);
-  link(8,9,[990,1204,315,1204],-92,77);
-  text('04    MADE ON MARS',57,1470,23,amber,800);
-  text('Imported parts',477,1470,22,muted,700);
-  arrow(676,1468,mint);text('Local assembly',730,1470,22,muted,700);arrow(943,1468,mint);
-  text('Local chips',1000,1470,22,white,700);
-  for(const id of [12,13]){
-   const [x,y]=pos(id);
-   arrow(x+211,y+87,mint);
-  }
-  text('05    SPECIALISTS',57,1770,23,amber,800);
-  const captions=['Shallow mines','Ice pumps','Pressurized homes','Refineries  ·  Kilns  ·  Level 2','Greenhouse farms','Markets  ·  Parks  ·  Studios','Rare metals on ore','Oxygen  ·  Polymers','Research labs','Dustproof reactors','+50% water and food','Level 3  ·  Faster growth','Workshop  ·  Air filters','Circuits  ·  3× chip life','Chip fab  ·  Local wafers','Mill  ·  Clothing and suits','Clinic  ·  Medical equipment','Robotics  ·  Rovers and cranes'];
-  for(let i=0;i<tech.length;i++){
-   const [x,y]=pos(i),color=colors[i%3];
-   panelBox(x-184,y,368,181,22,grad(0,y,0,y+181,'#263d55','#1a2d43'),color+'70');
-   text(names[i],x-158,y+33,26,white,750);
-   text(tech[i][1]+' pts',x+158,y+34,20,color,700,'right');
-   glow(x,y+98,103,color+'24');drawExamples(i,x,y+116,i===11?1.02:i===5?1.26:1.17);
-   text(captions[i],x,y+156,21,color,650,'center');
-   if(i>=12)text('+ '+tech[i][2].filter(n=>i>=15||n<12).map(n=>names[n]).join(' · '),x,y+202,18,muted,600,'center');
+  for(const [x,y,title,sub] of [[166,1570,'Farm + Air','+50% food & water'],[1153,1570,'Lab + Refinery','Rare metals'],[660,1826,'Lab + Refinery + Kiln','Level 3']]){
+   text(title,x,y,21,mint,740,'center');text(sub,x,y+34,21,muted,600,'center');
   }
   panelBox(54,2044,1212,181,26,grad(0,2044,1000,2225,'#203d4b','#19344a'),'#4e7c7b');
   text('INDEPENDENCE',92,2089,21,mint,800);
   text('120 residents  ·  500 goods  ·  26 months',91,2143,37,white,750);
-  text('Local materials, life support and jobs through dust.',92,2186,23,muted,500);
+  text('Through dust and clear skies without imports.',92,2186,23,muted,500);
   village(1072,2147,.61);
  }else{
   function amounts(bill,x,y){
@@ -3668,14 +4031,14 @@ function fieldGuide(page){
   }
   const cols=[560,837,1114];
   const rows=[
-   ['pit','Mine','Excavation','1 alloy  /  3 on ore'],
-   ['works','Refinery','Smelting','3 alloy  /  6 on ore'],
+   ['pit','Mine','Starter kit','1 alloy  /  3 on ore'],
+   ['works','Refinery','Mine','3 alloy  /  6 on ore'],
    ['solar','Solar field','Starter kit','14 power in clear skies'],
-   ['pump','Ice pump','Ice drills','Water for 12  /  32 on ice'],
-   ['garden','Farm','Hydroponics','Food for 24  /  32 near a pump'],
-   ['air','Oxygen plant','Electrolysis','Air for 32'],
-   ['home','Homes','Pressure seals','12 beds'],
-   ['market','Market','Public halls','8 jobs']
+   ['pump','Ice pump','Starter kit','Water for 12  /  32 on ice'],
+   ['garden','Farm','Water','Food for 24  /  32 near a pump'],
+   ['air','Oxygen plant','Water','Air for 32'],
+   ['home','Homes','Solar','12 beds'],
+   ['market','Market','Homes','8 jobs']
   ];
   text('ARCADIA    /    BASE YIELDS',62,214,20,muted,750);
   text('MATERIALS',64,2070,18,muted,750);text('GOODS',1088,2070,18,muted,750);
@@ -3689,7 +4052,7 @@ function fieldGuide(page){
   }
   ['Level 1','Level 2','Level 3'].forEach((t,i)=>{
    text(t,cols[i],193,26,colors[i],750,'center');
-   text(['Build','Smelting','3D printing'][i],cols[i],228,20,muted,600,'center');
+   text(['Build','Refinery','+ Lab + Kiln'][i],cols[i],228,20,muted,600,'center');
   });
   for(let i=0;i<rows.length;i++){
    const [k,n,req,info]=rows[i],y=262+i*147,price=types[k].cost;

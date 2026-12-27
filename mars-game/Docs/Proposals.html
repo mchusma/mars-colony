@@ -161,7 +161,7 @@ section{margin:auto;width:min(100%,760px);position:relative;text-align:center}
 <button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button>
 <button id="undo" aria-label="Undo" title="Undo">↶</button><button id="reset" aria-label="Reset" title="Reset">⟳</button>
 </div><div id="styles" class="switch"></div></section>
-<section id="tech" hidden><div id="links" aria-label="Pick a project to highlight prerequisites"></div></section>
+<section id="tech" hidden><div id="links" aria-label="Pick a building to see what unlocks it"></div></section>
 <section id="build" hidden><div id="bar" class="glass"><div id="tools"></div><button id="empty" aria-label="Clear map" title="Clear map">⌫</button></div></section>
 <section id="cargo" class="glass" hidden><div class="row"><b>Earth</b><div id="levels"></div></div>
 <div id="total"></div><div id="hold" aria-hidden="true"></div><div id="load"></div><div id="forecast" role="status"></div>
@@ -190,6 +190,9 @@ function drum(r,h,a,b,c){
  return ellipse(c,0,0,r,r*.42)+poly(c,[-r,0,r,0,r,-h,-r,-h])+poly(b,[-r,0,0,r*.42,0,-h,-r,-h])+ellipse(a,0,-h,r,r*.42);
 }
 function draw(k){
+ if(k==='park')return drum(34,5,10,5,6)+tree(-13,-6,1.8)+tree(8,-12,2.1)+tree(16,0,1.35);
+ if(k==='market')return draw('shop')+move(0,-21,box(34,5,9,4,7));
+ if(k==='survey')return draw('mine')+line(4,2,'0 -39V-62')+poly(9,'0,-62 22,-56 0,-50');
  if(k==='clinic')return drum(30,27,4,5,6)+move(0,-12,drum(31,8,8,7,7))+move(0,-26,drum(29,7,10,10,8))+
   line(4,6,'-11 -39L11 -27M-11 -27L11 -39')+move(-10,5,box(10,8,4,8,7));
  if(k==='mill')return draw('shop')+[-12,1,14].map((x,i)=>move(x,-23-i%2*4,drum(8,23,4,i===1?'#e78592':'#b49cf1',7)+move(0,-20,drum(9,3,4,5,6)))).join('');
@@ -276,7 +279,7 @@ function navigate(i){
  if(tab==='build')$('art').hidden=false;
  $('styles').hidden=tab!=='art';
  $('build').hidden=tab!=='build';
- tabs('nav',['Art','Tech','Build','Cargo','Goal','Industry'].map((title,j)=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+symbols[j]+'"/></svg>'+title),i,navigate);
+ tabs('nav',['Art','Roadmap','Build','Cargo','Goal','Industry'].map((title,j)=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+symbols[j]+'"/></svg>'+title),i,navigate);
  if(tab==='tech')trace(selected);
  if(tab==='build'||tab==='art')paint();
  window.scrollTo(0,0);
@@ -312,7 +315,7 @@ function world(i){
  const left=(1200-visible)*.79;
  $('world').innerHTML=svg(v,1200,880).replace('0 0 1200 880',left+' 0 '+visible+' 880').replace('<svg ','<svg preserveAspectRatio="none" ');
 }
-// Floating-point site coordinates. Connect roads and station tunnels when the layout changes.
+// Floating-point site coordinates. Connect station tunnels when the layout changes.
 const firstTown=[
  ['station',200,220,1],['station',640,357,1],['station',484,172,1],
  ['port',155,205,1.32],['solar',246,148,1.1],['solar',307,117,.96],
@@ -393,6 +396,7 @@ function connections(express){
  return paths;
 }
 function approach(x,y,k,id){
+ if(k!=='station')return '';
  let from,distance=Infinity;
  for(const [i,b] of buildings.entries()){
   if(i===id||k==='station'&&b.k!=='station'&&b.k!=='ship')continue;
@@ -413,7 +417,7 @@ function tube(d,short=false){
   '<path d="'+d+'" stroke="'+color(4)+'" stroke-width="'+(14*z)+'" fill="none" stroke-dasharray="2 15" stroke-dashoffset="-1"/>';
 }
 function village(){
- const roads=connections(false),paved=roads.join(' '),routes=connections(true).join(' ');
+ const routes=connections(true).join(' ');
  let v='<defs><radialGradient id="lamp"><stop stop-color="#fffdb9" stop-opacity=".82"/><stop offset="1" stop-color="#ffba51" stop-opacity="0"/></radialGradient></defs>';
  let ground='';
  for(const [x,y,r] of [[260,271,205],[532,315,214],[645,407,145],[801,259,81]]){
@@ -422,14 +426,7 @@ function village(){
  for(const [x,y,r] of [[161,460,54],[94,352,31],[853,245,40],[661,505,42],[562,289,20]]){
   ground+=ellipse('#ffcb943b',x,y+1,r,r*.45)+ellipse('#73313c42',x,y-2,r,r*.44)+ellipse(0,x+4,y+1,r*.85,r*.35);
  }
- if(paved)ground+=tubeStroke(paved,5,13)+tubeStroke(paved,'#715963',10)+tubeStroke(paved,'#957367',6);
  if(routes)ground+=tube(routes);
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-  for(const [i,path] of roads.slice(-9).entries()){
-   ground+='<g pointer-events="none"><animateMotion path="'+path+'" rotate="auto" begin="-'+(i*1.7)+'s" dur="'+(4+i%4)+'s" repeatCount="indefinite"/>'+
-    ellipse(7,0,0,8,5)+ellipse(i%3?4:9,0,-1,7,4)+ellipse(8,1,-1,4,3)+ellipse(4,6,-1,1.4,1.7)+'</g>';
-  }
- }
  v+='<g transform="scale(1 '+stretch+')">'+ground+'</g>';
  const scene=[];
  function item(x,y,art,z=1){scene.push([y,move(x,y*stretch,art,z*scaleFactor)])}
@@ -443,6 +440,12 @@ function village(){
   const hit=ellipse('transparent',0,-9,36,27);
   item(x,y,'<g tabindex="0" role="button" aria-label="Move '+k+'" data-id="'+i+'">'+art+hit+'</g>',s);
  });
+ // A crew member outside each site, scaled to the scene.
+ for(const [i,b] of buildings.entries())if(i%3===0){
+  const worker=ellipse('#542d3970',3,0,9,2)+line(7,3,'-3 0L0 -7L4 -1')+line(4,6,'0 -8V-15')+
+   line(7,2,'-3 -14L-6 -9M2 -14L7 -11')+ellipse(4,0,-20,4,4)+ellipse(7,1,-20,3,2)+move(8,-7,box(4,5,9,2,3));
+  item(b.x+38,b.y+16,worker,.78);
+ }
  v+=scene.sort((a,b)=>a[0]-b[0]).map(a=>a[1]).join('');
  return v+'<g id="ghost" pointer-events="none"></g>';
 }
@@ -580,24 +583,22 @@ function tools(){
  $('tools').scrollLeft=offset;
 }
 function style(i){world(i);paint();tabs('styles',['Sunlit','Frontier','Night'],i,style)}
-// Same prerequisites as City. The number on each model is its queue position.
-const requires=[[],[],[],[0],[1],[2],[3,1],[1],[2],[6,8],[4,7],[8,3],[0,2],[12,3,8],[13,9,10,11],[2,7],[4,8],[13,11]];
-const allTech=[
- ['mine','Excavation'],['water','Ice drills'],['home','Pressure seals'],
- ['refinery','Smelting'],['farm','Hydroponics'],['studio','Public halls'],
- ['deep','Deep mining'],['air','Electrolysis'],['lab','Field science'],
- ['reactor','Fission'],['loop','Closed loops'],['loft','3D printing'],
- ['shop','Toolmaking'],['board','Electronics'],['fab','Microchips'],
- ['mill','Textiles'],['clinic','Medicine'],['bay','Robotics']
+// Same construction requirements as the city. Numbers show a build order.
+const allPlans=[
+ ['solar','Solar'],['mine','Mine'],['water','Water'],['station','Station'],['survey','Survey'],
+ ['home','Homes'],['farm','Farm'],['air','Air'],['refinery','Refinery'],['kiln','Kiln'],['shop','Workshop'],
+ ['market','Market'],['park','Park'],['studio','Studio'],['chem','Polymers'],['lab','Lab'],['reactor','Reactor'],
+ ['mill','Mill'],['clinic','Clinic'],['board','Circuits'],['fab','Chip fab'],['bay','Robotics']
 ];
-let selected=14;
+const requires=[[],[],[],[],[],[0],[2],[2],[1],[1],[1,5],[5],[5],[11],[2,8],[10,6],[8,15],[14],[15],[15,9],[19,14,16],[19]];
+let selected=20;
 function trace(id){
  selected=id;
  const path=new Set();
  function visit(i){if(path.has(i))return;for(const parent of requires[i])visit(parent);path.add(i)}
  visit(id);
  const order=[...path];
- $('links').innerHTML=allTech.map(([k,n],i)=>'<button class="'+(path.has(i)?'onPath':'')+'" aria-pressed="'+(i===id)+'">'+
+ $('links').innerHTML=allPlans.map(([k,n],i)=>'<button class="'+(path.has(i)?'onPath':'')+'" aria-pressed="'+(i===id)+'">'+
    (path.has(i)?'<i>'+(order.indexOf(i)+1)+'</i>':'')+model(k)+n+'</button>').join('');
  const controls=[...$('links').children],edges=[];
  controls.forEach((b,i)=>{

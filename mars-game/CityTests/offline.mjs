@@ -52,14 +52,14 @@ try{
   await page.tap('[data-tool=station]');
   await page.touchscreen.tap(...await page.evaluate(()=>project(-.4,2.1)));
   await page.waitForFunction(()=>activeTunnels.length===1);
-  const city=()=>page.evaluate(()=>[c.alloy,c.buildings[1]?.k,roads.length,activeTunnels.length]);
-  assert.deepEqual(await city(),[72,'station',1,1]);
+  const city=()=>page.evaluate(()=>[c.alloy,c.buildings[1]?.k,walks.length,activeTunnels.length,c.version]);
+  assert.deepEqual(await city(),[72,'station',2,1,5]);
   unavailable=true;
   const failedUpdate=once(server,'unavailable',{signal:AbortSignal.timeout(8000)});
   const cached=await page.reload();
   if(!safari)assert(cached.fromServiceWorker());
   assert.equal(cached.headers()['x-edition'],'1');
-  assert.deepEqual(await city(),[72,'station',1,1]);
+  assert.deepEqual(await city(),[72,'station',2,1,5]);
   assert.deepEqual(await failedUpdate,['"edition-1"']);
   unavailable=false;edition=2;
   const updating=await page.reload();
@@ -90,7 +90,7 @@ try{
   const response=await page.reload();
   if(!safari)assert(response.fromServiceWorker());
   assert.equal(response.headers()['x-edition'],'2');
-  assert.deepEqual(await city(),[72,'station',1,1]);
+  assert.deepEqual(await city(),[72,'station',2,1,5]);
   await page.waitForFunction(()=>!moved&&!changed&&sheets.length===5);
   assert(await page.evaluate(()=>[...sheets,$('regolith'),$('skies')].every(image=>image.naturalWidth>0)));
   await page.screenshot({path:safari?'gallery/webkit-offline.png':'gallery/offline.png'});
@@ -104,7 +104,7 @@ try{
   await page.tap('#home');
   await page.tap('[data-do=site0]');
   await page.getByText('Arcadia',{exact:true}).and(page.locator('#cityName')).waitFor();
-  assert.deepEqual(await city(),[72,'station',1,1]);
+  assert.deepEqual(await city(),[72,'station',2,1,5]);
   // Two windows share one site. Navigating the older tab away must
   // never write its outdated copy over construction in the newer one.
   const second=await context.newPage();
@@ -128,7 +128,7 @@ try{
   await second.goto('about:blank');
   await second.close();
   await page.reload();
-  assert.deepEqual(await city(),[52,'station',3,2]);
+  assert.deepEqual(await city(),[52,'station',2,2,5]);
   console.log(browser.browserType().name(),'Closing a stale tab and continuing in a second tab offline passed');
   assert.deepEqual(errors,[]);
   console.log(browser.browserType().name(),'Missing icon, server error, background update, offline launch, separate site saves and artwork passed');

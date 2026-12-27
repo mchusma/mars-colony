@@ -70,7 +70,7 @@ final class PlayTests: XCTestCase {
                 sample.draw(image, in: CGRect(x: 0, y: 0, width: 16, height: 32))
                 // The rust-colored page background alone used to qualify.
                 // Look for the dark side of the ship against sunlit ground
-                // on both sides, away from the HUD and camera controls.
+                // on both sides, away from the HUD.
                 var shipRows = 0
                 for y in 9..<23 {
                     let row = pixels.advanced(by: y * 64)
@@ -117,6 +117,24 @@ final class PlayTests: XCTestCase {
         XCTAssertFalse(command("Bury Starship").exists)
     }
 
+    func testCityRoadmap() {
+        app.launch()
+        tap(command("Build a city"), "city mode")
+        pressCityControl(command("Bury Starship"))
+        XCTAssertTrue(cityControl("Tap Solar for power").waitForExistence(timeout: 10))
+        pressCityControl(command("Roadmap"))
+        pressCityControl(cityControl("Homes · Locked"))
+        picture("city-roadmap")
+        pressCityControl(command("Build Solar"))
+        XCTAssertTrue(cityControl("Glass 22").waitForExistence(timeout: 10))
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.74, dy: 0.46)).tap()
+        XCTAssertTrue(cityControl("Build homes for arrivals").waitForExistence(timeout: 10))
+        picture("city-lesson")
+        pressCityControl(cityControl("Free workers 10"))
+        XCTAssertTrue(cityControl("Request workers").waitForExistence(timeout: 10))
+        picture("city-workforce")
+    }
+
     func testFreePlacementAndRequest() {
         app.launch()
         tap(command("Build a city"), "city mode")
@@ -158,7 +176,7 @@ final class PlayTests: XCTestCase {
         picture("city-station")
         pressCityControl(alloy)
         XCTAssertTrue(command("Deep mining").waitForExistence(timeout: 10))
-        XCTAssertFalse(command("Microchips").exists)
+        XCTAssertFalse(command("Unlock Chip fab").exists)
         picture("city-materials")
     }
 
@@ -172,7 +190,7 @@ final class PlayTests: XCTestCase {
         XCTAssertTrue(command("Search goods").waitForExistence(timeout: 10))
         picture("city-products")
         pressCityControl(cityControl("Chips · 0 of 25"))
-        XCTAssertTrue(command("Microchips").waitForExistence(timeout: 10))
+        XCTAssertTrue(command("Unlock Chip fab").waitForExistence(timeout: 10))
         XCTAssertTrue(cityControl("Silicon wafers").exists)
         XCTAssertTrue(cityControl("Circuit boards").exists)
         picture("city-chips")

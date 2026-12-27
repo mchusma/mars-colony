@@ -33,6 +33,15 @@ try{
   const screen=(x,y)=>page.evaluate(([u,v])=>project(u,v),[x,y]);
   const at=(x,y)=>screen(x,y).then(([u,v])=>page.touchscreen.tap(u,v));
   await tap('#bury');
+  assert(await page.evaluate(()=>walks.length===2&&freeHands()===10&&lesson.key==='solar'));
+  await tap('#mission');
+  await tap('[data-do=planhome]');
+  await tap('[data-do=followhome]');
+  assert(await page.evaluate(()=>c.goal==='home'&&tool==='solar'&&!$('spot').hidden));
+  await tap('[data-tool=solar]');
+  await tap('#quiet');
+  await tap('#home');
+  await tap('[data-do=guidance]');
   const stationButton=page.getByRole('button',{name:'Station',exact:true});
   const solarButton=page.getByRole('button',{name:'Solar',exact:true});
   const first=await stationButton.boundingBox(),second=await solarButton.boundingBox();
@@ -47,7 +56,7 @@ try{
   await page.evaluate(()=>tray.removeEventListener('click',window.ignoreClick,true));
   await at(.58,-1.93);
   assert(await page.evaluate(()=>activeTunnels.length===1&&c.blocks<48&&c.alloy<80));
-  await tap('[data-cam=undo]');
+  await tap('#home');await tap('[data-cam=undo]');
   assert(await page.evaluate(()=>!activeTunnels.length&&c.alloy===80));
   await tap('[data-tool=station]');
   await tap('[aria-label="Materials"]');
@@ -67,7 +76,7 @@ try{
   assert.equal(await page.evaluate(()=>stats.made),18);
   assert.equal((await page.getByRole('button',{name:'Power +18',exact:true}).innerText()).trim(),'+18');
   assert.equal(await page.locator('#hud small').count(),0);
-  await tap('[data-tool=solar]');
+  assert(await page.evaluate(()=>tool===''&&unlocked('home')&&lesson.key==='pit'));
   await page.mouse.move(...await screen(1.235,.117));
   await page.mouse.down();
   await page.mouse.move(...await screen(-1.82,-.43),{steps:6});
@@ -91,9 +100,9 @@ try{
   await page.mouse.up();
   const tunnel=await page.evaluate(()=>activeTunnels.at(-1).path);
   assert(Math.abs(tunnel.at(-1).y-1.25)<.045);
-  assert(await page.evaluate(()=>activeTunnels.length===1&&roads.length===2&&c.buildings[2].k==='station'));
-  await tap('[data-cam=turn]');
-  await tap('[data-cam=plus]');
+  assert(await page.evaluate(()=>activeTunnels.length===1&&walks.length===2&&c.buildings[2].k==='station'));
+  await tap('#home');await tap('[data-cam=turn]');
+  await page.keyboard.press('=');
   await page.waitForFunction(()=>!zoomUntil&&!moved&&!changed);
   assert(await page.evaluate(()=>reduced&&cam.rot===1&&!popEffects.length));
   await page.screenshot({path:'gallery/webkit-touch.png'});
@@ -102,7 +111,7 @@ try{
   await tap('[data-do=inc6]');
   await tap('[data-do=cargo7]');
   await tap('[data-do=inc7]');
-  assert.deepEqual(await page.evaluate(()=>c.order.slice(5)),[0,1,1,0]);
+  assert.deepEqual(await page.evaluate(()=>c.order.slice(5)),[0,1,1,0,0]);
   const saved=await page.evaluate(()=>window.saved);
   assert.equal(JSON.parse(saved).month,8);
   await page.close();
@@ -116,6 +125,9 @@ try{
   assert.deepEqual(await page.evaluate(()=>[c.freight,c.visits,c.pop]),[null,1,12]);
   assert(await page.evaluate(()=>reduced&&!landing&&!departure));
   assert.deepEqual(await page.evaluate(()=>[c.glass,c.polymer]),[stores[0]+24,stores[1]+18]);
+  await tap('[data-kind=labor]');
+  assert.match(await page.locator('.crew').innerText(),/12 residents \+ 2 robots/);
+  await tap('[data-do=close]');
   await tap('#home');
   await tap('[data-do=exit]');
   assert.equal(await page.evaluate(()=>window.closedCity),'close');

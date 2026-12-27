@@ -42,6 +42,11 @@ try{
   await tap('#guideClose');
   await doTap('close');
   await tap('#bury');
+  assert.equal(await phone.locator('#camera,#science').count(),0);
+  assert.equal(await phone.locator('.build.next').getAttribute('data-tool'),'solar');
+  await snap(phone,'tutorial');
+  await tap('#quiet');
+  assert(await phone.evaluate(()=>!c.guided&&$('coach').hidden));
   await phone.getByRole('button',{name:'People 8',exact:true}).tap();
   assert.deepEqual(await phone.locator('.rates strong').allInnerTexts(),['0','+2','0','0','0']);
   assert.match(await phone.locator('.outputs').innerText(),/1 \/ 5/);
@@ -49,7 +54,7 @@ try{
   await tap('.outputs');
   assert.equal(await phone.locator('.inventory').count(),5);
   await doTap('sourcekiln');
-  assert(await phone.evaluate(()=>panel==='tech'&&names[preview]==='Smelting'));
+  assert(await phone.evaluate(()=>panel==='roadmap'&&focusPlan==='kiln'&&pathTo(focusPlan).join()==='pit,kiln'));
   await doTap('close');
   await tap('[data-tool=solar]');
   await lot(1.27,.31);
@@ -58,9 +63,9 @@ try{
   assert.equal(await phone.evaluate(()=>c.alloy),68);
   assert.equal(await phone.locator('#home').innerText(),'Arcadia');
   assert.match(await phone.locator('#earth').innerText(),/^Launch · \d+ mo$/);
-  assert.deepEqual(await phone.locator('.metric').allInnerTexts(),['68','19','+18']);
+  assert.deepEqual(await phone.locator('.metric').allInnerTexts(),['68','19','10','+18']);
   assert.deepEqual(await phone.locator('.metric').evaluateAll(items=>items.map(b=>b.getAttribute('aria-label'))),
-    ['Alloy 68','Glass 19','Power +18']);
+    ['Alloy 68','Glass 19','Free workers 10','Power +18']);
   await snap(phone,'first-solar');
   await phone.getByRole('button',{name:'Glass 19',exact:true}).tap();
   assert.equal(await phone.locator('.inventory').count(),5);
@@ -93,15 +98,17 @@ try{
   await doTap('backLine');
   assert.equal(await phone.locator('#goodsQuery').inputValue(),'habitat comp');
   await doTap('close');
-  await tap('[data-cam=undo]');
+  await tap('#home');await tap('[data-cam=undo]');
   assert.deepEqual(await phone.evaluate(()=>[c.alloy,c.glass]),[80,22]);
   await tap('[data-tool=station]');
   await lot(-.4,2.1);
   assert.equal(await phone.evaluate(()=>activeTunnels.length),1);
-  await tap('#science');
-  await doTap('preview9');
-  assert.deepEqual(await phone.evaluate(()=>route(preview)),[0,3,1,6,2,8,9]);
-  await snap(phone,'tech');
+  await tap('#mission');
+  assert.equal(await phone.locator('.plan').count(),22);
+  await doTap('plancore');
+  assert.deepEqual(await phone.evaluate(()=>pathTo(focusPlan)),['pit','works','solar','home','shop','pump','garden','lab','core']);
+  assert.equal(await phone.locator('[data-do=followcore]').innerText(),'Build Mine');
+  await snap(phone,'roadmap');
   await doTap('close');
   await tap('#earth');
   await phone.waitForFunction(()=>c.month>=1,null,{timeout:8000});
@@ -151,15 +158,15 @@ try{
   assert.deepEqual(await phone.evaluate(()=>[c.freight.at,c.focusLine]),[14,17]);
   await phone.evaluate(()=>{for(let i=0;i<6;i++)month()});
   assert.deepEqual(await phone.evaluate(()=>[c.freight,c.pop,c.visits]),[null,12,1]);
-  await tap('[data-cam=plus]');await tap('[data-cam=turn]');
+  await phone.keyboard.press('=');await tap('#home');await tap('[data-cam=turn]');
   assert(await phone.evaluate(()=>cam.rot===1&&cam.z>1));
-  await tap('[data-cam=focus]');
+  await tap('#home');await tap('[data-cam=focus]');
   const blueprint=await phone.evaluate(()=>({
-    tech:tech.map(([name,,parents])=>[name,parents]),materials:materialKeys.length,goods:goalGoods
+    plans:plans.map(k=>[types[k].name,requires[k].map(p=>types[p].name)]),materials:materialKeys.length,goods:goalGoods
   }));
   await phone.goto(pathToFileURL('Docs/Proposals.html').href);
   await phone.evaluate(()=>{navigate(4);check(2)});
-  assert.deepEqual(await phone.evaluate(()=>allTech.map(([,name],id)=>[name,requires[id]])),blueprint.tech);
+  assert.deepEqual(await phone.evaluate(()=>allPlans.map(([,name],id)=>[name,requires[id].map(p=>allPlans[p][1])])),blueprint.plans);
   assert.equal(await phone.locator('#localSources button').count(),blueprint.materials);
   assert((await phone.locator('#track').innerText()).includes(blueprint.goods+' / '+blueprint.goods));
   await snap(phone,'study-goal');
@@ -185,32 +192,73 @@ try{
   await phone.close();
   console.log('Phone opening, free placement, pinch cancellation, live planning, frozen window, reload and shipment passed');
 
-  // One station, one car and one shuttle. The two curves separate at
-  // mid-span, so measure the moving pixels of each vehicle independently.
+  // The guide follows actual lots, survives a reload, and never forces
+  // a layout. On a narrow screen each pointer must sit on interactive land.
+  for(const [width,height] of [[320,568],[844,390]]){
+    const lessonPage=await player(width,height);
+    const press=s=>lessonPage.locator(s).tap();
+    await press('#bury');
+    for(const k of ['solar','pit','pump','home','garden']){
+      assert.equal(await lessonPage.locator('.build.next').getAttribute('data-tool'),k);
+      await press('#lesson');
+      const pos=await lessonPage.evaluate(expected=>{
+        if(tool!==expected||!spot||$('spot').hidden||quote(spot,tool).fail)throw Error('No plot for '+expected);
+        const [x,y]=project(spot.x,spot.y);
+        if(document.elementFromPoint(x,y)!==action)throw Error('Obscured '+expected);
+        return [x,y];
+      },k);
+      if(k==='pit')await snap(lessonPage,'mine-'+width);
+      await lessonPage.touchscreen.tap(...pos);
+      assert(await lessonPage.evaluate(k=>c.built.includes(k)&&tool===''&&c.guided,k));
+      if(k==='pump')await lessonPage.reload();
+    }
+    assert.deepEqual(await lessonPage.evaluate(()=>[stats.water,stats.food,freeHands(),sparePower()]),[32,32,5,11]);
+    await press('[data-kind=labor]');
+    assert.equal(await lessonPage.locator('.assignment').count(),3);
+    await snap(lessonPage,'labor-'+width);
+    await press('[data-do=close]');
+    await lessonPage.evaluate(()=>{while(!c.due)month()});
+    await press('[data-do=inc9]');
+    assert.equal(await lessonPage.evaluate(()=>cost()),100);
+    await snap(lessonPage,'robot-flight-'+width);
+    await press('[data-do=request]');
+    await lessonPage.evaluate(()=>{while(c.freight)month()});
+    assert.deepEqual(await lessonPage.evaluate(()=>[c.pop,c.robots,freeHands(),walks.length]),[16,6,17,6]);
+    await press('#quiet');
+    await lessonPage.reload();
+    assert(await lessonPage.evaluate(()=>c.robots===6&&!c.guided&&$('coach').hidden));
+    await press('#home');
+    await press('[data-do=guidance]');
+    assert(await lessonPage.evaluate(()=>c.guided&&!$('coach').hidden));
+    await lessonPage.close();
+  }
+  console.log('Visible tutorial targets, staffing, resupply, skip and resume passed');
+
+  // The crew physically walks between facilities. The station also
+  // has a shuttle. Check the drawing of each independently of the other.
   const commute=await player(720,352);
   const movedOnBoth=await commute.evaluate(()=>{
-    cancelAnimationFrame(frame);
-    settle();
+    cancelAnimationFrame(frame);settle();
     if(!place(point(2.2,-1.65),'station'))throw Error('Missing station');
-    popEffects=[];setPhoto(true);
-    cam.z=2.6;scaleMap();panTo(1.1,-.825,W/2,H*.645);scenery();
-    function positions(now){
+    popEffects=[];setPhoto(true);cam.z=2.6;scaleMap();panTo(1.1,-.825,W/2,H*.645);
+    scenery();positionHorizon();
+    const team=walks,trains=shuttles;
+    function center(now){
       overlay(now);
-      return [[150,65],[220,48]].map(([y,height])=>{
-        const pixels=front.getImageData(240,y,240,height).data;
-        let x=0,count=0;
-        for(let i=3;i<pixels.length;i+=4){
-          if(pixels[i]<=200)continue;
-          x+=Math.floor(i/4)%240;count++;
-        }
-        if(count<50)throw Error('Empty transit route');
-        return x/count;
-      });
+      const pixels=front.getImageData(0,0,W,H).data;
+      let count=0,x=0;
+      for(let i=3;i<pixels.length;i+=4)if(pixels[i]>160){x+=(i>>2)%W;count++}
+      if(count<30)throw Error('No crew or shuttle visible at '+now);
+      return x/count;
     }
-    const later=positions(650),earlier=positions(470);
-    return earlier.every((x,i)=>Math.abs(later[i]-x)>8);
+    walks=[];
+    const train=Math.abs(center(650)-center(470));
+    shuttles=[];walks=team;
+    const crew=Math.abs(center(1150)-center(0));
+    shuttles=trains;overlay(480);
+    return {train,crew,count:team.length,poses:poses.size};
   });
-  assert(movedOnBoth,'Both vehicles should move without input');
+  assert(movedOnBoth.train>8&&movedOnBoth.crew>3&&movedOnBoth.count===2&&movedOnBoth.poses>=2,JSON.stringify(movedOnBoth));
   await snap(commute,'commute');
   await commute.close();
 
@@ -220,6 +268,7 @@ try{
   const targets=await flight.evaluate(()=>{
     cancelAnimationFrame(frame);
     settle();
+    c.robots=0;assignWalks();
     const crate=$('metrics').querySelector('[aria-label="Materials"]');
     month();
     const stable=crate.isConnected;
@@ -238,7 +287,7 @@ try{
     request(false);
     for(let i=0;i<6;i++)month();
     c.samples.push(0);sendFind();
-    if(!landing||!departure||traffic.length)throw Error('Expected two flights and no traffic');
+    if(!landing||!departure||walks.length||shuttles.length)throw Error('Expected two flights and no traffic');
     // Exercise equal timestamps on browsers with a coarse performance clock.
     landing=departure;
     popEffects=[];setPhoto(true);$('toast').hidden=true;
@@ -263,13 +312,14 @@ try{
 
   const p=await player(1366,860);
   await p.locator('#bury').click();
+  await p.locator('#quiet').click();
   await p.mouse.move(700,435);
   await p.mouse.down();await p.mouse.move(600,420,{steps:5});await p.mouse.up();
   assert(await p.evaluate(()=>cam.x!==0));
   await p.waitForFunction(()=>!moved&&!changed);
   assert(await p.evaluate(()=>stage.style.transform.includes('-100px')));
   await p.mouse.wheel(0,-100);await p.waitForFunction(()=>cam.z>1);
-  await p.locator('[data-cam=focus]').click();
+  await p.keyboard.press('f');
   const xy=(x,y)=>p.evaluate(([x,y])=>project(x,y),[x,y]);
   const select=k=>p.locator('[data-tool='+k+']').click();
   const drag=async(a,...rest)=>{
@@ -281,11 +331,11 @@ try{
   await drag([0,0],[.49,1.26],[1.75,2.48],[3.5,1.2]);
   const path=await p.evaluate(()=>activeTunnels[0].path);
   assert(path.length>5&&Math.abs(path.at(-1).x-3.5)<.04);
-  assert(await p.evaluate(()=>c.buildings[1].k==='station'&&roads.length===1&&traffic.some(r=>!r.express)));
+  assert(await p.evaluate(()=>c.buildings[1].k==='station'&&walks.some(r=>r.site===1)&&shuttles.length===1));
   await select('solar');
   await p.mouse.click(...await xy(1.31,.2));
   await select('solar');
-  await p.locator('[data-cam=turn]').click();
+  await p.keyboard.press('e');
   await drag([1.31,.2],[1.34,-1.76]);
   const moved=await p.evaluate(()=>c.buildings[2]);
   assert(Math.abs(moved.y+1.76)<.02);
@@ -311,7 +361,7 @@ try{
   assert(outpost[2]&&Math.abs(outpost[0].x-19.37)<.03);
   await p.reload();
   assert.deepEqual(await p.evaluate(()=>[c.buildings[3],groundAt(20,-5),connections.has(3)]),outpost);
-  console.log('Automatic roads and station links, rotated picking, moving, undo and reloading passed');
+  console.log('Workers and station links, rotated picking, moving, undo and reloading passed');
 
   // A local edit must leave exactly the same buildings and connections as
   // repainting every cached surface. Allow small antialiasing differences.
@@ -337,9 +387,9 @@ try{
       }
       checks.push([name,unexpected]);
     }
-    settle();c.alloy=2000;c.known=tech.map((_,i)=>i);await tick();
+    settle();c.alloy=2000;c.legacy=[...plans,'second'];await tick();
     if(!place(point(1.17,.39),'home'))throw Error('Missing first house');
-    await compare('road');
+    await compare('home');
     zoomBy(1.28);await tick();
     zoomUntil=1;await tick();
     if(!detail)throw Error('Expected sharper map to be in progress');
@@ -352,7 +402,7 @@ try{
     await compare('zoom released');
     upgrade(1);await compare('extra floor');
     if(!place(point(.71,1.8),'station'))throw Error('Station rejected');
-    await compare('rerouted road');
+    await compare('new station');
     if(!place(point(3.4,1.65),'home',1))throw Error('Move rejected');
     await compare('moved house');
     demolish(2);await compare('station removed');
@@ -367,7 +417,7 @@ try{
     await compare('turn restored to full detail');
     panTo(6.7,.43,W/2,H/2);await tick();
     if(!patches.size||!place(point(7.21,.23),'lab'))throw Error('Missing outer lab');
-    await compare('road across cache boundary');
+    await compare('lab across cache boundary');
     undoEdit();await compare('lab removed');
     // A passing dust front must cover the viewport even after a long pan.
     // Changing solar output and the sky should leave the map cache intact.
@@ -409,28 +459,42 @@ try{
   });
   // The reconnected solar array now makes bus bars. Its first batch uses
   // 0.01 alloy, leaving 85.99 of the 80 imported and six mined that month.
-  assert.deepEqual(legacy,[true,8,[1,1,2,0,0,0,0,0,0],2,true,2,1,85,99,true,1,null,51,153]);
+  assert.deepEqual(legacy,[true,8,[1,1,2,0,0,0,0,0,0,0],2,true,2,1,85,99,true,1,null,51,153]);
   // A prior free-placement save keeps every bend, the price paid and cargo in transit.
   const existing=await p.evaluate(()=>{
     const old=start(0);
-    old.version=2;old.order=[0,1,0,1,0];old.freight={at:14,load:[0,2,0,0,1]};
+    old.version=2;old.known=[];old.order=[0,1,0,1,0];old.freight={at:14,load:[0,2,0,0,1]};
     old.roads=[{path:[point(0,0),point(.4,1.83),point(1.36,2.12)],paid:3}];
     for(const key of ['tunnels','blocks','glass','polymer','rare'])delete old[key];
     const city=restoreCity(old);
     return [city.version,city.tunnels[0],city.order,city.freight.load,city.glass,
-      restoreCity({...city,version:5}),restoreCity({...city,rare:-1})];
+      restoreCity({...city,version:6}),restoreCity({...city,rare:-1})];
   });
-  assert.deepEqual(existing,[4,{path:[{x:0,y:0},{x:.4,y:1.83},{x:1.36,y:2.12}],paid:{alloy:3}},
-    [0,1,0,1,0,0,0,0,0],[0,2,0,0,1,0,0,0,0],22,null,null]);
+  assert.deepEqual(existing,[5,{path:[{x:0,y:0},{x:.4,y:1.83},{x:1.36,y:2.12}],paid:{alloy:3}},
+    [0,1,0,1,0,0,0,0,0,0],[0,2,0,0,1,0,0,0,0,0],22,null,null]);
   const migration=await p.evaluate(()=>{
-    const old={...start(0),version:3,controls:64,independent:26,won:true};
+    const old={...start(0),known:[],order:[1,1,2,2,0,0,0,0,0],version:3,controls:64,independent:26,won:true};
     for(const key of ['tooling','chips','remainder','focusLine'])delete old[key];
     const city=restoreCity(old);
     return [city.version,city.chips,city.tooling.every(n=>n===0),city.won,city.originalWin,city.independent,
       restoreCity({...city,tooling:[25]}),restoreCity({...city,focusLine:20}),restoreCity({...city,remainder:[0,0,0,0,100]})];
   });
-  assert.deepEqual(migration,[4,64,true,false,true,0,null,null,null]);
-  console.log('Legacy stops, drafts, flight, floors, legacy tunnels and chip stocks passed');
+  assert.deepEqual(migration,[5,64,true,false,true,0,null,null,null]);
+  const conversion=await p.evaluate(()=>{
+    const old={...start(0),version:4,founded:true,known:[0,1,3,4,7,6,9,11,14],science:4,target:15,independent:17,won:true};
+    for(const k of ['built','legacy','guided','goal','robots'])delete old[k];
+    old.order.pop();
+    old.freight={at:14,load:old.order.slice()};
+    old.buildings.push(...['pit','works','shop','bay','fab'].map((k,x)=>({k,t:2,x:x+1,y:1,age:0})));
+    const saved=restoreCity(old);
+    c=saved;rebuild();
+    return [saved.version,c.built,c.won,c.independent,freeHands(),tierLimit(),unlocked('deep'),unlocked('core'),
+      unlocked('fab'),unlocked('garden'),c.order.at(-1),c.freight.load.at(-1),c.science,c.target,
+      restoreCity({...saved,robots:-1}),restoreCity({...saved,goal:'broken'})];
+  });
+  assert.deepEqual(conversion,[5,['pit','works','shop','bay','fab'],true,17,0,3,true,true,true,true,0,0,undefined,undefined,null,null]);
+  console.log('Four generations of cities kept their buildings, unlocked plans, cargo, upgrades and tunnels');
+
   const data=await p.evaluate(()=>{
     function check(v,message){if(!v)throw Error(message)}
     const build=(x,y,k)=>{
@@ -441,23 +505,44 @@ try{
     const tick=n=>{for(let i=0;i<n;i++)month()};
     const reset=site=>{c=start(site);lastEdit=null;tool='';hideSheet();rebuild();found()};
     for(let i=0;i<sites.length;i++){
-      reset(i);c.target=1;tick(4);check(has(1)&&!has(0),'ice-first');
-      build(-2,.1,'pump');check(stats.water>=8,'ice output');
+      reset(i);tick(4);check(!unlocked('garden')&&unlocked('pump'),'time cannot unlock buildings');
+      build(-2,.1,'pump');check(stats.water>=8&&unlocked('garden')&&unlocked('air'),'ice first');
       tick(4);check(c.due&&c.month===8,'first stop');request(true);
       tick(26);check(c.due&&c.support===2,'dependent cycle');
       request(true);tick(26);check(c.support===1&&cost()<=budget(),'budget floor');
     }
     reset(0);
     const stock=()=>JSON.stringify(materialKeys.map(k=>c[k]));
+    const mineId=build(2,0,'pit');
+    check(unlocked('kiln')&&!unlocked('fab')&&freeHands()===8,'mine unlocks');
+    choose('kiln');undoEdit();
+    check(!unlocked('kiln')&&!tool&&freeHands()===10,'undo must not keep an unearned plan or tool');
+    build(2,0,'pit');demolish(mineId);
+    check(unlocked('kiln')&&freeHands()===10,'clearing returns workers but keeps plans');
+    reset(0);
+    build(-2,0,'pump');
+    const beforePower=stock();
+    check(!place(point(-1,1),'garden')&&constraint('garden').includes('power')&&stock()===beforePower,'power cap');
+    build(1,0,'solar');c.alloy=1000;c.blocks=500;
+    for(const x of [1,2,3,4])build(x,2,'pit');
+    const free=freeHands(),beforeLabor=stock();
+    check(free===1&&!place(point(5,2),'pit')&&constraint('pit').includes('worker')&&stock()===beforeLabor,'crew cap');
+    const id=c.buildings.length-1;
+    check(place(point(4.2,1.7),'pit',id)&&freeHands()===free,'move must not charge twice');
+    c.legacy=['second'];upgrade(id);
+    check(c.buildings[id].t===1&&stock()===beforeLabor,'upgrade must respect staffing');
+    demolish(id-1);upgrade(id);
+    check(c.buildings[id].t===2&&freeHands()===1,'reassign workers after clearing');
+    reset(0);
     const original=stock();
     c.glass=0;
     const depleted=stock();
-    check(!place(point(4,.33),'solar')&&stock()===depleted&&!roads.length,'partial payment');
+    check(!place(point(4,.33),'solar')&&stock()===depleted&&live.length===1,'partial payment');
     c.glass=22;
     check(place(point(3,-1),'station')&&c.blocks===40&&c.alloy===72&&activeTunnels.length===1,'station materials');
-    undoEdit();check(stock()===original&&!activeTunnels.length&&!roads.length,'station refund');
+    undoEdit();check(stock()===original&&!activeTunnels.length&&live.length===1,'station refund');
     const array=build(.99,.2,'solar'),paid=stock();
-    c.known=[3];c.glass=0;
+    c.legacy=['second'];c.glass=0;
     const low=stock();upgrade(array);
     check(c.buildings[array].t===1&&stock()===low,'upgrade without glass');
     c.glass=19;upgrade(array);check(c.buildings[array].t===2&&c.glass===15,'upgrade price');
@@ -465,7 +550,7 @@ try{
     check(c.glass===16,'salvage');undoEdit();
     check(beforeClear===stock()&&c.buildings[array].t===2&&paid!==beforeClear,'salvage undo');
     reset(0);
-    c.order=[1,1,2,2,0,1,1,1,1];
+    c.order=[1,1,2,2,0,1,1,1,1,1];
     support(-2,'Test');check(cost()<=budget(),'trim a multi-material draft');
     reset(0);
     const dig=build(-1,2,'dig');
@@ -476,7 +561,7 @@ try{
     check(!place(point(1,0),'fab'),'locked fab');
     // Move a mine across sector boundaries. Its kiln should lose and
     // recover the bonus with the tunnel network kept intact.
-    reset(0);c.known=[0,3];c.blocks=80;
+    reset(0);c.blocks=80;
     build(-2.2,0,'station');
     const link=activeTunnels[0];
     const mine=build(1,.33,'pit');
@@ -486,45 +571,44 @@ try{
     check(place(point(4.9,.45),'pit',mine)&&stats.glass===2,'lost kiln bonus');
     undoEdit();
     check(stats.glass===4&&activeTunnels[0]===link,'reused tunnel after undo');
-    const snapshot=()=>JSON.stringify([live,roads,activeTunnels,[...connections].map(([i,v])=>[i,v.dist,v.terrain]),report()]);
+    const snapshot=()=>JSON.stringify([live,walks,activeTunnels,[...connections].map(([i,v])=>[i,v.dist,v.terrain]),report()]);
     const cached=snapshot();
     network();
     check(snapshot()===cached,'cached and rebuilt network differ');
     // Stations are optional. Cars keep every site supplied without one.
-    reset(0);c.known=[0,2,12];c.pop=24;
+    reset(0);c.legacy=['shop'];c.pop=24;
     build(2,0,'pit');build(1.4,1.7,'shop');
-    check(roads.length===2&&!activeTunnels.length&&traffic.some(r=>!r.express),'automatic road');
+    check(walks.length===2&&!activeTunnels.length&&walks.some(r=>r.site),'automatic work shifts');
     const startCount=()=>capacity(output(),c.pop,c.month,c,true).products;
     check(startCount()===1,'single workshop');
     const firstStop=build(3,1.7,'station'),secondStop=build(3,3,'station');
     check(startCount()===2&&stats.served.shop===1,'overlapping stations stacked');
-    check(roads.length===4&&activeTunnels.length===2&&traffic.some(r=>r.express),'automatic tunnel');
+    check(live.length===5&&activeTunnels.length===2&&shuttles.length===2,'automatic tunnel');
     const routeMap=snapshot();
     check(place(point(8,2),'station',firstStop)&&startCount()===2,'move a stop');
     undoEdit();check(snapshot()===routeMap,'undo move');
-    demolish(firstStop);check(activeTunnels.length===1&&roads.length===3&&activeTunnels[0].path[0]===c.buildings[0]&&startCount()===2,'reroute to hub');
+    demolish(firstStop);check(activeTunnels.length===1&&live.length===4&&activeTunnels[0].path[0]===c.buildings[0]&&startCount()===2,'reroute to hub');
     check(place(point(8,2),'station',secondStop)&&startCount()===1,'outside station reach');
     undoEdit();check(startCount()===2,'station reach after undo');
     c.pop=8;check(startCount()===1,'an extra slot still needs its own crew');c.pop=24;
-    demolish(secondStop);check(!activeTunnels.length&&roads.length===2&&startCount()===1,'last station');
+    demolish(secondStop);check(!activeTunnels.length&&live.length===3&&startCount()===1,'last station');
     undoEdit();check(activeTunnels.length===1&&startCount()===2,'restore station');
     const stockBefore=stock();
     const remote=build(23.65,-1.1,'solar');
-    check(connections.has(remote)&&roads.length===4,'long automatic road');
-    undoEdit();check(stockBefore===stock(),'no road fee');
+    check(connections.has(remote)&&live.length===5,'distant power connection');
+    undoEdit();check(stockBefore===stock(),'no delivery fee');
 
     // A mature city exercises industry dependencies, Earth projects and long dust windows.
-    reset(0);c.science=500;for(const k of materialKeys)c[k]=5000;c.target=14;research();
-    check(has(14)&&has(12)&&has(13)&&!has(5),'prerequisites');
-    for(const id of [5,15,16,17]){c.target=id;research()}
-    check(c.known.length===tech.length,'tech tree');
+    reset(0);c.legacy=[...plans,...Object.keys(advances)];
+    for(const k of materialKeys)c[k]=5000;
+    c.pop=120;rebuild();
     for(const [k,x,y,t=1] of [
-      ['pit',2,0,2],['pump',-2,0,2],['works',3,.6,2],['shop',3.35,-1.65],['fab',2.8,-2.94],
-      ['core',1.7,-2.54],['lab',.9,-3.2],['air',-1.18,-1.8,2],['garden',-2.45,1.1,2],
+      ['core',1.7,-2.54],['core',1.9,2.66],['pit',2,0,2],['pump',-2,0,2],['works',3,.6,2],['shop',3.35,-1.65],['fab',2.8,-2.94],
+      ['lab',.9,-3.2],['air',-1.18,-1.8,2],['garden',-2.45,1.1,2],
       ['garden',-2.63,-.94,2],['park',-1.2,2.28],['home',-.54,1.1,3],['market',.12,2.3,2],
       ['home',-1.3,3.27,3],['home',1,1.32,3],['studio',-.2,-1.3],['home',1.8,-.95,3],
       ['board',-2.5,-2],['solar',-3.87,-1.4],['solar',-4.24,-.37],['solar',-4.3,.7],
-      ['kiln',2.62,1.68],['chem',-1.16,-.54],['core',1.9,2.66],['pump',2,-3.74,2],['air',-.49,3.93,2],['market',1.13,3.95],
+      ['kiln',2.62,1.68],['chem',-1.16,-.54],['pump',2,-3.74,2],['air',-.49,3.93,2],['market',1.13,3.95],
       ['mill',-4.68,-2.54],['clinic',2.72,3.9],['bay',4.73,-.55]
     ]){
       const id=build(x,y,k);
@@ -547,7 +631,7 @@ try{
     const sample=terrainPoint(c.terrain.indexOf('find0'));
     check(findSurvey(sample).duration===4&&tunnelRate()===1,'early equipment');
     const single={...c,focusLine:1,tooling:c.tooling.slice(),remainder:c.remainder.slice(),pop:8};
-    const lone={...output(),jobs:8,counts:{shop:1}};
+    const lone={...output(),jobs:8,assigned:2,counts:{shop:1}};
     const first=capacity(lone,8,0,single,true);consume(single,first);
     check(first.active[0]===1&&first.products===1,'first filter takes priority');
     const next=capacity(lone,8,1,single,true);consume(single,next);
@@ -560,6 +644,10 @@ try{
     check(capacity(output(),120,34,c,true).products===500&&c.tooling[19]===24,'commission did not preview');
     c.tooling[19]=25;rebuild();
     check(stats.healthy,'late city '+JSON.stringify(stats));
+    const team=c.robots,costs=robotBill(),spares=c.chips;
+    assembleRobot();check(c.robots===team+1&&c.chips===spares-costs.chips&&costs.chips===1,'local assembly and discount');
+    const reserved=c.chips;c.chips=0;assembleRobot();
+    check(c.robots===team+1&&c.chips===0,'robot assembly needs chips');c.chips=reserved;
     check(materialKeys.every(k=>stats[k]>0),'missing output');
     check(findSurvey(sample).duration===2&&tunnelRate()===.5,'local equipment');
     const quote=buildCost('station'),originalStock=stock();
@@ -621,7 +709,7 @@ try{
     c=finished;rebuild();
     c.skip=true;tick(14);check(c.due,'manual request override');request(true);
     const level=c.support;tick(3);check(c.support===level,'no premiere replay reward');
-    return [c.pop,c.known.length];
+    return [c.pop,c.built.length];
   });
   console.log('Late city',data);
   // Move the kiln away from ore. Three linked production lines must go
@@ -638,12 +726,12 @@ try{
   await p.locator('[data-do=line17]').click();
   assert.match(await p.locator('.fixLine').innerText(),/More glass/);
   await p.locator('[data-do=close]').click();
-  await p.locator('[data-cam=undo]').click();
+  await p.keyboard.press('Control+z');
   assert.equal(await p.evaluate(()=>stats.products),500);
   await p.evaluate(()=>{tool='';$('toast').hidden=true;update();changed=true;cam.z=.95;scaleMap()});
   await p.waitForFunction(()=>!popEffects.length&&!landing&&!departure);
   await snap(p,'city');
-  await p.locator('[data-cam=sun]').click();
+  await p.locator('#home').click();await p.locator('[data-cam=sun]').click();
   await snap(p,'night');
   // Carry the actual clock to the next delivery boundary. The planner must
   // predict supplies, filters, finished chips and all five materials, even after crew return, shortages or new floors.
@@ -653,13 +741,13 @@ try{
     for(const pop of [8,11,23])for(const site of [0,4])for(const month0 of [8,34])for(const filters of [1,9,37])for(const chips of [9,95])for(const cargo of [0,1]){
       c=start(site);c.founded=true;c.month=c.next=month0;
       c.pop=pop;c.stock=177;c.filters=filters;c.chips=chips;
-      c.known=[0,1,2,3,4,5,7,8,12];c.target=11;c.science=10;
+      c.built=['pit','pump','home','works','garden','market','air','lab','shop'];
       c.buildings.push(...[
         ['home',1,0],['market',1,1],['park',0,1],['solar',-1,0],
         ['pump',-2,0],['garden',-1,-1],['air',0,-1],['pit',1,-1],['dig',-1,2],['shop',-.44,.96],['kiln',1.4,0]
       ].map(([k,x,y])=>({k,x,y,t:1,age:0,...(k==='dig'?{sample:0,duration:4}:{})})));
       if(cargo)c.buildings.push({k:'station',x:-1,y:2.2,t:1,paid:{alloy:8,blocks:8}});
-      c.due=true;c.order=[1,0,1,2,1,0,1,1,0];rebuild();
+      c.due=true;c.order=[1,0,1,2,1,0,0,0,0,1];rebuild();
       const state=JSON.stringify(c),trip=forecast(cargo?c.order:null);
       check(JSON.stringify(c)===state,'preview mutated the city');
       request(!cargo);
@@ -668,7 +756,7 @@ try{
         if(c.due)request(true);
         month();if(c.shortage&&!firstShortage)firstShortage=c.month;
       }
-      check(trip.people===c.pop&&trip.reserve===c.stock&&trip.filters===c.filters&&trip.chips===c.chips,'projection diverged');
+      check(trip.people===c.pop&&trip.reserve===c.stock&&trip.filters===c.filters&&trip.chips===c.chips&&trip.robots===c.robots,'projection diverged');
       check(materialKeys.every((k,i)=>c[k]===trip.materials[i]),'material forecast diverged');
       check(trip.tooling.every((n,i)=>n===c.tooling[i])&&trip.remainder.every((n,i)=>n===c.remainder[i]),'manufacturing forecast diverged');
       const first=Math.min(...['Supplies','Air filters','Chips'].map(k=>trip.losses[k]||Infinity));
@@ -715,11 +803,11 @@ try{
     function step(){
       check(c.month<440,'deadline');
       if(c.due){
-        if(c.month===8)c.order=[1,3,1,2,0,0,1,0,0];
-        else if(c.month===34)c.order=[0,1,1,0,2,0,0,1,0];
+        if(c.month===8)c.order=[1,3,1,2,0,0,1,0,0,0];
+        else if(c.month===34)c.order=[0,1,1,0,2,0,0,1,0,1];
         else{
           const chips=stats.chipsLocal?0:2;
-          c.order=[0,0,1,0,chips,0,0,0,0];
+          c.order=[0,0,1,0,chips,0,0,0,0,0];
           if(cost()+20<=budget())c.order[0]=1;
         }
         check(cost()<=budget(),'draft exceeds budget');
@@ -733,61 +821,59 @@ try{
     }
     function build(k,x,y){
       const p=point(x,y),before=c.buildings.length;
-      while(shortage(buildCost(k))||c.due)step();
+      check(unlocked(k),'locked '+k);
+      while(constraint(k)||c.due)step();
       check(place(p,k),k+' '+x+','+y);
       if(panel)hideSheet();
       check(connections.has(before),'no access at '+x+','+y);
+      if(!history.some(row=>row[0]===k))history.push([k,c.month]);
       return before;
-    }
-    function learn(i){
-      c.target=i;research();
-      while(!has(i))step();
-      history.push([names[i],c.month]);
     }
     function expand(id,t=2){
       while(c.buildings[id].t<t){
         check(canGrow(c.buildings[id]),'cannot upgrade');
-        while(c.due||shortage(upgradePrice(id)))step();
+        while(c.due||constraint(c.buildings[id].k,upgradePrice(id)))step();
         if(c.buildings[id].t<t)upgrade(id);
       }
     }
     found();capture(0,'Buried Starship',2.76);
     build('station',-3.08,.17);
     build('solar',-3.75,1.65);build('dig',-1,2);
-    learn(0);const mine=build('pit',2,.08);
-    learn(1);sendFind();build('pump',-2,0);
-    learn(2);const homes=[build('home',1.07,-.33)];capture(1,'First mine',1.4);
-    learn(4);const farms=[build('garden',-2.15,1.24)];
-    learn(12);
+    const mine=build('pit',2,.08);
+    build('pump',-2,0);
+    const homes=[build('home',1.07,-.33)];capture(1,'First mine',1.4);
+    while(!c.samples.length)step();sendFind();
+    const farms=[build('garden',-2.15,1.24)];
+
     build('station',3.56,-.53);
     build('shop',4.19,.66);
     build('solar',-4.65,1.15);
-    learn(3);const works=build('works',3.08,1.65);build('kiln',2.25,1.21);
+    const works=build('works',3.08,1.65);build('kiln',2.25,1.21);
     const firstPump=c.buildings.findIndex(b=>b.k==='pump');
-    learn(7);const oxygen=[build('air',-.86,-.42)];
+    const oxygen=[build('air',-.86,-.42)];
     build('solar',-4.35,2.62);build('chem',-1.63,-1.05);farms.push(build('garden',-2.63,-.78));
-    learn(5);build('market',1.2,-1.46);build('park',.18,-1.23);
+    build('market',1.2,-1.46);build('park',.18,-1.23);
     build('station',-.8,3.25);
     build('studio',2.5,-2.59);
     capture(2,'Studio district',1.05);
-    learn(8);build('lab',-1.75,-2);
-    learn(6);expand(works);expand(mine);
-    learn(9);build('core',-3.12,-1.94);
+    build('lab',-1.75,-2);
+    expand(works);expand(mine);
+    build('core',-3.12,-1.94);
     build('core',.08,1.96);
-    learn(10);learn(11);
+
     const well=build('pump',-4.1,.14);
     oxygen.push(build('air',-.9,-2.97));
     homes.push(build('home',.12,-2.45),build('home',2.28,-1.16),build('home',1.08,-2.62));
     build('market',1.05,-3.73);
     for(const id of [firstPump,well,...farms,...oxygen])expand(id);
     for(const id of homes)expand(id,3);
-    learn(13);build('board',.73,3.55);
-    learn(14);build('fab',1.56,3);
-    learn(15);build('mill',-3.85,-.94);
-    learn(16);build('clinic',-2.17,-3.26);
-    learn(17);build('bay',3.68,-1.42);
+    build('board',.73,3.55);
+    build('fab',1.56,3);
+    build('mill',-3.85,-.94);
+    build('clinic',-2.17,-3.26);
+    build('bay',3.68,-1.42);
     while(!c.won)step();
-    check(c.known.length===18,'incomplete research');
+    check(plans.every(k=>c.built.includes(k)&&unlocked(k))&&!c.legacy.length,'missing construction milestone');
     check(!c.due&&c.independent>=26&&c.visits===requests,'dependent');
     check(materialKeys.every(k=>stats[k]>0&&report(34)[k]>0),'imported construction materials');
     check(stats.filtersLocal&&stats.chipsLocal&&stats.healthy&&report(34).healthy,'local industry');
@@ -891,7 +977,7 @@ try{
       await fresh.locator('[data-do=close]').tap();
     }
     const collisions=await fresh.evaluate(()=>{
-      const areas=['home','metrics','earth','clock','mission','dock','camera','science'].map(id=>[id,$(id).getBoundingClientRect()]);
+      const areas=['home','metrics','earth','clock','mission','dock'].map(id=>[id,$(id).getBoundingClientRect()]);
       const issues=[];
       for(const item of document.querySelectorAll('.metric')){
         if(!item.querySelector('svg')?.getBoundingClientRect().width)issues.push('missing icon '+item.title);
@@ -980,7 +1066,7 @@ try{
     // A separate stress fixture. The playthrough above has already completed
     // and all gallery shots come from that unassisted city.
     const previous=c;
-    c={...c,buildings:[c.buildings[0]],tunnels:[],pop:350,history:c.history.slice()};
+    c={...c,buildings:[c.buildings[0]],tunnels:[],pop:350,robots:14,history:c.history.slice()};
     const kinds=['home','home','market','garden','lab','core','air','pump','solar','park','works','fab'];
     for(let r=1;r<=11;r++)for(let i=0;i<r*6;i++){
       const a=i*Math.PI/(r*3)+r*.23;
@@ -988,7 +1074,7 @@ try{
       c.buildings.push({k,x:r*1.13*Math.cos(a),y:r*1.13*Math.sin(a),t:k==='home'?3:1,age:0});
     }
     rebuild();recenter();
-    if(live.length!==397||roads.length!==396||activeTunnels.length!==30||traffic.length!==14)throw Error('Invalid large settlement fixture');
+    if(live.length!==397||activeTunnels.length!==30||walks.length!==10||shuttles.length!==4)throw Error('Invalid large settlement fixture');
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     await measure('397 buildings',120,i=>panTo(4.7*Math.sin(i/23),2*Math.sin(i/34),W/2,H*.52));
     elapsed=0;

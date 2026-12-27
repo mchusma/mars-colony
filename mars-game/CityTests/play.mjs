@@ -224,13 +224,21 @@ try{
     assert.deepEqual(await lessonPage.evaluate(()=>[freeHands(),sparePower(),stats.alloy,c.buildings[2].paused]),[5,11,3,false]);
     await snap(lessonPage,'labor-'+width);
     await press('[data-do=close]');
+    await lessonPage.evaluate(()=>{while(c.month<5)month()});
+    await press('#lesson');
+    await lessonPage.touchscreen.tap(...await lessonPage.evaluate(()=>project(spot.x,spot.y)));
+    assert(await lessonPage.evaluate(()=>lesson.action==='flight'&&$('earth').classList.contains('recommended')));
+    await lessonPage.waitForFunction(()=>!popEffects.length);
+    await snap(lessonPage,'tutorial-town-'+width);
+    await press('#lesson');
+    assert(await lessonPage.evaluate(()=>panel==='flight'&&!c.due));
     await lessonPage.evaluate(()=>{while(!c.due)month()});
     await press('[data-do=inc9]');
     assert.equal(await lessonPage.evaluate(()=>cost()),100);
     await snap(lessonPage,'robot-flight-'+width);
     await press('[data-do=request]');
     await lessonPage.evaluate(()=>{while(c.freight)month()});
-    assert.deepEqual(await lessonPage.evaluate(()=>[c.pop,c.robots,freeHands(),walks.length]),[16,6,17,6]);
+    assert.deepEqual(await lessonPage.evaluate(()=>[c.pop,c.robots,freeHands(),walks.length]),[16,6,16,6]);
     await press('#quiet');
     await lessonPage.reload();
     assert(await lessonPage.evaluate(()=>c.robots===6&&!c.guided&&$('coach').hidden));
@@ -523,7 +531,14 @@ try{
     }
     reset(0);
     const stock=()=>JSON.stringify(materialKeys.map(k=>c[k]));
+    openSheet('roadmap');focusPlan='fab';renderSheet();
+    check(sheet.querySelector('[data-do=planpit]').classList.contains('path'),'missing supply path');
+    followPlan('fab');
     const mineId=build(2,0,'pit');
+    openSheet('roadmap');
+    check(sheet.querySelector('[data-do=planpit]').classList.contains('built')&&
+          sheet.querySelector('[data-do=followfab]').innerText.includes('Solar'),'stale pinned roadmap');
+    hideSheet();
     check(unlocked('kiln')&&!unlocked('fab')&&freeHands()===8,'mine unlocks');
     choose('kiln');undoEdit();
     check(!unlocked('kiln')&&!tool&&freeHands()===10,'undo must not keep an unearned plan or tool');

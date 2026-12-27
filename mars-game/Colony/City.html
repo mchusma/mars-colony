@@ -380,6 +380,7 @@ i.goodsArt{background-image:var(--factoryArt);background-size:400% 500%;backgrou
 #quiet{color:#bfcee0;width:42px;flex:none;position:relative}
 #quiet:before{content:'';position:absolute;left:0;height:50%;border-left:1px solid var(--line)}
 #quiet svg{width:17px}
+.recommended{box-shadow:inset 0 0 0 1.5px var(--gold);border-radius:12px}
 .build.next{background:#ffc36414;box-shadow:inset 0 0 0 1.8px var(--gold);color:var(--gold)}
 #spot{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;will-change:transform}
 #spot i,#spot:before{position:absolute;content:"";top:-12px;left:-24px;width:48px;height:24px;box-sizing:border-box;border-radius:100%;border:2px solid #fff8cc;background:#fffbb925;box-shadow:0 1px 3px #622313aa}
@@ -1204,11 +1205,12 @@ function lotBonus(p,k){
 const budget=()=>40+20*c.support;
 const cost=()=>c.order.reduce((v,n,i)=>v+n*cargo[i][2],0);
 const dust=m=>m%39>=34;
+const solarPower=(tier,m,state=c)=>Math.floor(14*tier*sites[state.site][4]*(dust(m)?.63:1));
 // The same production and consumption rules run both the planner and the city.
 // Forecasts keep the current layout. They include staffing, population
 // growth, automatic extra floors, dust and any shipment already in transit.
 function output(state=c){
- const [, ,water,iron,sun]=sites[state.site];
+ const [, ,water,iron]=sites[state.site];
  const s={sun:0,dust:0,firm:0,used:0,assigned:0,vital:0,beds:0,jobs:0,mining:0,blocks:2,glass:0,rare:0,water:0,air:0,food:0,counts:{},served:{},enjoy:0,expand:[],surveys:[]};
  for(const i of live){
   const b=state.buildings[i],{k,t}=b,d=types[k],ore=connections.get(i).terrain==='ore';
@@ -1219,7 +1221,7 @@ function output(state=c){
   if(k==='dig'&&b.age<b.duration)s.surveys.push(i);
   s.jobs+=(d.jobs||0)*t;s.assigned+=workers(k,t);
   if(k==='solar'){
-   s.sun+=Math.floor(14*t*sun);s.dust+=Math.floor(14*t*sun*.63);
+   s.sun+=solarPower(t,0,state);s.dust+=solarPower(t,34,state);
   }else s.used+=(d.w||0)*t;
   if(k==='pad'){s.firm+=4;s.beds+=12;s.air+=8}
   if(k==='core')s.firm+=40;
@@ -3082,6 +3084,7 @@ function buildingLesson(goal,title,visited){
   const stock=stocks[missing],material=stock.name.toLowerCase();
   if(stats[missing]>0){
    const months=Math.ceil((bill[missing]-c[missing])/stats[missing]);
+   if(c.next===8&&c.month+months>=c.next)return {title:'Plan your first resupply',action:'flight'};
    return {title:name+' · '+months+' mo to save '+material,action:'materials'};
   }
   const source=missing==='rare'&&!unlocked('deep')?'deep':stock.source;
@@ -3118,6 +3121,10 @@ function workTokens(k,bill){
 }
 // Suggest an open patch without snapping or restricting the player's tap.
 // Positions are in world space so the pointer follows pans and pinches.
+const firstSites={
+ solar:[-1.63,-1.91],home:[.78,1.91],garden:[.77,1.36],
+ air:[.15,-1.54],shop:[1.79,1.1],market:[-.17,2.87]
+};
 function suggestedPlot(k){
  const kind=highlight[k];
  const open=p=>!footprint(p,k);
@@ -3136,8 +3143,18 @@ function suggestedPlot(k){
  }
  const wanted={garden:'pump',kiln:'pit',market:'home',park:'home',station:'shop'}[k];
  const anchor=wanted&&c.buildings.find(b=>b?.k===wanted&&!b.paused)||spaceport;
- for(const [a,b] of [[-1.28,-.7],[.68,1.12],[1.22,-.65],[-.5,1.18],[.16,-1.62],[-1.34,.52],[1.43,.75]]){
+ // Leave the two closest resource deposits clear for a new town, and
+ // fit the first homes and workplaces together around the ship.
+ const offsets=[[1.22,-.65],[-.5,1.18],[.16,-1.62],[-1.34,.52],[1.43,.75]];
+ if(firstSites[k]&&!stats.counts[k])offsets.unshift(firstSites[k]);
+ for(const [a,b] of offsets){
   const p=point(anchor.x+a,anchor.y+b);
+  if(okay(p)&&resource(p)==='sand')return p;
+ }
+ // Continue beyond the initial cluster, keeping plants by their suppliers.
+ if(!kind)for(let r=1.65;r<7;r+=.9)for(let i=0;i<12;i++){
+  const angle=i*2.4;
+  const p=point(anchor.x+r*Math.cos(angle),anchor.y+r*Math.sin(angle));
   if(okay(p)&&resource(p)==='sand')return p;
  }
  return null;
@@ -3169,6 +3186,12 @@ function coach(){
  const active=c.guided&&!!lesson&&!c.won;
  $('coach').hidden=!active||!!tool;
  const aim=active&&lesson.key;
+ const target=!$('coach').hidden&&lesson.action;
+ $('earth').classList.toggle('recommended',target==='flight');
+ for(const [kind,action] of [['labor','labor'],['stock','materials']]){
+  const button=$('metrics').querySelector('[data-kind='+kind+']');
+  button?.classList.toggle('recommended',target===action);
+ }
  const prior=$('dock').querySelector('.next');
  const next=aim&&!tool?$('dock').querySelector('[data-tool="'+aim+'"]'):null;
  if(prior!==next){
@@ -3280,7 +3303,8 @@ function updateTools(){
   const cost=buildCost(tool),miss=constraint(tool);
   const tip=tool==='station'&&tunnelRate()<1?'Station · −'+(100-100*tunnelRate())+'%':
    tool==='dig'&&isMade('Survey drones')?'Drones · 2× faster surveys':types[tool].tip;
-  const msg=miss||(c.guided&&guidance[tool]?.[1])||tip.replace(/\.$/,'');
+  let msg=miss||(c.guided&&guidance[tool]?.[1])||tip.replace(/\.$/,'');
+  if(!miss&&tool==='solar')msg=msg.replace('14',solarPower(1,c.month));
   $('hint').innerHTML=(tool==='clear'?'':workTokens(tool,cost))+'<span class="'+(miss?'bad':'')+'">'+msg+'</span>';
  }
  dock();coach();
@@ -3313,7 +3337,7 @@ function openSheet(name){
  if(name==='products')lookup='';
  if(name==='roadmap')focusPlan=c.goal||lesson?.key||'solar';
  for(const id of ['hud','below','dock','coach','bury','action'])$(id).inert=true;
- renderSheet();sheet.scrollTop=0;
+ renderSheet(true);sheet.scrollTop=0;
  if(name==='roadmap')revealPlan();
  if(name==='won')frameCity(true);
  sheet.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
@@ -3451,7 +3475,7 @@ function cityPanel(){
 // The live roadmap and the field guide share the same milestones. The
 // dependencies come directly from the city's construction rules.
 const chapters=[
- ['First output',['solar','pit','pump']],
+ ['First steps',['solar','pit','pump']],
  ['Life support',['home','garden','air']],
  ['Local industry',['shop','works','kiln']],
  ['Community',['market','park','studio']],
@@ -3531,9 +3555,9 @@ function assembleRobot(){
 function shiftButton(id,style='chip'){
  const b=c.buildings[id],issue=shiftIssue(b);
  const label=b.paused?'Resume':'Pause';
- const title=label+' '+types[b.k].name+' · '+workers(b.k,b.t)+' workers';
+ const n=workers(b.k,b.t),title=label+' '+types[b.k].name+' · '+n+(n===1?' worker':' workers');
  return '<button class="'+style+(b.paused?' paused':'')+'" data-do="shift'+id+'" aria-label="'+title+'"'+
-  (issue?' aria-description="'+issue+'"':'')+'>'+label+'</button>';
+  (issue?' aria-description="'+issue+'"':'')+'>'+label+(b.paused?' · '+n:'')+'</button>';
 }
 function laborPanel(){
  const n=freeHands(),group=new Map();
@@ -3570,7 +3594,7 @@ function inspect(){
  const d=types[k],level=b.t,bonus=lotBonus(b,k);
  return header(b.paused?'Paused':k==='station'?'Express link':factories.has(k)&&near(id,'station',stationRange)?'Station · 2× slots':'Connected',d.name+(level>1?' · '+level:''))+
   note(d.tip)+(bonus?el('p','mint',bonus):'')+
-  (d.w||d.jobs?card(pair(b.paused?'Crew needed':'Workers',workers(k,level))+pair('Power',signed(k==='core'?40:k==='pad'?4:k==='solar'?Math.floor(14*level*sites[c.site][4]*(dust(c.month)?.63:1)):-d.w*level))):'')+
+  (d.w||d.jobs?card(pair(b.paused?'Crew needed':'Workers',workers(k,level))+pair('Power',signed(k==='core'?40:k==='pad'?4:k==='solar'?solarPower(level,c.month):-d.w*level))):'')+
   (workers(k)?shiftButton(id,'secondary')+(shiftIssue(b)?note(shiftIssue(b)):''):'')+
   (k==='bay'&&!b.paused?btn('labor','Build a robot'):'')+
   (k==='dig'?note(finds[b.sample]+' · '+b.age+' / '+b.duration):'')+
@@ -3595,12 +3619,12 @@ function menu(){
   (window.webkit?.messageHandlers?.closeCity?btn('exit','Landing sites'):sites.map(([id,n],i)=>i===siteIndex?'':btn('site'+i,n)).join(''))+
   (c.founded||protectedSave?btn('reset','Restart '+siteName,'secondary warning'):'');
 }
-function renderSheet(){
+function renderSheet(opening=false){
  const top=sheet.scrollTop,prior=sheet.contains(document.activeElement)?document.activeElement.dataset.do:null;
  sheet.classList.toggle('modal',c.due);
  sheet.classList.toggle('journey',panel==='roadmap');
  sheet.classList.toggle('production',['products','line','search'].includes(panel));
- if(panel==='roadmap'&&sheet.querySelector('.choice')?.dataset.focus===focusPlan){
+ if(!opening&&panel==='roadmap'&&sheet.querySelector('.choice')?.dataset.focus===focusPlan){
   // Only the three counters and local share can change while it is open.
   // Preserve touch targets, scroll and the illustrated building canvases.
   setText(sheet.querySelector('header small'),stats.local+'% local · 26 mo without imports');
@@ -3612,8 +3636,8 @@ function renderSheet(){
   });
   return;
  }
- if(panel==='products'&&$('goodsTotal')){updateProducts();return}
- if(panel==='search'&&$('goodsQuery')){
+ if(!opening&&panel==='products'&&$('goodsTotal')){updateProducts();return}
+ if(!opening&&panel==='search'&&$('goodsQuery')){
   $('goodsResults').innerHTML=searchResults();paintIcons($('goodsResults'));return;
  }
  sheet.innerHTML=({products:productsPanel,search:searchPanel,line:linePanel,materials:suppliesPanel,flight:plan,roadmap,labor:laborPanel,city:cityPanel,earth:earthPanel,menu,tile:inspect,

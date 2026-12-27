@@ -100,7 +100,7 @@ try{
   await page.getByText('Glacier',{exact:true}).and(page.locator('#cityName')).waitFor();
   await page.waitForSelector('#bury');
   await page.tap('#bury');
-  assert.deepEqual(await city(),[80,undefined,0,0]);
+  assert.deepEqual(await city(),[80,undefined,2,0,5]);
   await page.tap('#home');
   await page.tap('[data-do=site0]');
   await page.getByText('Arcadia',{exact:true}).and(page.locator('#cityName')).waitFor();

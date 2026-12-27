@@ -978,6 +978,7 @@ try{
   await fresh.getByRole('button',{name:'Materials',exact:true}).click();
   await snap(fresh,'production');
   await fresh.locator('[data-do=close]').click();
+  await fresh.locator('#home').tap();
   await fresh.getByRole('button',{name:'Fit city'}).tap();
   for(const [width,height] of [[320,568],[375,667],[667,375],[844,390]]){
     await fresh.setViewportSize({width,height});

@@ -35,7 +35,6 @@ svg{width:20px;height:20px;flex:none;vertical-align:middle;stroke:currentColor;f
 #ground,#action{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #weather{position:absolute;inset:0;background:#f7984f49;pointer-events:none}
 #vista{position:absolute;inset:0;width:100%;pointer-events:none}
-#game.placing #vista{opacity:.45}
 #stage{position:absolute;inset:0;will-change:transform;pointer-events:none}#stage canvas{position:absolute}#action{cursor:grab}#action.tool{cursor:crosshair}#action:active{cursor:grabbing}
 #shade{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 20px #2e101735;background:linear-gradient(#16152560,transparent 24%,transparent 70%,#32162154)}
 .glass{background:var(--glass);border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 18px #22172235,inset 0 1px #ffffff0a}
@@ -1342,7 +1341,9 @@ function outbound(){
 function sendFind(){
  if(c.due||!c.samples.length)return;
  const sample=c.samples.shift();c.sent.push(sample);
- c.active=true;support(1,finds[sample]+' sent');departure=performance.now();update();save();
+ c.active=true;support(1,finds[sample]+' sent');
+ if(!reduced)departure=performance.now();
+ update();save();
 }
 function safeCycle(){
  // Only a city with local food, water, air, jobs and metal can coast. Filters
@@ -1399,7 +1400,7 @@ function month(){
   const {settled,returned}=step.delivery;
   c.freight=null;c.visits++;
   news(returned?returned+' returned · No beds':'Touchdown'+(settled?' · +'+settled+' residents':''));
-  landing=performance.now();
+  if(!reduced)landing=performance.now();
  }
  for(const id of step.learned)showDiscovery(id);
  const before=prior.reduce((sum,n)=>sum+n,0),after=c.tooling.reduce((sum,n)=>sum+n,0);
@@ -1776,17 +1777,50 @@ function cyl(x,y,r,h,p=enamel){
  g.fillStyle=side;g.fillRect(x-r,y-h,r*2,h+.1);
  oval(top,x,y-h,r,r*.46);
 }
-function rocket(x,y,s){
- g.save();g.translate(x,y);g.scale(s,s);
- poly('#873a3a',-17,1,-14,-15,-7,-26,8,-26,16,-14,18,1,5,-5,-5,-5);
- poly('#ff6837',-17,1,-14,-15,-7,-26,-6,-5);
- cyl(0,-3,8,10,steel);cyl(0,-9,10,40,enamel);cyl(0,-13,10.3,5,orange);
- g.beginPath();g.moveTo(-10,-48);g.quadraticCurveTo(-10,-63,0,-73);g.quadraticCurveTo(10,-63,10,-48);g.closePath();
- g.fillStyle=grad(-10,0,10,0,'#ffd8a2','#fffde9','#eae2ca','#8b99b1');g.fill();
- poly('#ed5934',-6,-64,0,-73,6,-64,2,-62,-3,-62);
- cyl(0,-46,10.1,3,steel);
- oval('#173a55',-3,-39,4,4.6);oval('#73e6ff',-4,-40,2.6,2.4);
- poly('#fc6c41',-3,-4,0,-23,3,-5,2,4,-2,4);g.restore();
+// Draw the same hull in flight, ending at the engine skirt above the
+// landing gear and the cargo crates. Only the exhaust and dust move.
+const flightDuration=2300;
+function flightShip(now,time,inbound){
+ if(!time||now-time>=flightDuration)return 0;
+ const t=clamp((now-time)/flightDuration,0,1),d=inbound?1-t:t;
+ const [px,py]=project(0,0),z=unit/48,side=inbound?1:-1;
+ const x=px+side*unit*1.02,y=py+unit*.29,altitude=(H+unit*2)*d*d;
+ const scale=z*(inbound ? .95 : .77),near=Math.max(0,1-altitude/(unit*1.75));
+ if(y-altitude>H+unit*2||y-altitude< -unit*2||x< -unit||x>W+unit)return time;
+ if(near>0){
+  g.save();g.translate(x,y);g.scale(z,z*.48);
+  g.globalAlpha=near;
+  g.drawImage(shadeStamp,-22,-22,44,44);
+  glow(0,0,34,night?'#ffba60f2':'#ffe4a2b0');
+  for(let i=0;i<12;i++){
+   const a=tau*i/12,r=16+19*(inbound?near:1-near)+6*noise(i);
+   const size=6+noise(i,3)*8;
+   g.globalAlpha=near*(.5+noise(i,1)*.4);
+   glow(r*Math.cos(a),r*Math.sin(a),size,night?'#fea7689c':'#ffce8bd6');
+  }
+  g.restore();
+ }
+ g.save();g.translate(x+side*d*d*W*.18,y-altitude);g.scale(scale,scale);
+ g.globalAlpha=Math.min(1,d*15);
+ const fire=5+Math.min(46,altitude/scale)*(.83+.06*Math.sin(now*.032));
+ glow(0,3,night?44:32,night?'#ffac55e6':'#ffb432ba');
+ const plume=grad(0,0,0,fire,'#fffde9','#ffdf8de3','#ff8a3870','#ff7f2600');
+ g.beginPath();g.moveTo(-6,-2);
+ g.bezierCurveTo(-12,fire*.31,-3,fire*.57,0,fire);
+ g.bezierCurveTo(3,fire*.57,12,fire*.31,6,-2);g.fillStyle=plume;g.fill();
+ for(let i=-1;i<=1;i++){
+  const x=i*3.8;
+  poly(plume,x-2.5,0,x*.7,fire*(i ? .73 : 1.11),x+2.5,0);
+ }
+ poly(grad(0,0,0,fire*.68,'#fff','#fffae4ad','#ffc25f00'),-5,0,0,fire*.68,5,0);
+ const [sheet,l,top,r,b]=models.ship;
+ oval('#493335',0,-4,10,4);
+ g.drawImage(sheets[sheet],l,top,r-l,(b-top)*.736,-24,-74,53,70);
+ oval('#ffae4d',0,-2,7,2);
+ oval('#fffdeb',0,-2,5,1.4);
+ glow(0,0,11,'#fff5c2cd');
+ g.restore();
+ return time;
 }
 // Bake people at the airlocks into the same miniature as the building.
 function settler(x,y,facing,trim,wave=false){
@@ -2155,7 +2189,7 @@ function landform(k,v){
  }
  g.restore();
 }
-let vistaKey='',roofline=null;
+let vistaKey='',roofline=null,skyEdge=0;
 function positionHorizon(){
  // Slide the distant ridge above the farthest roof. Dragging only needs
  // a translation. Recalculate the skyline when the city or angle changes.
@@ -2168,8 +2202,16 @@ function positionHorizon(){
   roofline={rot:cam.rot,top};
  }
  const sky=$('vista'),h=parseFloat(sky.style.height);
- const edge=project(0,0)[1]+roofline.top*unit;
+ let edge=project(0,0)[1]+roofline.top*unit;
+ // Keep the sky solid. Slide it up if the player drags a roof into
+ // the distance, just as we do for the finished building.
+ const moving=c.buildings[gesture?.moving],kind=moving?.k||tool;
+ if(hover&&kind&&kind!=='clear'&&!photo&&!panel&&!gesture?.pan){
+  const top=project(hover.x,hover.y)[1]-heightOf(moving||{k:kind,t:1})*unit;
+  edge=Math.min(edge,top);
+ }
  const shift=Math.round(clamp(edge-h-2,-h,0));
+ skyEdge=h+shift;
  const transform='translateY('+shift+'px)';
  if(sky.style.transform!==transform)sky.style.transform=transform;
 }
@@ -2414,6 +2456,14 @@ function previewAccess(p,k,id){
   }
  }
 }
+// Read safe areas when the controls resize, never during a drag.
+let previewTop=26,previewBottom=Infinity;
+const previewBounds=new ResizeObserver(()=>{
+ previewTop=$('topControls').getBoundingClientRect().bottom+19;
+ previewBottom=$('dock').getBoundingClientRect().top-19;
+});
+previewBounds.observe($('topControls'));
+previewBounds.observe($('dock'));
 function previewLot(){
  const id=gesture?.moving??-1,k=id<0?tool:c.buildings[id]?.k;
  if(!hover||!k||c.due||photo||panel||gesture?.pan)return;
@@ -2443,7 +2493,8 @@ function previewLot(){
  g.save();
  g.font='700 12px system-ui';g.textAlign='center';g.textBaseline='middle';
  const w=Math.min(W-12,g.measureText(message).width+24);
- const u=clamp(x,w*.5+6,W-w*.5-6),v=Math.max(26,y-Math.max(61,unit*1.5+18));
+ const u=clamp(x,w*.5+6,W-w*.5-6),above=y-Math.max(61,unit*1.5+18);
+ const v=above>=previewTop?above:clamp(y+unit*.55+28,previewTop,previewBottom);
  g.fillStyle='#101a2cee';g.beginPath();g.roundRect(u-w/2,v-14,w,28,11);g.fill();
  g.fillStyle=invalid?'#ffa48d':'#fff2c1';g.fillText(message,u,v,w-24);g.restore();
 }
@@ -2512,7 +2563,7 @@ function showResources(){
  for(const canvas of stage.children)for(const p of resourcesByCanvas.get(canvas)||[]){
   if(p.k!==kind||p.id>=0&&(c.sent.includes(p.id)||c.samples.includes(p.id)))continue;
   const [x,y]=project(p.x,p.y);
-  if(x< -unit||x>W+unit||y< -unit||y>H+unit||footprint(p,tool))continue;
+  if(x< -unit||x>W+unit||y<skyEdge||y>H+unit||footprint(p,tool))continue;
   g.moveTo(x+unit*.77,y);g.ellipse(x,y,unit*.77,unit*.37,0,0,tau);
  }
  g.lineWidth=Math.max(3,unit*.085);g.strokeStyle='#78343fcc';g.stroke();
@@ -2538,15 +2589,10 @@ function productBadge({p,slot,id,done,time},now){
 function overlay(now){
  g=front;g.clearRect(0,0,W,H);
  showResources();
- const z=unit/48;
  transit(reduced?0:now);
  if(!reduced){
-  for(const time of [landing,departure]){
-   if(!time||now-time>2300)continue;
-   const [x,y]=project(0,0),t=clamp((now-time)/2300,0,1),d=time===landing?1-t:t;
-   g.save();g.translate(x+unit*.17,y-H*d*d);g.scale(z,z);
-   glow(0,1,42,'#ffe574ce');poly('#ffdf7d',-6,0,0,32,6,0);rocket(0,-3,.84);g.restore();
-  }
+  if(landing)landing=flightShip(now,landing,true);
+  if(departure)departure=flightShip(now,departure,false);
   popEffects=popEffects.filter(e=>now-e.time<(e.id==null?650:1500));
   for(const effect of popEffects){
    if(effect.id!=null){productBadge(effect,now);continue}
@@ -2771,36 +2817,63 @@ function dock(){
  for(const b of $('dock').children){
   const k=b.dataset.tool;
   b.classList.toggle('active',k===tool);b.classList.toggle('poor',!!shortage(buildCost(k)));
-  b.setAttribute('aria-pressed',String(k===tool));
+  const pressed=String(k===tool);
+  if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed);
  }
 }
-function statusBar(){
- const vital=(key,name,value,color)=>'<button class="metric" title="'+name+'" aria-label="'+name+' '+value+'">'+el('span',color,icon(key))+'<strong>'+value+'</strong></button>';
- const people=vital('people','People',c.pop,c.pop>stats.beds?'bad':'blue');
- const power=vital('power','Power',signed(stats.made-stats.used),stats.made<stats.used?'bad':'gold');
- const local=vital('local','Local',stats.local+'%',c.shortage?'bad':'mint');
- const bill=buildCost(tool),keys=Object.keys(bill);
- // With a tool selected, show the stocks needed for this particular build.
- if(keys.length){
-  const available=keys.map(k=>{
-   const m=stocks[k],n=c[k],value=n<10000?n:Math.floor(n/1000)+'k';
-   return '<button class="metric balance" data-kind="'+(k==='chips'?'chips':'stock')+'" title="'+m.name+'" aria-label="'+m.name+' '+n+'"><span style="color:'+m.color+'">'+icon(m.icon)+'</span><strong class="'+(n<bill[k]?'bad':'')+'">'+value+'</strong></button>';
-  }).join('');
-  return available+power;
+function setText(node,value){
+ if(node.textContent!==String(value))node.textContent=value;
+}
+// A month can tick between touch-down and release. Keep the controls in
+// place while the values change, including when a build tool is active.
+function updateStatus(){
+ const bar=$('metrics'),bill=buildCost(tool),keys=Object.keys(bill);
+ const layout=keys.join(' ')||'overview';
+ if(bar.dataset.layout!==layout){
+  bar.dataset.layout=layout;
+  const vital=(key,name)=>'<button class="metric" title="'+name+'"><span>'+icon(key)+'</span><strong></strong></button>';
+  const power=vital('power','Power');
+  if(keys.length){
+   bar.innerHTML=keys.map(k=>{
+    const m=stocks[k];
+    return '<button class="metric balance" data-kind="'+(k==='chips'?'chips':'stock')+'" title="'+m.name+'"><span style="color:'+m.color+'">'+icon(m.icon)+'</span><strong></strong></button>';
+   }).join('')+power;
+  }else{
+   const bins=materialKeys.map(k=>'<i style="background:'+stocks[k].color+'"></i>').join('');
+   const crate='<button class="metric" data-kind="stock" aria-label="Materials" title="Materials">'+el('span','gold',icon('stock'))+el('span','bins',bins)+'</button>';
+   bar.innerHTML=vital('people','People')+crate+power+vital('local','Local');
+  }
  }
- const bins=materialKeys.map((k,i)=>{
-  const capacity=[80,48,22,16,8][i];
-  return '<i style="height:'+clamp(c[k]/capacity*100,9,100)+'%;background:'+stocks[k].color+'"></i>';
- }).join('');
- return people+'<button class="metric" data-kind="stock" aria-label="Materials" title="Materials">'+el('span','gold',icon('stock'))+el('span','bins',bins)+'</button>'+power+local;
+ function readout(index,value,color,display=value){
+  const button=bar.children[index],name=button.title+' '+value;
+  if(button.getAttribute('aria-label')!==name)button.setAttribute('aria-label',name);
+  if(color&&button.firstElementChild.className!==color)button.firstElementChild.className=color;
+  setText(button.lastElementChild,display);
+ }
+ readout(keys.length||2,signed(stats.made-stats.used),stats.made<stats.used?'bad':'gold');
+ if(keys.length){
+  keys.forEach((k,i)=>{
+   const n=c[k];
+   readout(i,n,null,n<10000?n:Math.floor(n/1000)+'k');
+   bar.children[i].lastElementChild.classList.toggle('bad',n<bill[k]);
+  });
+ }else{
+  readout(0,c.pop,c.pop>stats.beds?'bad':'blue');
+  readout(3,stats.local+'%',c.shortage?'bad':'mint');
+  const bins=bar.children[1].lastElementChild.children;
+  materialKeys.forEach((k,i)=>{
+   const capacity=[80,48,22,16,8][i];
+   bins[i].style.height=clamp(c[k]/capacity*100,9,100)+'%';
+  });
+ }
 }
 function update(){
  $('game').classList.toggle('start',!c.founded);
- $('cityName').textContent=storageOK?siteName:'Not saved';
+ setText($('cityName'),storageOK?siteName:'Not saved');
  $('cityName').classList.toggle('bad',!storageOK);
  $('home').setAttribute('aria-description',storageOK?siteName:siteName+' · Not saved');
  $('bury').hidden=c.founded;$('science').hidden=$('dock').hidden=!c.founded;
- $('date').textContent=dateText(c.month);
+ setText($('date'),dateText(c.month));
  for(const b of document.querySelectorAll('.speed'))b.classList.toggle('on',+b.dataset.rate===speed);
  const current=route(c.target)[0];
  $('science').innerHTML=label(c.known.length===tech.length?'Research':'Research · '+c.science)+'<b class="mint">'+
@@ -2808,16 +2881,18 @@ function update(){
   (current!=null?track(c.science,tech[current][1]):'');
  const flight=c.due?'Request now':c.freight?'Arrival · '+(c.freight.at-c.month)+' mo':(localWindow()?'Auto':'Launch')+' · '+(c.next-c.month)+' mo';
  const earth=$('earth');
- earth.innerHTML=icon('earth')+'<b>'+flight+'</b>'+icon('arrow');
+ if(!earth.firstChild)earth.innerHTML=icon('earth')+'<b></b>'+icon('arrow');
+ setText(earth.children[1],flight);
  earth.title='Earth · Level '+c.support+' · '+budget()+' credits';
  earth.setAttribute('aria-description',flight+' · '+earth.title);
- $('mission').innerHTML=icon('target')+priority()[0];
+ const mission=$('mission');
+ if(!mission.firstChild)mission.innerHTML=icon('target')+'<span></span>';
+ setText(mission.lastElementChild,priority()[0]);
  updateTools();
  if(panel)renderSheet();
 }
 function updateTools(){
- $('metrics').innerHTML=statusBar();
- $('game').classList.toggle('placing',!!tool&&!photo);
+ updateStatus();
  $('camera').querySelector('[data-cam=undo]').disabled=!lastEdit;
  $('hint').hidden=!tool;
  $('action').classList.toggle('tool',!!tool);
@@ -3141,7 +3216,7 @@ sheet.addEventListener('click',e=>{
 function setPhoto(v){
  if(c.due&&v)return;
  moved=true;
- cancelGesture();photo=v;$('game').classList.toggle('photo',v);$('game').classList.toggle('placing',!!tool&&!v);$('restore').hidden=!v;
+ cancelGesture();photo=v;$('game').classList.toggle('photo',v);$('restore').hidden=!v;
  if(fitted&&panel!=='won')frameCity();
 }
 function recenter(){
@@ -3360,8 +3435,8 @@ function animate(now){
   if(coarse||unit>paintedUnit*1.14||unit<paintedUnit*.8)sharpen();
   else zoomUntil=0;
  }
- if(guide.hidden&&(changed||moved||preparing||lastHover!==hover||(!reduced&&!c.due&&c.founded&&(popEffects.length||traffic.length||now<Math.max(landing,departure)+2400)&&now-lastPaint>=32))){
-  const adjustSky=moved||changed;
+ if(guide.hidden&&(changed||moved||preparing||lastHover!==hover||(!reduced&&!c.due&&c.founded&&(popEffects.length||traffic.length||landing||departure)&&now-lastPaint>=32))){
+  const adjustSky=moved||changed||lastHover!==hover;
   if((moved||preparing)&&!changed)shiftTerrain();
   if(changed)scenery();
   if(adjustSky)positionHorizon();

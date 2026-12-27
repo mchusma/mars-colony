@@ -109,6 +109,7 @@ try{
   await tap('[data-do=request]');
   await page.evaluate(()=>{for(let i=0;i<6;i++)month()});
   assert.deepEqual(await page.evaluate(()=>[c.freight,c.visits,c.pop]),[null,1,12]);
+  assert(await page.evaluate(()=>reduced&&!landing&&!departure));
   assert.deepEqual(await page.evaluate(()=>[c.glass,c.polymer]),[stores[0]+24,stores[1]+18]);
   await tap('#home');
   await tap('[data-do=exit]');

@@ -34,6 +34,8 @@ Construction checks cover free roads, automatic tunnels, moving stations, overla
 
 The chart omits support changes, broadcast selection and resuming a delivery after independence. Those deliveries follow the same six-month rule. Time keeps running in menus and during flight. A mandatory request pauses the clock and cancels any unfinished gesture.
 
+The flight check makes a supply ship land as a sample leaves. It looks for a ship on each side of the pad and skips past the animation to catch lingering exhaust. It also checks that the same resource buttons stay under a finger as stocks change. Under Reduce Motion, deliveries still arrive without animating the ship.
+
 ## Production and independence
 
 ```mermaid

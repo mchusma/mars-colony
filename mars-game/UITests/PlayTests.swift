@@ -159,7 +159,8 @@ final class PlayTests: XCTestCase {
         tap(command("Build a city"), "city mode")
         pressCityControl(command("Bury Starship"))
         pressCityControl(command("Materials"))
-        pressCityControl(cityControl("Made on Mars"))
+        // The web document title also contains "Made on Mars".
+        pressCityControl(button("Made on Mars"))
         XCTAssertTrue(command("Search goods").waitForExistence(timeout: 10))
         picture("city-products")
         pressCityControl(cityControl("Chips · 0 of 25"))

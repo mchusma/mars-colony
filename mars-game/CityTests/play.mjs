@@ -214,6 +214,53 @@ try{
   await snap(commute,'commute');
   await commute.close();
 
+  // With no traffic, nothing else redraws the overlay after a ship lands.
+  // Even a very late frame must erase both ships and their exhaust.
+  const flight=await player(720,480);
+  const targets=await flight.evaluate(()=>{
+    cancelAnimationFrame(frame);
+    settle();
+    const crate=$('metrics').querySelector('[aria-label="Materials"]');
+    month();
+    const stable=crate.isConnected;
+    choose('station');
+    const blocks=$('metrics').querySelector('[title="Blocks"]');
+    const stock=blocks.getAttribute('aria-label');
+    month();
+    const updated=blocks.isConnected&&stock!==blocks.getAttribute('aria-label')&&
+      blocks.getAttribute('aria-label')==='Blocks '+c.blocks;
+    hover=hit(W*.5,H*.24);
+    positionHorizon();
+    const roof=project(hover.x,hover.y)[1]-unit*heightOf({k:'station',t:1});
+    if(getComputedStyle($('vista')).opacity!=='1'||skyEdge>roof)throw Error('Sky overlaps placement');
+    choose('');
+    for(let i=2;i<8;i++)month();
+    request(false);
+    for(let i=0;i<6;i++)month();
+    c.samples.push(0);sendFind();
+    if(!landing||!departure||traffic.length)throw Error('Expected two flights and no traffic');
+    // Exercise equal timestamps on browsers with a coarse performance clock.
+    landing=departure;
+    popEffects=[];setPhoto(true);$('toast').hidden=true;
+    cam.z=1.55;scaleMap();panTo(0,0,W/2,H*.635);scenery();positionHorizon();
+    overlay(landing+flightDuration*.47);
+    function visible(x){
+      const pixels=front.getImageData(x,0,W/2,H).data;
+      return pixels.some((n,i)=>i%4===3&&n>225);
+    }
+    return [stable,updated,visible(0),visible(W/2)];
+  });
+  assert.deepEqual(targets,[true,true,true,true]);
+  await snap(flight,'flights');
+  assert(await flight.evaluate(()=>{
+    changed=moved=preparing=false;lastPaint=last=landing;
+    animate(landing+flightDuration+800);
+    cancelAnimationFrame(frame);
+    return !landing&&!departure&&front.getImageData(0,0,W,H).data.every(n=>n===0);
+  }));
+  await flight.close();
+  console.log('Stable resource buttons, simultaneous flights and final frame cleanup passed');
+
   const p=await player(1366,860);
   await p.locator('#bury').click();
   await p.mouse.move(700,435);
@@ -594,7 +641,7 @@ try{
   await p.locator('[data-cam=undo]').click();
   assert.equal(await p.evaluate(()=>stats.products),500);
   await p.evaluate(()=>{tool='';$('toast').hidden=true;update();changed=true;cam.z=.95;scaleMap()});
-  await p.waitForFunction(()=>!popEffects.length);
+  await p.waitForFunction(()=>!popEffects.length&&!landing&&!departure);
   await snap(p,'city');
   await p.locator('[data-cam=sun]').click();
   await snap(p,'night');
@@ -754,7 +801,7 @@ try{
   const {midway,firstBatch}=run;
   delete run.album;delete run.midway;delete run.firstBatch;
   console.log('Single ship to independence',JSON.stringify(run));
-  await fresh.waitForFunction(()=>!popEffects.length&&performance.now()>Math.max(landing,departure)+2300);
+  await fresh.waitForFunction(()=>!popEffects.length&&!landing&&!departure);
   assert(await fresh.locator('#hud').isHidden());
   await snap(fresh,'independence');
   await fresh.getByRole('button',{name:'Keep building'}).click();

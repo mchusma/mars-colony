@@ -399,6 +399,14 @@ i.goodsArt{background-image:var(--factoryArt);background-size:400% 500%;backgrou
 .assignment+.assignment{border-top:1px solid var(--line)}
 .assignment b{color:var(--blue)}
 .assignment svg{width:17px}
+.assignment button{min-height:40px}
+.assignment .where{flex:1;text-align:left;line-height:1.12}
+.assignment .chip{min-width:66px;margin-block:3px}
+.assignment .paused{color:var(--gold)}
+#sheet .assignment .chip{padding-inline:7px}
+#sheet:has(.crew)>.note{margin-top:9px}
+@media(max-width:375px){.assignment{gap:5px;padding:0}.assignment .chip{min-width:55px;font-size:11px}}
+
 #sheet.journey{padding:16px 14px 0;scroll-padding:12px 0 144px}
 #sheet.journey header{margin:0 1px 10px}
 .scores{display:flex;align-items:center;gap:4px;margin-bottom:12px}
@@ -815,11 +823,34 @@ const workers=(k,t=1)=>(labor[k]||0)*t;
 const freeHands=(s=stats)=>s.hands-s.assigned;
 const sparePower=(s=stats)=>s.made-s.used;
 const powerDraw=k=>Math.max(0,types[k].w||0);
-function constraint(k,bill=buildCost(k)){
+function constraint(k,bill=buildCost(k),levels=1){
  if(!k||k==='clear')return '';
- if(workers(k)&&workers(k)>freeHands())return 'Need '+(workers(k)-freeHands())+' more workers';
- if(powerDraw(k)&&powerDraw(k)>sparePower())return 'Need '+(powerDraw(k)-sparePower())+' more power';
+ const staff=workers(k,levels),draw=powerDraw(k)*levels;
+ if(staff&&staff>freeHands()){
+  const shortage=staff-freeHands();
+  return 'Need '+shortage+' more worker'+(shortage===1?'':'s');
+ }
+ if(draw&&draw>sparePower())return 'Need '+(draw-sparePower())+' more power';
  return need(bill);
+}
+function shiftIssue(b){
+ if(b.paused)return constraint(b.k,{},b.t);
+ return b.k==='core'&&sparePower()<40?'Keep the grid powered':'';
+}
+function toggleShift(id){
+ const b=c.buildings[id];
+ if(c.due||!b||!workers(b.k))return;
+ const problem=shiftIssue(b);
+ if(problem){
+  const why=sheet.querySelector('.crew+.note');
+  if(why){why.textContent=problem;why.classList.add('gold')}
+  else tell(problem);
+  return;
+ }
+ rememberEdit(id,{});
+ const next={...b,paused:!b.paused};
+ c.buildings[id]=next;
+ rebuild([b,next]);
 }
 function found(){
  if(c.founded)return;
@@ -938,6 +969,7 @@ function restoreCity(old){
  if(![...materialKeys,'chips','stock','filters'].every(k=>Number.isFinite(old[k])&&old[k]>=0))return null;
  if(old.buildings?.[0]?.k!=='pad'||!old.buildings.every(b=>!b||validPoint(b)&&Object.hasOwn(types,b.k)))return null;
  if(old.buildings.some(b=>b?.k==='station'&&![4,6,8].some(n=>b.paid?.alloy===n&&b.paid.blocks===n&&Object.keys(b.paid).length===2)))return null;
+ if(old.buildings.some(b=>b?.paused&&(!labor[b.k]||b.paused!==true)))return null;
  if(!old.tunnels?.every(r=>r.path?.length&&r.path.every(validPoint)&&r.paid&&typeof r.paid==='object'&&Object.entries(r.paid).every(([k,n])=>materialKeys.includes(k)&&Number.isInteger(n)&&n>=0)))return null;
  if(!['samples','sent','aired','shows','history'].every(k=>Array.isArray(old[k])))return null;
  if(old.version===4){
@@ -1093,13 +1125,13 @@ function assignWalks(){
  if(!c.founded)return;
  // One robot inspects the lander. The others carry parts between a
  // worksite and its nearest neighbor. Long trips stay near the worksite.
- const jobs=live.slice(1),count=Math.min(c.robots,10,jobs.length+2);
+ const jobs=live.filter(i=>i!==center&&!c.buildings[i].paused),count=Math.min(c.robots,10,jobs.length+2);
  for(let n=0;n<count;n++){
   const site=n&&jobs.length?jobs[Math.floor((n-1)*jobs.length/(count-1))]:center;
   const b=c.buildings[site];
   let a=null,nearest=4.5**2;
   if(site)for(const id of neighboring(b)){
-   if(site===id)continue;
+   if(site===id||c.buildings[id].paused)continue;
    const p=c.buildings[id],d=sq(b.x-p.x,b.y-p.y);
    if(d<nearest){nearest=d;a=p}
   }
@@ -1142,7 +1174,8 @@ function network(sites){
   const p=info.building,dist={};
   for(const j of neighboring(p)){
    if(j===i)continue;
-   const b=c.buildings[j],d=sq(b.x-p.x,b.y-p.y);
+   const b=c.buildings[j];if(b.paused)continue;
+   const d=sq(b.x-p.x,b.y-p.y);
    if(d<=9&&(dist[b.k]===undefined||dist[b.k]>d))dist[b.k]=d;
   }
   info.dist=dist;
@@ -1150,7 +1183,7 @@ function network(sites){
  planRoutes();
 }
 function stationServes(p,b){
- return factories.has(b.k)&&sq(b.x-p.x,b.y-p.y)<=stationRange**2;
+ return !b.paused&&factories.has(b.k)&&sq(b.x-p.x,b.y-p.y)<=stationRange**2;
 }
 function stationBonus(p){
  const count=neighboring(p).filter(i=>stationServes(p,c.buildings[i])).length;
@@ -1162,10 +1195,10 @@ function lotBonus(p,k){
  const ground=resource(p);
  if(k==='pump')return ground==='ice'?'Ice · full yield':'Brine · lower yield';
  if(k==='pit')return ground==='ore'?(unlocked('deep')?'Ore + rare metals':'Rich ore'):'Surface ore';
- if(k==='kiln')return live.some(i=>c.buildings[i].k==='pit'&&distance(p,c.buildings[i])<=2)?'4 glass / mo':'2 glass / mo';
- if(k==='garden'&&live.some(i=>c.buildings[i].k==='pump'&&distance(p,c.buildings[i])<=2))return 'Water nearby · +8';
- if(k==='works'&&live.some(i=>c.buildings[i].k==='pit'&&distance(p,c.buildings[i])<=2))return 'Mine nearby · +4';
- if(k==='home'&&live.some(i=>c.buildings[i].k==='market'&&distance(p,c.buildings[i])<=2))return 'Walk to market';
+ if(k==='kiln')return live.some(i=>!c.buildings[i].paused&&c.buildings[i].k==='pit'&&distance(p,c.buildings[i])<=2)?'4 glass / mo':'2 glass / mo';
+ if(k==='garden'&&live.some(i=>!c.buildings[i].paused&&c.buildings[i].k==='pump'&&distance(p,c.buildings[i])<=2))return 'Water nearby · +8';
+ if(k==='works'&&live.some(i=>!c.buildings[i].paused&&c.buildings[i].k==='pit'&&distance(p,c.buildings[i])<=2))return 'Mine nearby · +4';
+ if(k==='home'&&live.some(i=>!c.buildings[i].paused&&c.buildings[i].k==='market'&&distance(p,c.buildings[i])<=2))return 'Walk to market';
  return '';
 }
 const budget=()=>40+20*c.support;
@@ -1176,9 +1209,11 @@ const dust=m=>m%39>=34;
 // growth, automatic extra floors, dust and any shipment already in transit.
 function output(state=c){
  const [, ,water,iron,sun]=sites[state.site];
- const s={sun:0,dust:0,firm:0,used:0,assigned:0,beds:0,jobs:0,mining:0,blocks:2,glass:0,rare:0,water:0,air:0,food:0,counts:{},served:{},enjoy:0,expand:[],surveys:[]};
+ const s={sun:0,dust:0,firm:0,used:0,assigned:0,vital:0,beds:0,jobs:0,mining:0,blocks:2,glass:0,rare:0,water:0,air:0,food:0,counts:{},served:{},enjoy:0,expand:[],surveys:[]};
  for(const i of live){
   const b=state.buildings[i],{k,t}=b,d=types[k],ore=connections.get(i).terrain==='ore';
+  if(b.paused)continue;
+  if(k==='air'||k==='garden'||k==='pump')s.vital+=workers(k,t);
   s.counts[k]=(s.counts[k]||0)+1;
   if(factories.has(k)&&near(i,'station',stationRange))s.served[k]=(s.served[k]||0)+1;
   if(k==='dig'&&b.age<b.duration)s.surveys.push(i);
@@ -1253,12 +1288,12 @@ function runLines(r,state,pop,commission){
  }
  // Existing lines keep running. Free crews commission one design per
  // facility, using only output left over after the running lines are fed.
- if(commission&&r.ratio===1&&r.products<goalGoods){
+ if(commission&&r.ratio===1&&r.staff===1&&r.products<goalGoods){
   const slots={...r.counts};
   // A station delivers a second batch to each nearby plant. Overlapping
   // stations cannot double up and each new design still needs a crew.
   for(const k in r.served)if(slots[k])slots[k]+=r.served[k];
-  let crews=Math.ceil(pop/12);
+  let crews=Math.ceil(r.hands/12);
   function startNext(id,priority=false,limit=lineSize){
    const {plant,items}=lines[id];
    if(!slots[plant]||active[id]<state.tooling[id])return;
@@ -1309,19 +1344,25 @@ function capacity(s,pop,m,state=c,commission=false){
  const r={...s,made:s.firm+(dust(m)?s.dust:s.sun)};
  r.hands=pop+state.robots;
  r.staff=Math.min(1,r.hands/Math.max(1,s.assigned));
- r.ratio=Math.min(r.staff,r.made/Math.max(1,s.used));
- for(const k of ['water','air','food'])r[k]=Math.floor(s[k]*r.ratio);
- r.alloy=Math.floor(s.mining*r.ratio);
+ r.ratio=Math.min(1,r.made/Math.max(1,s.used));
+ // A population loss between shipments can leave a partial crew. Protect
+ // air, water and farms first. Scale industry instead of shutting it all down.
+ const basic=Math.min(1,r.hands/Math.max(1,s.vital));
+ const industry=r.staff===1?1:Math.max(0,(r.hands-s.vital)/Math.max(1,s.assigned-s.vital));
+ for(const k of ['water','air','food'])r[k]=Math.floor(s[k]*r.ratio*basic);
+ r.alloy=Math.floor(s.mining*r.ratio*industry);
  const powered=r.ratio===1;
- r.blocks=2+Math.floor((s.blocks-2)*r.ratio);
- r.glass=powered?s.glass:0;r.rare=powered?s.rare:0;
+ r.blocks=2+Math.floor((s.blocks-2)*r.ratio*industry);
+ r.glass=powered?Math.floor(s.glass*industry):0;
+ r.rare=powered?Math.floor(s.rare*industry):0;
  // People drink first. Polymer production feeds the wafer supply chain.
  const batches=powered?Math.min(s.counts.chem||0,Math.max(0,Math.floor((r.water-pop)/2))):0;
- r.polymer=3*batches;r.water-=2*batches;
+ r.polymer=Math.floor(3*batches*industry);
+ r.water-=Math.ceil(2*r.polymer/3);
  runLines(r,state,pop,commission);
  const basics=['water','air','food'].reduce((n,k)=>n+Math.max(0,pop-r[k]),0);
  r.deficit=basics+r.spares;
- r.comfort=powered&&r.beds>=pop&&r.jobs>=pop&&!basics;
+ r.comfort=powered&&r.staff===1&&r.beds>=pop&&r.jobs>=pop&&!basics;
  const share=['water','air','food','jobs','beds'].reduce((n,k)=>n+Math.min(1,r[k]/pop),0);
  const inputs=materialKeys.filter(k=>r.gross[k]>0).length/materialKeys.length;
  r.healthy=r.comfort&&inputs===1&&r.products===goalGoods;
@@ -1382,7 +1423,7 @@ function advance(state,supply,load){
   if(floor!=null){state.buildings[floor].t++;supply=output(state)}
  }
  const samples=[];
- if(s.ratio===1){
+ if(s.ratio===1&&s.staff===1){
   for(const id of supply.surveys){
    const b=state.buildings[id];
    if(b.age<b.duration&&++b.age===b.duration){
@@ -1447,7 +1488,7 @@ function support(n,reason){
 }
 function readyShow(id){
  const n=stats.counts;
- return n.studio&&stats.ratio===1&&[n.market>=2&&c.pop>=36,n.garden>=2,n.park&&c.pop>=24][id];
+ return n.studio&&stats.ratio===1&&stats.staff===1&&[n.market>=2&&c.pop>=36,n.garden>=2,n.park&&c.pop>=24][id];
 }
 function outbound(){
  if(readyShow(c.program)&&!c.aired.includes(c.program)){
@@ -1514,7 +1555,7 @@ function upgradePrice(i){
  return scaleBill(base,b.t===1?1.3:2.4);
 }
 function tierLimit(state=c){return unlocked('third',state)?maxTier:unlocked('second',state)?2:1}
-function canGrow(b){return b&&b.t<tierLimit()&&['pit','home','market','works','solar','garden','pump','air'].includes(b.k)}
+function canGrow(b){return b&&!b.paused&&b.t<tierLimit()&&['pit','home','market','works','solar','garden','pump','air'].includes(b.k)}
 function month(){
  if(c.due||!c.founded)return;
  const prev=c.shortage,prior=c.tooling.slice();
@@ -2529,20 +2570,24 @@ function paintMap(ctx,area,targets=[],inset=0){
  for(const {x,y,b,i} of visible){
   g.save();g.translate(x,y);g.scale(z,z);
   groundShadow(modelFor(b.k,b.t,i%3));
-  if(night&&b.k!=='solar')glow(0,5,45,'#ffc3716b');
+  if(night&&b.k!=='solar'&&!b.paused)glow(0,5,45,'#ffc3716b');
   g.restore();
  }
  for(const {x,y,i,b} of visible){
   g.save();g.translate(x,y);g.scale(z,z);
+  if(b.paused)g.globalAlpha=.6;
   building(b.k,b.t,i%3);
-  decorations(b.k);
+  if(b.paused){
+   g.globalAlpha=1;oval('#152139',0,0,11,11);
+   line('#ffce72',3,-2.5,-4,-2.5,4);line('#ffce72',3,2.5,-4,2.5,4);
+  }else decorations(b.k);
   g.restore();
  }
  if(night){
   g.fillStyle='#10174983';g.fillRect(l-1,t-1,w+2,h+2);
   g.save();g.globalCompositeOperation='lighter';
   for(const {x,y,b} of visible){
-   if(b.k==='solar')continue;
+   if(b.k==='solar'||b.paused)continue;
    const cold=['station','pump','air','garden','lab','board'].includes(b.k);
    const warm=cold?'#2bdde563':'#ff892461';
    glow(x,y-unit*.23,unit*.47,warm);
@@ -2594,8 +2639,6 @@ const previewBounds=new ResizeObserver(()=>{
  previewBottom=$('dock').getBoundingClientRect().top-19;
  if(spot)trackSpot();
 });
-previewBounds.observe($('topControls'));
-previewBounds.observe($('dock'));
 function previewLot(){
  const id=gesture?.moving??-1,k=id<0?tool:c.buildings[id]?.k;
  if(!hover||!k||c.due||photo||panel||gesture?.pan)return;
@@ -2975,14 +3018,20 @@ function priority(){
  if(c.won&&c.independent>=26&&stats.healthy)return ['Independent','city'];
  if(freeHands()<0)return ['Add workers','labor'];
  if(sparePower()<0)return ['Restore power','solar'];
- if(c.goal)return ['',c.goal];
+ const n=stats.counts,arrivals=(c.freight?.load[0]||0)*8;
+ if(stats.beds<c.pop+arrivals)return ['Build homes for arrivals','home'];
+ if(!n.shop&&c.filters<=6)return ['Make filters before stocks run out','shop'];
+ if(stats.deficit*6>c.stock){
+  if(stats.water<c.pop)return ['Low supplies · Pump water','pump'];
+  if(stats.food<c.pop)return ['Low supplies · Grow food','garden'];
+  if(stats.air<c.pop)return ['Low supplies · Make air','air'];
+ }
  if(c.samples.length)return ['Send a sample for Earth support','earth'];
- const n=stats.counts;
+ if(c.goal)return ['',c.goal];
  if(!n.solar&&!n.core)return ['','solar'];
  if(!n.pit)return ['','pit'];
  if(!n.pump||stats.water<c.pop)return ['','pump'];
- if(!n.home||stats.beds<c.pop+(c.freight?.load[0]||0)*8)return ['','home'];
- if(!n.shop&&c.filters<=6)return ['','shop'];
+ if(!n.home)return ['','home'];
  if(stats.food<c.pop)return ['','garden'];
  if(!n.air||stats.air<c.pop)return ['','air'];
  if(!n.shop)return ['','shop'];
@@ -3012,26 +3061,39 @@ function priority(){
  return [c.independent+' / 26 months local','city'];
 }
 function nextLesson(){
- let [title,key]=priority();
- if(!requires[key]&&key!=='deep')return {title,action:key};
- const goal=key;
+ const [title,key]=priority();
+ return requires[key]||key==='deep'?buildingLesson(key,title,new Set()):{title,action:key};
+}
+function buildingLesson(goal,title,visited){
+ let key=goal;
  if(!unlocked(goal)||key==='deep'){
   key=pathTo(goal)[0]||'pit';title='';
  }
- if(freeHands()<workers(key))return {title:'Bring workers for '+types[key].name,action:'labor'};
- if(sparePower()<powerDraw(key)){title='Add power for '+types[key].name;key='solar'}
+ // A kiln can itself need a mine. Stop at a true import dependency rather
+ // than cycling between two facilities that both need the missing material.
+ if(visited.has(key))return null;
+ visited.add(key);
+ const name=types[key].name;
+ if(workers(key)&&workers(key)>freeHands())return {title:'Free workers for '+name,action:'labor'};
+ if(powerDraw(key)&&powerDraw(key)>sparePower())return buildingLesson('solar','Power for '+name,visited);
+ if(c.buildings.some(b=>b?.k===key&&b.paused))return {title:'Resume '+name,action:'labor'};
  const bill=buildCost(key),missing=shortage(bill);
  if(missing){
-  const source=missing==='rare'&&!unlocked('deep')?'deep':stocks[missing].source;
+  const stock=stocks[missing],material=stock.name.toLowerCase();
   if(stats[missing]>0){
    const months=Math.ceil((bill[missing]-c[missing])/stats[missing]);
-   return {title:types[key].name+' · '+months+' mo to save '+stocks[missing].name.toLowerCase(),action:'materials'};
+   return {title:name+' · '+months+' mo to save '+material,action:'materials'};
   }
-  if(source!=='deep'&&unlocked(source)&&!constraint(source)){
-   key=source;title='Make '+stocks[missing].name.toLowerCase()+' here';
-  }else return {title:'Request '+stocks[missing].name.toLowerCase()+' from Earth',action:'flight'};
+  const source=missing==='rare'&&!unlocked('deep')?'deep':stock.source;
+  if(source==='chem'&&stats.counts.chem&&stats.water<c.pop+2){
+   const water=buildingLesson('pump','Water for polymers',visited);
+   if(water)return water;
+  }
+  const local=buildingLesson(source,'Make '+material+' here',visited);
+  if(local)return local;
+  return {title:'Request '+material+' from Earth',action:'flight'};
  }
- return {key,title:title||guidance[key]?.[0]||'Build '+types[key].name};
+ return {key,title:title||guidance[key]?.[0]||'Build '+name};
 }
 function offer(k){
  if(k==='deep'||!unlocked(k)){
@@ -3073,7 +3135,7 @@ function suggestedPlot(k){
   if(candidates.length)return candidates.sort((a,b)=>sq(a.x-cam.x,a.y-cam.y)-sq(b.x-cam.x,b.y-cam.y))[0];
  }
  const wanted={garden:'pump',kiln:'pit',market:'home',park:'home',station:'shop'}[k];
- const anchor=wanted&&c.buildings.find(b=>b?.k===wanted)||spaceport;
+ const anchor=wanted&&c.buildings.find(b=>b?.k===wanted&&!b.paused)||spaceport;
  for(const [a,b] of [[-1.28,-.7],[.68,1.12],[1.22,-.65],[-.5,1.18],[.16,-1.62],[-1.34,.52],[1.43,.75]]){
   const p=point(anchor.x+a,anchor.y+b);
   if(okay(p)&&resource(p)==='sand')return p;
@@ -3281,7 +3343,9 @@ function selectCargo(i){
 function plan(){
  const trip=forecast(c.order),now=forecast(),arrival=c.next+6;
  const first=Object.keys(trip.losses).filter(n=>trip.losses[n]===trip.at).join(' + ');
- const covered=trip.problem?first+' low · '+dateText(trip.at):'Covered through '+dateText(trip.through);
+ const thin=!trip.problem&&!stats.chipsLocal&&!stats.counts.studio&&trip.chips<types.studio.cost.chips;
+ const covered=trip.problem?first+' low · '+dateText(trip.at):thin?
+  trip.chips+' chips spare · Studio needs '+types.studio.cost.chips:'Covered through '+dateText(trip.through);
  const tags=[Math.max(0,stats.beds-c.pop)+' beds free',c.alloy+' here',remaining(now,'Supplies'),
   stats.filtersLocal&&!now.losses['Air filters']?'Local':remaining(now,'Air filters'),
   stats.chipsLocal&&!now.losses.Chips?'Local':remaining(now,'Chips')];
@@ -3297,7 +3361,7 @@ function plan(){
   [0,9,2,3,4].map(i=>manifestEntry(i,i===9?freeHands()+' free':tags[i])).join('')+el('div','manifest',kinds.join(''))+manifestEntry(cargoChoice)+
   card(pair('Arrival · '+dateText(arrival),'+'+trip.settled+' people · '+(c.order[9]?'+'+4*c.order[9]+' robots':packed+(packed===1?' crate':' crates')))+
    (trip.returned?el('p','bad',trip.returned+' will return without beds'):'')+
-   el('p',trip.problem?'bad':'mint',covered))+
+   el('p',trip.problem?'bad':thin?'gold':'mint',covered))+
   (c.due?el('div','depart',btn('request',icon('rocket')+' Request · '+cost(),'primary',!cost()||cost()>budget())+btn('pass','Pass')):
    btn('earth','Earth projects '+icon('arrow'))+(!c.won?check('auto','Pass safe windows after the first',c.auto):'')+
    ((c.auto||c.won)&&c.next>8?check('manual','Stop for next request',c.skip):'')+
@@ -3311,7 +3375,7 @@ function earthPanel(){
   return el('div','entry row show','<canvas width="132" height="92"></canvas>'+
     '<div><b>'+name+(c.shows.includes(i)?' · Encore':'')+'</b>'+label(req)+'</div>'+choice);
  }).join('');
- const survey=live.map(i=>c.buildings[i]).find(b=>b.k==='dig'&&b.age<b.duration);
+ const survey=live.map(i=>c.buildings[i]).find(b=>b.k==='dig'&&!b.paused&&b.age<b.duration);
  const ready=c.samples.length,send=ready?btn('send',c.support<5?'Send +1':'Send','chip on'):findSurvey(spaceport)?btn('builddig','Survey','chip'):'';
  return header('Earth · '+budget()+' credits','Support '+c.support+' / 5')+supportBar()+
   card(pair('Premiere or sample','+1 · 20 credits')+note('Shortages or silence during imports cost support.'))+
@@ -3417,7 +3481,7 @@ function roadmap(){
  const k=focusPlan,order=pathTo(k),next=order[0]||k;
  const metric=(key,n,max,title)=>'<button data-do="'+(key==='stock'?'products':'city')+'" aria-label="'+title+' '+n+' of '+max+'">'+
   icon(key)+'<b>'+n+'</b> / '+max+(key==='time'?' mo':'')+'</button>';
- const headerBar=header(stats.local+'% local','Independence')+
+ const headerBar=header(stats.local+'% local · 26 mo without imports','Independence')+
   el('div','scores',metric('people',c.pop,120,'Residents')+metric('stock',stats.products,goalGoods,'Goods')+
    metric('time',c.independent,26,'Months without imports'));
  const path=chapters.map(([name,row])=>'<div class="chapter">'+label(name)+
@@ -3464,21 +3528,33 @@ function assembleRobot(){
  pay(robotBill());c.robots++;lastEdit=null;stats=report();assignWalks();moved=true;
  update();save();
 }
+function shiftButton(id,style='chip'){
+ const b=c.buildings[id],issue=shiftIssue(b);
+ const label=b.paused?'Resume':'Pause';
+ const title=label+' '+types[b.k].name+' · '+workers(b.k,b.t)+' workers';
+ return '<button class="'+style+(b.paused?' paused':'')+'" data-do="shift'+id+'" aria-label="'+title+'"'+
+  (issue?' aria-description="'+issue+'"':'')+'>'+label+'</button>';
+}
 function laborPanel(){
- const n=freeHands();
- const group=new Map();
- for(const i of live){
-  const {k,t}=c.buildings[i];
-  if(labor[k])group.set(k,(group.get(k)||0)+workers(k,t));
+ const n=freeHands(),group=new Map();
+ for(const id of live){
+  const b=c.buildings[id],k=b.k;
+  if(!labor[k])continue;
+  const row=group.get(k)||{total:0};
+  row[b.paused?'idle':'active']=id;
+  if(!b.paused)row.total+=workers(k,b.t);
+  group.set(k,row);
  }
- const list=Array.from(group,([k,n])=>btn('locate'+k,types[k].name+'<b>'+icon('robot')+n+'</b>','assignment')).join('');
+ const list=Array.from(group,([k,{total,active,idle}])=>el('div','assignment',
+  btn('locate'+k,types[k].name,'where')+'<b>'+icon('robot')+total+'</b>'+
+  (active!=null?shiftButton(active):'')+(idle!=null?shiftButton(idle):''))).join('');
  const bill=robotBill(),issue=robotIssue();
  const make=stats.counts.bay?btn('assemble','Build robot '+tokens(bill,true),'primary',!!issue)+(issue?note(issue):''):
   btn('buildbay',unlocked('bay')?'Build Robotics':'Unlock Robotics');
  return header(stats.assigned+' / '+stats.hands+' at work','Workforce')+
   el('div','crew','<canvas width="125" height="160"></canvas><div><h2 class="'+(n<0?'bad':'mint')+'">'+Math.abs(n)+(n<0?' short':' free')+'</h2>'+
     note(c.pop+' residents + '+c.robots+' robots')+'</div>')+
-  (n<0?note('Industry slowed · Clear a site or add workers.'):'')+
+  (n<0?note('Industry slowed · Pause a site or add workers.'):list?note('Pause a building to free its crew and power.'):'')+
   btn('flight',icon('earth')+' Request workers')+make+
   (list?el('div','assignments',list):'');
 }
@@ -3492,10 +3568,11 @@ function inspect(){
    (key!=='station'?btn('herestation','Station '+tokens(buildCost('station'),true)):'');
  }
  const d=types[k],level=b.t,bonus=lotBonus(b,k);
- return header(k==='station'?'Express link':factories.has(k)&&near(id,'station',stationRange)?'Station · 2× slots':'Connected',d.name+(level>1?' · '+level:''))+
+ return header(b.paused?'Paused':k==='station'?'Express link':factories.has(k)&&near(id,'station',stationRange)?'Station · 2× slots':'Connected',d.name+(level>1?' · '+level:''))+
   note(d.tip)+(bonus?el('p','mint',bonus):'')+
-  (d.w||d.jobs?card(pair('Workers',workers(k,level))+pair('Power',signed(k==='core'?40:k==='pad'?4:k==='solar'?Math.floor(14*level*sites[c.site][4]*(dust(c.month)?.63:1)):-d.w*level))):'')+
-  (k==='bay'?btn('labor','Build a robot'):'')+
+  (d.w||d.jobs?card(pair(b.paused?'Crew needed':'Workers',workers(k,level))+pair('Power',signed(k==='core'?40:k==='pad'?4:k==='solar'?Math.floor(14*level*sites[c.site][4]*(dust(c.month)?.63:1)):-d.w*level))):'')+
+  (workers(k)?shiftButton(id,'secondary')+(shiftIssue(b)?note(shiftIssue(b)):''):'')+
+  (k==='bay'&&!b.paused?btn('labor','Build a robot'):'')+
   (k==='dig'?note(finds[b.sample]+' · '+b.age+' / '+b.duration):'')+
   (k==='pad'?btn('flight','Plan resupply','primary'):'')+
   lines.map(({plant,name},i)=>plant===k?btn(lineAction(i),name+' · '+stats.active[i]+' / '+lineSize+icon('arrow')):'').join('')+
@@ -3523,6 +3600,18 @@ function renderSheet(){
  sheet.classList.toggle('modal',c.due);
  sheet.classList.toggle('journey',panel==='roadmap');
  sheet.classList.toggle('production',['products','line','search'].includes(panel));
+ if(panel==='roadmap'&&sheet.querySelector('.choice')?.dataset.focus===focusPlan){
+  // Only the three counters and local share can change while it is open.
+  // Preserve touch targets, scroll and the illustrated building canvases.
+  setText(sheet.querySelector('header small'),stats.local+'% local · 26 mo without imports');
+  const progress=[c.pop,stats.products,c.independent];
+  const titles=['Residents','Goods','Months without imports'],limits=[120,goalGoods,26];
+  sheet.querySelectorAll('.scores button').forEach((b,i)=>{
+   setText(b.querySelector('b'),progress[i]);
+   b.setAttribute('aria-label',titles[i]+' '+progress[i]+' of '+limits[i]);
+  });
+  return;
+ }
  if(panel==='products'&&$('goodsTotal')){updateProducts();return}
  if(panel==='search'&&$('goodsQuery')){
   $('goodsResults').innerHTML=searchResults();paintIcons($('goodsResults'));return;
@@ -3535,7 +3624,7 @@ function renderSheet(){
  if(panel==='products')updateProducts();
  paintIcons(sheet);
  if(panel==='earth')sheet.querySelectorAll('.show canvas').forEach(poster);
- if(panel==='roadmap')paintPlans();
+ if(panel==='roadmap'){sheet.querySelector('.choice').dataset.focus=focusPlan;paintPlans()}
  if(panel==='labor')sheet.querySelector('.crew canvas').getContext('2d').drawImage(workerPose(3,true,false),0,0,125,160);
  sheet.scrollTop=top;
  if(prior)sheet.querySelector('[data-do="'+prior+'"]')?.focus({preventScroll:true});
@@ -3586,13 +3675,14 @@ sheet.addEventListener('click',e=>{
  else if(a.startsWith('source'))offer(a.slice(6));
  else if(a==='guidance')setGuide(!c.guided);
  else if(a==='assemble')assembleRobot();
+ else if(a.startsWith('shift'))toggleShift(Number(a.slice(5)));
  else if(a.startsWith('plan')){focusPlan=a.slice(4);renderSheet();revealPlan()}
  else if(a.startsWith('follow'))followPlan(a.slice(6));
  else if(a.startsWith('locate')){
   const id=c.buildings.findIndex(b=>b?.k===a.slice(6));
   if(id<0)return;
-  const b=c.buildings[id];selection={id,p:b};hideSheet();choose('');
-  cam.z=W<600?1.75:1.36;scaleMap(true);panTo(b.x,b.y,W*.5,H*.54);rise(b);
+  const b=c.buildings[id];selection={id,p:b};choose('');
+  cam.z=W<600?1.75:1.36;scaleMap(true);panTo(b.x,b.y,W*.5,H*.54);rise(b);openSheet('tile');
  }else if(a.startsWith('build')){
   offer(a.slice(5));
  }else if(a.startsWith('here')){
@@ -3892,6 +3982,8 @@ addEventListener('resize',()=>{
 window.addEventListener('load',()=>{
  prepareArt();
  $('game').hidden=false;
+ previewBounds.observe($('topControls'));
+ previewBounds.observe($('dock'));
  resize();recenter();update();
  if(c.founded&&c.buildings.length>3)frameCity();
  // Measure with the controls in the layout, then show them and the

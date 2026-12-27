@@ -215,6 +215,13 @@ try{
     assert.deepEqual(await lessonPage.evaluate(()=>[stats.water,stats.food,freeHands(),sparePower()]),[32,32,5,11]);
     await press('[data-kind=labor]');
     assert.equal(await lessonPage.locator('.assignment').count(),3);
+    await press('[data-do=shift2]');
+    assert.deepEqual(await lessonPage.evaluate(()=>[freeHands(),sparePower(),stats.alloy,c.buildings[2].paused,unlocked('kiln')]),[7,12,0,true,true]);
+    await lessonPage.reload();
+    assert(await lessonPage.evaluate(()=>c.buildings[2].paused&&lesson.title==='Resume Mine'));
+    await press('#lesson');
+    await press('[data-do=shift2]');
+    assert.deepEqual(await lessonPage.evaluate(()=>[freeHands(),sparePower(),stats.alloy,c.buildings[2].paused]),[5,11,3,false]);
     await snap(lessonPage,'labor-'+width);
     await press('[data-do=close]');
     await lessonPage.evaluate(()=>{while(!c.due)month()});
@@ -530,10 +537,16 @@ try{
     for(const x of [1,2,3,4])build(x,2,'pit');
     const free=freeHands(),beforeLabor=stock();
     check(free===1&&!place(point(5,2),'pit')&&constraint('pit').includes('worker')&&stock()===beforeLabor,'crew cap');
-    const id=c.buildings.length-1;
+    toggleShift(3);
+    check(freeHands()===3&&sparePower()===13,'power and crew released');
+    const extra=build(5,2,'pit');
+    toggleShift(3);check(c.buildings[3].paused&&freeHands()===1,'cannot oversubscribe crew');
+    demolish(extra);toggleShift(3);
+    check(!c.buildings[3].paused&&freeHands()===1,'return crew to mine');
+    const id=extra-1,beforeUpgrade=stock();
     check(place(point(4.2,1.7),'pit',id)&&freeHands()===free,'move must not charge twice');
     c.legacy=['second'];upgrade(id);
-    check(c.buildings[id].t===1&&stock()===beforeLabor,'upgrade must respect staffing');
+    check(c.buildings[id].t===1&&stock()===beforeUpgrade,'upgrade must respect staffing');
     demolish(id-1);upgrade(id);
     check(c.buildings[id].t===2&&freeHands()===1,'reassign workers after clearing');
     reset(0);
@@ -647,6 +660,12 @@ try{
     check(capacity(output(),120,34,c,true).products===500&&c.tooling[19]===24,'commission did not preview');
     c.tooling[19]=25;rebuild();
     check(stats.healthy,'late city '+JSON.stringify(stats));
+    const factory=c.buildings.findIndex(b=>b?.k==='kiln');
+    toggleShift(factory);
+    check(!stats.glass&&!stats.healthy&&!stats.chipsLocal,'paused factories stopped');
+    toggleShift(factory);check(stats.healthy,'factory restored');
+    c.robots=2;const crowded=capacity(output(),stats.assigned-3,34);
+    check(crowded.staff<1&&crowded.glass>0&&crowded.rare>0&&crowded.air===stats.air,'partial crew preserves basic services');
     const team=c.robots,costs=robotBill(),spares=c.chips;
     assembleRobot();check(c.robots===team+1&&c.chips===spares-costs.chips&&costs.chips===1,'local assembly and discount');
     const reserved=c.chips;c.chips=0;assembleRobot();
@@ -806,7 +825,9 @@ try{
     function step(){
       check(c.month<440,'deadline');
       if(c.due){
-        if(c.month===8)c.order=[1,3,1,2,0,0,1,0,0,0];
+        // The studio spends four chips. Top up on the first launch,
+        // otherwise the next ship arrives a month too late.
+        if(c.month===8)c.order=[1,2,1,2,1,0,1,0,0,0];
         else if(c.month===34)c.order=[0,1,1,0,2,0,0,1,0,1];
         else{
           const chips=stats.chipsLocal?0:2;

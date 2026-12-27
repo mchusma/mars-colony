@@ -64,9 +64,16 @@ try{
   unavailable=false;edition=2;
   const updating=await page.reload();
   assert.equal(updating.headers()['x-edition'],'1');
-  await page.waitForFunction(async()=>{
-    const cached=await caches.match('/');
-    return cached?.headers.get('x-edition')==='2';
+  // Await each CacheStorage lookup explicitly. A promise itself can
+  // satisfy a synchronous wait predicate before its result is ready.
+  await page.evaluate(async()=>{
+    const until=performance.now()+8000;
+    while(performance.now()<until){
+      const copy=await caches.match('/');
+      if(copy?.headers.get('x-edition')==='2')return;
+      await new Promise(resolve=>setTimeout(resolve,60));
+    }
+    throw Error('Updated game was not stored for the next visit');
   });
   const unchanged=once(server,'unchanged',{signal:AbortSignal.timeout(8000)});
   const current=await page.reload();

@@ -736,7 +736,7 @@ try{
   const cdp=await fresh.context().newCDPSession(fresh);
   await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
   // Diagnostic only. Shared virtual machines and physical mobile GPUs differ.
-  const measureCity=async()=>{
+  const measureCity=async(inProgress)=>{
     const results=[];
     const paint=paintMap;
     let work=0,redraws=0,partial=0,full=0,peak=0;
@@ -747,12 +747,16 @@ try{
       paint(...args);redraws++;work+=performance.now()-begin;
     };
     async function measure(title,n,move){
-      const times=[],paintTimes=[],stalls=[];
+      const times=[],paintTimes=[],stalls=[],actions=[];
       partial=0;peak=0;full=0;
       let lastFrame=performance.now();
       for(let i=0;i<n;i++){
         const old=redraws;
-        work=0;move(i);
+        work=0;
+        const start=performance.now();
+        move(i);
+        const duration=performance.now()-start;
+        if(duration>=1)actions.push([i,Math.round(duration*10)/10]);
         await new Promise(resolve=>requestAnimationFrame(resolve));
         const t=performance.now(),interval=t-lastFrame;
         lastFrame=t;
@@ -764,7 +768,8 @@ try{
       times.sort((a,b)=>a-b);
       const ms=t=>Math.round(t*10)/10;
       results.push({title,frames:n,partial,full,peak,median:ms(times[Math.floor(n*.5)]),p95:ms(times[Math.floor(n*.95)]),
-        max:ms(times.at(-1)),redraws:paintTimes.length,paintMax:ms(Math.max(0,...paintTimes)),slow:stalls.length,stalls:stalls.slice(0,6)});
+        max:ms(times.at(-1)),redraws:paintTimes.length,paintMax:ms(Math.max(0,...paintTimes)),slow:stalls.length,stalls:stalls.slice(0,6),
+        actions:actions.sort((a,b)=>b[1]-a[1]).slice(0,6)});
     }
     await measure('Pan',72,i=>panTo(Math.sin(i/10),cam.y,W/2,H*.52));
     await measure('Across the valley',180,i=>panTo(5*Math.sin(i/28),2*Math.cos(i/28),W/2,H*.52));
@@ -803,12 +808,35 @@ try{
     if(live.length!==397)throw Error('Invalid large settlement fixture');
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     await measure('397 buildings',120,i=>panTo(4.7*Math.sin(i/23),2*Math.sin(i/34),W/2,H*.52));
+    elapsed=0;
+    await measure('Large city edit',36,i=>{
+      if(i===4||i===20)demolish(1,false);
+      if(i===12||i===28)undoEdit();
+    });
+    if(live.length!==397||lastEdit)throw Error('Large city edit did not undo');
+    if(inProgress){
+      // Production can be more demanding before independence. A forecast
+      // simulates crews, new lines and Earth supplies for up to 57 months.
+      c=restoreCity(JSON.parse(inProgress));rebuild();recenter();
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      elapsed=0;
+      await measure('Production and cargo',52,i=>{
+        if(i===0)openSheet('products');
+        if(i===6)month();
+        if(i===12)openLine(chipLine);
+        if(i===18)openSheet('flight');
+        if(i===24||i===36)sheet.querySelector('[data-do=cargo6]').click();
+        if(i===30||i===42)sheet.querySelector('[data-do=cargo7]').click();
+        if(i===48)hideSheet();
+      });
+      if(panel||cargoChoice!==7||stats.products>=goalGoods)throw Error('Expected mid-game cargo planner');
+    }
     c=previous;rebuild();recenter();
     paintMap=paint;
     return results;
   };
   const motion=await fresh.evaluate(measureCity);
-  console.log('4x CPU slowdown (ms). Stalls list frame, interval and scene paint');
+  console.log('4x CPU slowdown (ms). Stalls list frame, interval and scene paint. Actions list frame and synchronous time.');
   for(const result of motion)console.log('Motion',JSON.stringify(result));
   assert(motion[1].partial>0&&motion[1].peak<50);
   assert(motion[3].redraws<10);
@@ -843,7 +871,7 @@ try{
   await retina.waitForFunction(()=>!changed&&!moved&&!zoomUntil&&!preparing);
   const smallScreen=await retina.context().newCDPSession(retina);
   await smallScreen.send('Emulation.setCPUThrottlingRate',{rate:4});
-  const compact=await retina.evaluate(measureCity);
+  const compact=await retina.evaluate(measureCity,midway);
   assert.deepEqual(await dimensions(),expected);
   console.log('Verified phone viewport and backing pixels',expected);
   for(const result of compact)console.log('Phone motion',JSON.stringify(result));

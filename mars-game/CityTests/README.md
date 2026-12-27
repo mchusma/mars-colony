@@ -67,6 +67,8 @@ The catalog check requires 500 unique names, positive material bills and compone
 
 ## Reading the motion report
 
-Chrome reports intervals between animation frames with 4× CPU throttling. It repeats the same actions on a 1200 × 820 screen and a 375 × 667 phone at twice the pixel density. The short pan moves around town. The long pan crosses the edges of the cached ground. The zoom test measures movement and the return to full detail separately. Other checks turn the map, place and undo a building, change tools and pan across 397 structures. The log includes typical and slow frames. Physical phones still need device profiling.
+Chrome reports intervals between animation frames with 4× CPU throttling. It repeats camera moves and city edits on a 1200 × 820 screen and a 375 × 667 phone at twice the pixel density. The short pan moves around town. The long pan crosses the edges of the cached ground. The zoom test measures movement and the return to full detail separately. Other checks turn the map, place and undo a building, change tools and edit a city of 397 structures.
+
+The phone also visits a half-finished settlement, opens the production grid, advances a month, inspects chips and switches between two cargo types. The log separates time spent handling each action from frame intervals and map painting. Physical phones still need device profiling.
 
 The pixel check compares edits against a fresh drawing of each visible surface, including tunnels and buildings that cross the edge of the cache. It also interrupts a zoom with a pan and verifies that the final image uses the new camera position.

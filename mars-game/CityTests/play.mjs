@@ -175,6 +175,35 @@ try{
   await phone.close();
   console.log('Phone opening, free placement, pinch cancellation, live planning, frozen window, reload and shipment passed');
 
+  // One station, one car and one shuttle. The two curves separate at
+  // mid-span, so measure the moving pixels of each vehicle independently.
+  const commute=await player(720,352);
+  const movedOnBoth=await commute.evaluate(()=>{
+    cancelAnimationFrame(frame);
+    settle();
+    if(!place(point(2.2,-1.65),'station'))throw Error('Missing station');
+    popEffects=[];setPhoto(true);
+    cam.z=2.6;scaleMap();panTo(1.1,-.825,W/2,H*.645);scenery();
+    function positions(now){
+      overlay(now);
+      return [[150,65],[220,48]].map(([y,height])=>{
+        const pixels=front.getImageData(240,y,240,height).data;
+        let x=0,count=0;
+        for(let i=3;i<pixels.length;i+=4){
+          if(pixels[i]<=200)continue;
+          x+=Math.floor(i/4)%240;count++;
+        }
+        if(count<50)throw Error('Empty transit route');
+        return x/count;
+      });
+    }
+    const later=positions(650),earlier=positions(470);
+    return earlier.every((x,i)=>Math.abs(later[i]-x)>8);
+  });
+  assert(movedOnBoth,'Both vehicles should move without input');
+  await snap(commute,'commute');
+  await commute.close();
+
   const p=await player(1366,860);
   await p.locator('#bury').click();
   await p.mouse.move(700,435);

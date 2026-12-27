@@ -417,7 +417,8 @@ try{
     for(let i=0;i<20&&zoomUntil;i++)await tick();
     if(coarse||base.canvas.width!==originalWidth)throw Error('Low resolution persisted');
     await compare('turn restored to full detail');
-    panTo(6.7,.43,W/2,H/2);await tick();
+    if(!place(point(3.48,-.68),'solar'))throw Error('Missing power for the lab');
+    await tick();panTo(6.7,.43,W/2,H/2);await tick();
     if(!patches.size||!place(point(7.21,.23),'lab'))throw Error('Missing outer lab');
     await compare('lab across cache boundary');
     undoEdit();await compare('lab removed');

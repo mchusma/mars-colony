@@ -649,10 +649,12 @@ try{
   const progress=await player(375,667,1,midway);
   const swipe=await progress.context().newCDPSession(progress);
   const trayPoint=(type,x)=>swipe.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y:610,id:1}]:[]});
+  // The first tap during a fling can stop momentum instead of opening a sheet.
+  await progress.evaluate(()=>tray.addEventListener('scrollend',()=>window.trayStopped=true,{once:true}));
   await trayPoint('touchStart',289);
   for(const x of [265,235,205,175,145,115,85])await trayPoint('touchMove',x);
   await trayPoint('touchEnd');
-  await progress.waitForFunction(()=>tray.scrollLeft>10);
+  await progress.waitForFunction(()=>window.trayStopped&&tray.scrollLeft>10);
   assert.equal(await progress.evaluate(()=>tool),'');
   assert(await progress.evaluate(()=>{
     const normal=forecast;
@@ -663,6 +665,7 @@ try{
     return calls===0&&stats.products>=250&&stats.products<500;
   }));
   await progress.locator('[aria-label="Materials"]').tap();
+  assert.equal(await progress.locator('.inventory').count(),5);
   await progress.locator('.catalog').tap();
   await snap(progress,'midway');
   assert(await progress.evaluate(()=>{

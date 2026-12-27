@@ -135,22 +135,19 @@ final class PlayTests: XCTestCase {
         XCTAssertTrue(command("Plan resupply").waitForExistence(timeout: 10))
     }
 
-    func testTunnelAndMaterials() {
+    func testStationAndMaterials() {
         app.launch()
         tap(command("Build a city"), "city mode")
         pressCityControl(command("Bury Starship"))
-        pressCityControl(cityControl("Tunnel"))
+        pressCityControl(cityControl("Station"))
         XCTAssertTrue(cityControl("Alloy 80").waitForExistence(timeout: 10))
         XCTAssertTrue(cityControl("Blocks ").exists)
 
-        // Extend the network towards the northern ore deposit. Length (and
-        // cost) varies with the phone's aspect ratio, so read the new stock.
+        // A single tap adds a station and its automatic tunnel to the pad.
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.68, dy: 0.355)).tap()
-        let alloy = cityControl("Alloy ")
-        XCTAssertTrue(cityControl("Alloy 80").waitForNonExistence(timeout: 10))
-        let remaining = Int(alloy.label.filter(\.isNumber)) ?? 0
-        XCTAssertTrue((1..<80).contains(remaining))
-        picture("city-tunnel")
+        let alloy = cityControl("Alloy 72")
+        XCTAssertTrue(alloy.waitForExistence(timeout: 10))
+        picture("city-station")
         pressCityControl(alloy)
         XCTAssertTrue(command("Deep mining").waitForExistence(timeout: 10))
         XCTAssertFalse(command("Microchips").exists)

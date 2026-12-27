@@ -58,7 +58,10 @@ try{
   assert(!/Chips/.test(await phone.locator('#sheet').innerText()));
   await doTap('products');
   assert.equal(await phone.locator('.lineCard').count(),20);
-  assert(await phone.evaluate(()=>[...sheet.querySelectorAll('.lineCard')].every((b,i)=>b.querySelector('canvas')===portraits.get(i))));
+  assert(await phone.evaluate(()=>[...sheet.querySelectorAll('.lineCard')].every((b,i)=>{
+    const art=b.querySelector('.goodsArt');
+    return portraits.has(i)&&+art.dataset.art===i&&art.clientWidth>32&&art.clientHeight>32;
+  })));
   await snap(phone,'goods');
   await doTap('line17');
   assert.match(await phone.locator('.recipe').innerText(),/Silicon wafers/);
@@ -82,8 +85,8 @@ try{
   await doTap('close');
   await tap('[data-cam=undo]');
   assert.deepEqual(await phone.evaluate(()=>[c.alloy,c.glass]),[80,22]);
-  await tap('[data-tool=tunnel]');
-  await lot(1.07,.13);
+  await tap('[data-tool=station]');
+  await lot(-.4,2.1);
   assert.equal(await phone.evaluate(()=>activeTunnels.length),1);
   await tap('#science');
   await doTap('preview9');
@@ -111,27 +114,27 @@ try{
   await tap('[data-tool=pit]');
   await lot(2,.05);
   assert.equal(await phone.evaluate(()=>stats.alloy),3);
-  // A second finger while boring must abandon the entire pending tunnel.
+  // Pinching cancels the proposed station and its automatic connections.
   const cdpPhone=await phone.context().newCDPSession(phone);
   async function touch(type,points){
     await cdpPhone.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id}))});
   }
-  await tap('[data-tool=tunnel]');
-  const before=await phone.evaluate(()=>[c.tunnels.length,c.alloy,cam.z]);
+  await tap('[data-tool=station]');
+  const before=await phone.evaluate(()=>[activeTunnels.length,c.alloy,cam.z]);
   await touch('touchStart',[[135,410]]);
   await touch('touchMove',[[96,333]]);
   await touch('touchStart',[[96,333],[225,470]]);
   await touch('touchMove',[[74,303],[261,546]]);
   await touch('touchEnd',[]);
-  const after=await phone.evaluate(()=>[c.tunnels.length,c.alloy,cam.z]);
+  const after=await phone.evaluate(()=>[activeTunnels.length,c.alloy,cam.z]);
   assert.equal(before[0],after[0]);assert.equal(before[1],after[1]);assert(after[2]>before[2]);
   await phone.evaluate(()=>{fieldGuide(1);while(!c.due)month()});
   assert(await phone.evaluate(()=>guide.hidden&&!$('game').inert));
   await snap(phone,'request');
   await phone.reload();
   await phone.keyboard.press('Escape');
-  await phone.evaluate(()=>{month();bore([point(2,3)]);place(point(5,5),'solar');sendFind()});
-  assert.deepEqual(await phone.evaluate(()=>[c.month,c.due,panel,activeTunnels.length,c.buildings.filter(Boolean).length]),[8,true,'flight',1,2]);
+  await phone.evaluate(()=>{month();place(point(2,3),'station');place(point(5,5),'solar');sendFind()});
+  assert.deepEqual(await phone.evaluate(()=>[c.month,c.due,panel,activeTunnels.length,c.buildings.filter(Boolean).length]),[8,true,'flight',1,3]);
   await doTap('inc1');
   assert(await phone.locator('[data-do=inc1]').isDisabled());
   await doTap('request');
@@ -154,6 +157,21 @@ try{
   assert.match(await phone.locator('#pair').innerText(),/Chips/);
   assert.match(await phone.locator('#pair').innerText(),/Silicon wafers/);
   await snap(phone,'study-chips');
+  await phone.evaluate(()=>navigate(2));
+  assert(await phone.evaluate(()=>connections(true).length===3&&connections(false).length===buildings.length-1));
+  await snap(phone,'study-portrait');
+  await phone.setViewportSize({width:844,height:390});
+  await snap(phone,'study-landscape');
+  await phone.setViewportSize({width:1280,height:860});
+  await phone.evaluate(()=>{navigate(2);paint()});
+  await snap(phone,'study-desktop');
+  await tap('#empty');
+  await phone.getByRole('button',{name:'Station',exact:true}).tap();
+  await phone.touchscreen.tap(400,320);
+  await phone.touchscreen.tap(710,510);
+  assert.deepEqual(await phone.evaluate(()=>[buildings.length,connections(true).length,connections(false).length]),[2,1,1]);
+  await tap('#undo');
+  assert.equal(await phone.evaluate(()=>connections(true).length),0);
   await phone.close();
   console.log('Phone opening, free placement, pinch cancellation, live planning, frozen window, reload and shipment passed');
 
@@ -173,32 +191,33 @@ try{
     for(const b of rest)await p.mouse.move(...await xy(...b),{steps:7});
     await p.mouse.up();
   };
-  await select('tunnel');
+  await select('station');
   await drag([0,0],[.49,1.26],[1.75,2.48],[3.5,1.2]);
-  const path=await p.evaluate(()=>c.tunnels[0].path);
-  assert(path.length>10&&path.some(v=>v.y>2));
+  const path=await p.evaluate(()=>activeTunnels[0].path);
+  assert(path.length>5&&Math.abs(path.at(-1).x-3.5)<.04);
+  assert(await p.evaluate(()=>c.buildings[1].k==='station'&&roads.length===1&&traffic.some(r=>!r.express)));
   await select('solar');
   await p.mouse.click(...await xy(1.31,.2));
   await select('solar');
   await p.locator('[data-cam=turn]').click();
   await drag([1.31,.2],[1.34,-1.76]);
-  const moved=await p.evaluate(()=>c.buildings[1]);
+  const moved=await p.evaluate(()=>c.buildings[2]);
   assert(Math.abs(moved.y+1.76)<.02);
   await p.keyboard.press('Control+z');
-  const restored=await p.evaluate(()=>c.buildings[1]);
+  const restored=await p.evaluate(()=>c.buildings[2]);
   assert(Math.abs(restored.x-1.31)<.02&&Math.abs(restored.y-.2)<.02);
   await p.reload();
-  assert.deepEqual(await p.evaluate(()=>[c.tunnels[0].path,c.buildings[1]]),[path,restored]);
+  assert.deepEqual(await p.evaluate(()=>[activeTunnels[0].path,c.buildings[2]]),[path,restored]);
   // The old basin ended at coordinate 13. Cross that boundary and build
   // on open ground without first laying a public tunnel.
   await p.evaluate(()=>panTo(19.37,-4.66,W/2,H*.52));
   await select('solar');
   await p.mouse.click(...await xy(19.37,-4.66));
-  const outpost=await p.evaluate(()=>[c.buildings[2],groundAt(20,-5),connected.has(2)]);
+  const outpost=await p.evaluate(()=>[c.buildings[3],groundAt(20,-5),connections.has(3)]);
   assert(outpost[2]&&Math.abs(outpost[0].x-19.37)<.03);
   await p.reload();
-  assert.deepEqual(await p.evaluate(()=>[c.buildings[2],groundAt(20,-5),connected.has(2)]),outpost);
-  console.log('Curved tunnels, rotated picking, moving, undo and reloading passed');
+  assert.deepEqual(await p.evaluate(()=>[c.buildings[3],groundAt(20,-5),connections.has(3)]),outpost);
+  console.log('Automatic roads and station links, rotated picking, moving, undo and reloading passed');
 
   // A local edit must leave exactly the same buildings and connections as
   // repainting every cached surface. Allow small antialiasing differences.
@@ -226,7 +245,7 @@ try{
     }
     settle();c.alloy=2000;c.known=tech.map((_,i)=>i);await tick();
     if(!place(point(1.17,.39),'home'))throw Error('Missing first house');
-    await compare('airlock');
+    await compare('road');
     zoomBy(1.28);await tick();
     zoomUntil=1;await tick();
     if(!detail)throw Error('Expected sharper map to be in progress');
@@ -238,11 +257,11 @@ try{
     if(zoomUntil||unit!==paintedUnit||stage.firstChild!==base.canvas)throw Error('Unfinished zoom');
     await compare('zoom released');
     upgrade(1);await compare('extra floor');
-    bore([point(0,0),point(.71,1.8),point(3.04,1.42)]);
-    await compare('rerouted airlock');
+    if(!place(point(.71,1.8),'station'))throw Error('Station rejected');
+    await compare('rerouted road');
     if(!place(point(3.4,1.65),'home',1))throw Error('Move rejected');
     await compare('moved house');
-    demolish(0,true);await compare('tunnel removed');
+    demolish(2);await compare('station removed');
     undoEdit();await compare('junction restored');
     // Simulate a slow frame and check that reduced resolution is temporary.
     const originalWidth=base.canvas.width;
@@ -254,7 +273,7 @@ try{
     await compare('turn restored to full detail');
     panTo(6.7,.43,W/2,H/2);await tick();
     if(!patches.size||!place(point(7.21,.23),'lab'))throw Error('Missing outer lab');
-    await compare('private tunnel across cache boundary');
+    await compare('road across cache boundary');
     undoEdit();await compare('lab removed');
     return checks;
   });
@@ -277,11 +296,11 @@ try{
     c=restoreCity(old);rebuild();
     const offline=c.buildings.findIndex(b=>b.k==='solar');
     const pit=c.buildings.find(b=>b.k==='pit');
-    const wasConnected=connected.has(offline);
+    const wasConnected=connections.has(offline);
     const alloy=c.alloy;month();
     return [due.due,due.next,due.order,pit.t,wasConnected,c.tunnels.length,activeTunnels.length,c.alloy-alloy,c.visits,c.freight,c.filters,c.chips];
   });
-  assert.deepEqual(legacy,[true,8,[1,1,2,0,0,0,0,0,0],2,false,2,1,86,1,null,51,153]);
+  assert.deepEqual(legacy,[true,8,[1,1,2,0,0,0,0,0,0],2,true,2,1,86,1,null,51,153]);
   // A prior free-placement save keeps every bend, the price paid and cargo in transit.
   const existing=await p.evaluate(()=>{
     const old=start(0);
@@ -302,7 +321,7 @@ try{
       restoreCity({...city,tooling:[25]}),restoreCity({...city,focusLine:20}),restoreCity({...city,remainder:[0,0,0,0,100]})];
   });
   assert.deepEqual(migration,[4,64,true,false,true,0,null,null,null]);
-  console.log('Legacy stops, drafts, flight, floors, detached tunnels and chip stocks passed');
+  console.log('Legacy stops, drafts, flight, floors, legacy tunnels and chip stocks passed');
   const data=await p.evaluate(()=>{
     function check(v,message){if(!v)throw Error(message)}
     const build=(x,y,k)=>{
@@ -324,10 +343,10 @@ try{
     const original=stock();
     c.glass=0;
     const depleted=stock();
-    check(!place(point(4,.33),'solar')&&stock()===depleted&&!c.tunnels.length,'partial payment');
+    check(!place(point(4,.33),'solar')&&stock()===depleted&&!roads.length,'partial payment');
     c.glass=22;
-    check(bore([point(0,0),point(3,-1)])&&c.blocks<48&&c.alloy<80,'tunnel materials');
-    undoEdit();check(stock()===original&&!c.tunnels.length,'tunnel refund');
+    check(place(point(3,-1),'station')&&c.blocks===40&&c.alloy===72&&activeTunnels.length===1,'station materials');
+    undoEdit();check(stock()===original&&!activeTunnels.length&&!roads.length,'station refund');
     const array=build(.99,.2,'solar'),paid=stock();
     c.known=[3];c.glass=0;
     const low=stock();upgrade(array);
@@ -349,37 +368,44 @@ try{
     // Move a mine across sector boundaries. Its kiln should lose and
     // recover the bonus with the tunnel network kept intact.
     reset(0);c.known=[0,3];c.blocks=80;
-    check(bore([point(0,0),point(5,0)]),'route for moving mine');
-    const routes=tunnels;
+    build(-2.2,0,'station');
+    const link=activeTunnels[0];
     const mine=build(1,.33,'pit');
     build(2.4,.30,'kiln');
     check(stats.glass===4,'nearby mine');
     check(place(point(4.2,.45),'pit',mine)&&stats.glass===4,'across sector');
     check(place(point(4.9,.45),'pit',mine)&&stats.glass===2,'lost kiln bonus');
     undoEdit();
-    check(stats.glass===4&&tunnels===routes,'reused crossings after undo');
-    const snapshot=()=>JSON.stringify([live,spurs,[...connections].map(([i,v])=>[i,v.dist,v.terrain]),report()]);
+    check(stats.glass===4&&activeTunnels[0]===link,'reused tunnel after undo');
+    const snapshot=()=>JSON.stringify([live,roads,activeTunnels,[...connections].map(([i,v])=>[i,v.dist,v.terrain]),report()]);
     const cached=snapshot();
     network();
     check(snapshot()===cached,'cached and rebuilt network differ');
-    // Draw two intersecting routes. Removing one end must leave the other connected.
-    reset(0);
-    check(bore([point(0,0),point(1.06,1.9),point(3.61,1.45)]),'curve');
-    check(bore([point(0,0),point(2,-1),point(3,2.2)]),'crossing');
-    const far=build(4.25,1.36,'solar');
-    check(connected.has(far)&&activeTunnels.length===2,'far solar');
-    demolish(0,true);check(activeTunnels.length===1,'safe junction removal');
-    undoEdit();check(activeTunnels.length===2&&connected.has(far),'undo junction removal');
+    // Stations are optional. Cars keep every site supplied without one.
+    reset(0);c.known=[0,2,12];c.pop=24;
+    build(2,0,'pit');build(1.4,1.7,'shop');
+    check(roads.length===2&&!activeTunnels.length&&traffic.some(r=>!r.express),'automatic road');
+    const startCount=()=>capacity(output(),c.pop,c.month,c,true).products;
+    check(startCount()===1,'single workshop');
+    const firstStop=build(3,1.7,'station'),secondStop=build(3,3,'station');
+    check(startCount()===2&&stats.served.shop===1,'overlapping stations stacked');
+    check(roads.length===4&&activeTunnels.length===2&&traffic.some(r=>r.express),'automatic tunnel');
+    const routeMap=snapshot();
+    check(place(point(8,2),'station',firstStop)&&startCount()===2,'move a stop');
+    undoEdit();check(snapshot()===routeMap,'undo move');
+    demolish(firstStop);check(activeTunnels.length===1&&roads.length===3&&activeTunnels[0].path[0]===c.buildings[0],'reroute to hub');
+    demolish(secondStop);check(!activeTunnels.length&&roads.length===2&&startCount()===1,'last station');
+    undoEdit();check(activeTunnels.length===1&&startCount()===2,'restore station');
+    const stockBefore=stock();
+    const remote=build(23.65,-1.1,'solar');
+    check(connections.has(remote)&&roads.length===4,'long automatic road');
+    undoEdit();check(stockBefore===stock(),'no road fee');
 
     // A mature city exercises industry dependencies, Earth projects and long dust windows.
     reset(0);c.science=500;for(const k of materialKeys)c[k]=5000;c.target=14;research();
     check(has(14)&&has(12)&&has(13)&&!has(5),'prerequisites');
     for(const id of [5,15,16,17]){c.target=id;research()}
     check(c.known.length===tech.length,'tech tree');
-    for(const path of [
-      [[0,0],[-1,.3],[-2.6,1.8],[-3.7,.1],[-3,-2.6],[-1,-2.6],[.5,-2.6],[2,-3.7],[4,-2.3],[3.5,-.5],[2.1,.3],[2.2,1.5],[1.5,3.2],[-1,3.4],[-2,2.7],[-2.2,1.3]],
-      [[0,0],[.8,-1.4],[.4,-2.6]],[[0,0],[.4,1.6],[1.6,3.2]]
-    ])check(bore(path.map(([x,y])=>point(x,y))),'tunnel construction');
     for(const [k,x,y,t=1] of [
       ['pit',2,0,2],['pump',-2,0,2],['works',3,.6,2],['shop',3.35,-1.65],['fab',2.8,-2.94],
       ['core',1.7,-2.54],['lab',.9,-3.2],['air',-1.18,-1.8,2],['garden',-2.45,1.1,2],
@@ -405,8 +431,7 @@ try{
       check(order.every((id,i)=>lines[id].inputs.every(other=>order.indexOf(other)<i)),'supplier scheduled too late');
     }
     check(!stats.healthy&&stats.products===0&&stats.spares===15,'the buildings alone cannot win');
-    const tunnelRoute=[point(0,0),point(10,0)];
-    const tunnelBase=tunnelQuote(tunnelRoute).paid;
+    const fullPrice=buildCost('station');
     const sample=terrainPoint(c.terrain.indexOf('find0'));
     check(findSurvey(sample).duration===4&&tunnelRate()===1,'early equipment');
     const single={...c,focusLine:1,tooling:c.tooling.slice(),remainder:c.remainder.slice(),pop:8};
@@ -425,10 +450,10 @@ try{
     check(stats.healthy,'late city '+JSON.stringify(stats));
     check(materialKeys.every(k=>stats[k]>0),'missing output');
     check(findSurvey(sample).duration===2&&tunnelRate()===.5,'local equipment');
-    const quote=tunnelQuote(tunnelRoute).paid,originalStock=stock();
-    check(quote.blocks===7&&quote.alloy===4&&tunnelBase.blocks===14,'tunnel borer price');
-    check(bore(tunnelRoute)&&c.tunnels.at(-1).paid.alloy===quote.alloy,'borer payment');
-    undoEdit();check(stock()===originalStock,'borer undo');
+    const quote=buildCost('station'),originalStock=stock();
+    check(quote.blocks===4&&quote.alloy===4&&fullPrice.blocks===8,'tunnel borer price');
+    check(place(point(10,0),'station')&&c.buildings.at(-1).paid.alloy===quote.alloy,'station payment');
+    undoEdit();check(stock()===originalStock,'discounted station undo');
     const weak=capacity({...output(),rare:2},120,34);
     check(!weak.healthy&&weak.products<500&&weak.spares>0,'rare metal stock hides insufficient mining');
     const remoteKiln=capacity({...output(),glass:2},120,34);
@@ -521,7 +546,7 @@ try{
         ['home',1,0],['market',1,1],['park',0,1],['solar',-1,0],
         ['pump',-2,0],['garden',-1,-1],['air',0,-1],['pit',1,-1],['dig',-1,2],['shop',-.44,.96],['kiln',1.4,0]
       ].map(([k,x,y])=>({k,x,y,t:1,age:0,...(k==='dig'?{sample:0,duration:4}:{})})));
-      c.tunnels=[{path:[point(0,0),point(-2,0)],paid:{alloy:2,blocks:3}},{path:[point(0,0),point(-1,2)],paid:{alloy:2,blocks:3}}];
+      if(cargo)c.buildings.push({k:'station',x:-1,y:2.2,t:1,paid:{alloy:8,blocks:8}});
       c.due=true;c.order=[1,0,1,2,1,0,1,1,0];rebuild();
       const state=JSON.stringify(c),trip=forecast(cargo?c.order:null);
       check(JSON.stringify(c)===state,'preview mutated the city');
@@ -546,7 +571,7 @@ try{
   const fresh=await player(1200,820);
   const run=await fresh.evaluate(()=>{
     const history=[];
-    let midway;
+    let midway,firstBatch;
     const album=document.createElement('canvas');
     album.width=1640;album.height=1250;
     const ink=album.getContext('2d');
@@ -584,22 +609,19 @@ try{
         check(cost()<=budget(),'draft exceeds budget');
         request(false);requests++;
       }
+      const trial=!firstBatch&&stats.counts.shop&&!stats.filtersLocal?JSON.stringify(c):null;
       month();
+      if(trial&&stats.filtersLocal&&!c.due)firstBatch=trial;
       if(!midway&&stats.products>=250&&!c.due)midway=JSON.stringify(c);
       check(!c.shortage,'missing '+c.shortage);
     }
     function build(k,x,y){
       const p=point(x,y),before=c.buildings.length;
-      while(shortage(addBill(types[k].cost,linkAt(p).cost))||c.due)step();
+      while(shortage(buildCost(k))||c.due)step();
       check(place(p,k),k+' '+x+','+y);
       if(panel)hideSheet();
-      check(connected.has(before),'no access at '+x+','+y);
+      check(connections.has(before),'no access at '+x+','+y);
       return before;
-    }
-    function tunnel(...xy){
-      const path=xy.map(([x,y])=>point(x,y));
-      while(tunnelQuote(path).fail||c.due)step();
-      check(bore(path),'tunnel');
     }
     function learn(i){
       c.target=i;research();
@@ -614,14 +636,14 @@ try{
       }
     }
     found();capture(0,'Buried Starship',2.76);
-    tunnel([0,0],[-.48,1.32],[-2.8,1.82],[-3.1,-.12],[-2.63,-1.36]);
+    build('station',-3.08,.17);
     build('solar',-3.75,1.65);build('dig',-1,2);
     learn(0);const mine=build('pit',2,.08);
     learn(1);sendFind();build('pump',-2,0);
     learn(2);const homes=[build('home',1.07,-.33)];capture(1,'First mine',1.4);
     learn(4);const farms=[build('garden',-2.15,1.24)];
     learn(12);
-    tunnel([0,0],[1,-.92],[2.42,-.34],[3.72,.31],[3.38,2.42],[1.81,3.75],[.53,2.91],[-.1,1.4],[0,0]);
+    build('station',3.56,-.53);
     build('shop',4.19,.66);
     build('solar',-4.65,1.15);
     learn(3);const works=build('works',3.08,1.65);build('kiln',2.25,1.21);
@@ -629,7 +651,7 @@ try{
     learn(7);const oxygen=[build('air',-.86,-.42)];
     build('solar',-4.35,2.62);build('chem',-1.63,-1.05);farms.push(build('garden',-2.63,-.78));
     learn(5);build('market',1.2,-1.46);build('park',.18,-1.23);
-    tunnel([1,-.92],[.55,-2.34],[2.63,-3.35],[3.31,-2.73],[3.24,-1.01],[2.42,-.34]);
+    build('station',.1,2.3);
     build('studio',2.5,-2.59);
     capture(2,'Studio district',1.05);
     learn(8);build('lab',-1.75,-2);
@@ -657,11 +679,11 @@ try{
     check(c.shows.length>0&&c.sent.length>0,'Earth support');
     check(panel==='won','missing independence view');
     capture(3,'Independence',.94);
-    return {album:album.toDataURL().split(',')[1],midway,requests,history,products:stats.products,months:c.month,residents:c.pop};
+    return {album:album.toDataURL().split(',')[1],midway,firstBatch,requests,history,products:stats.products,months:c.month,residents:c.pop};
   });
   writeFileSync('gallery/journey.png',Buffer.from(run.album,'base64'));
-  const midway=run.midway;
-  delete run.album;delete run.midway;
+  const {midway,firstBatch}=run;
+  delete run.album;delete run.midway;delete run.firstBatch;
   console.log('Single ship to independence',JSON.stringify(run));
   await fresh.waitForFunction(()=>!popEffects.length&&performance.now()>Math.max(landing,departure)+2300);
   assert(await fresh.locator('#hud').isHidden());
@@ -672,6 +694,21 @@ try{
   await fresh.evaluate(()=>openSheet('earth'));
   await snap(fresh,'broadcasts');
   await fresh.evaluate(()=>hideSheet());
+  // Replay the first filter at phone scale. The icon belongs to the
+  // workshop and only appears when the product is first commissioned.
+  assert(firstBatch);
+  const opening=await player(390,844,1,firstBatch);
+  assert(await opening.evaluate(()=>{
+    const plant=c.buildings.find(b=>b?.k==='shop');
+    cam.z=1.64;scaleMap();panTo(plant.x,plant.y,W*.62,H*.55);
+    month();
+    const effect=popEffects.find(e=>e.id===filtersLine);
+    if(!effect||effect.p!==plant||effect.done)return false;
+    effect.time-=400;
+    return stats.filtersLocal;
+  }));
+  await snap(opening,'first-batch');
+  await opening.close();
   // Selecting a tool changes no production or shipment. Even a partially
   // supplied city should do zero forecast work while browsing the dock.
   const progress=await player(375,667,1,midway);
@@ -697,15 +734,21 @@ try{
   await progress.locator('.catalog').tap();
   await snap(progress,'midway');
   assert(await progress.evaluate(()=>{
-    const art=sheet.querySelector('.lineCard canvas');
+    const art=sheet.querySelector('.lineCard .goodsArt');
     month();
-    return panel==='products'&&art===sheet.querySelector('.lineCard canvas')&&
+    return panel==='products'&&art&&art===sheet.querySelector('.lineCard .goodsArt')&&
       $('goodsTotal').textContent===stats.products+' / 500'&&
       Array.from(sheet.querySelectorAll('.lineCard')).every((b,i)=>+b.dataset.count===stats.active[i]);
   }));
   await progress.close();
   await fresh.evaluate(()=>{$('toast').hidden=true;recenter();update()});
   await snap(fresh,'settlement');
+  await fresh.locator('[data-tool=station]').click();
+  await fresh.mouse.move(...await fresh.evaluate(()=>project(2.98,2.93)));
+  assert(await fresh.evaluate(()=>tool==='station'&&hover&&!quote(hover,tool).fail&&
+    neighboring(hover).some(i=>stationServes(hover,c.buildings[i]))));
+  await snap(fresh,'station');
+  await fresh.locator('[data-tool=station]').click();
   await fresh.getByRole('button',{name:'Materials',exact:true}).click();
   await snap(fresh,'production');
   await fresh.locator('[data-do=close]').click();
@@ -823,17 +866,13 @@ try{
     const previous=c;
     c={...c,buildings:[c.buildings[0]],tunnels:[],pop:350,history:c.history.slice()};
     const kinds=['home','home','market','garden','lab','core','air','pump','solar','park','works','fab'];
-    for(let i=0;i<30;i++){
-      const a=i*Math.PI/15;
-      c.tunnels.push({path:[point(0,0),point(13*Math.cos(a),13*Math.sin(a))],paid:{}});
-    }
     for(let r=1;r<=11;r++)for(let i=0;i<r*6;i++){
       const a=i*Math.PI/(r*3)+r*.23;
-      const k=kinds[(i+r)%kinds.length];
+      const k=c.buildings.length%13===0?'station':kinds[(i+r)%kinds.length];
       c.buildings.push({k,x:r*1.13*Math.cos(a),y:r*1.13*Math.sin(a),t:k==='home'?3:1,age:0});
     }
     rebuild();recenter();
-    if(live.length!==397)throw Error('Invalid large settlement fixture');
+    if(live.length!==397||roads.length!==396||activeTunnels.length!==30||traffic.length!==14)throw Error('Invalid large settlement fixture');
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     await measure('397 buildings',120,i=>panTo(4.7*Math.sin(i/23),2*Math.sin(i/34),W/2,H*.52));
     elapsed=0;
@@ -900,6 +939,7 @@ try{
   const smallScreen=await retina.context().newCDPSession(retina);
   await smallScreen.send('Emulation.setCPUThrottlingRate',{rate:4});
   const compact=await retina.evaluate(measureCity,midway);
+  assert(await retina.evaluate(()=>factoryArt!==portraitCanvas&&factoryArt.naturalWidth===800&&portraitCanvas.width===0));
   assert.deepEqual(await dimensions(),expected);
   console.log('Verified phone viewport and backing pixels',expected);
   for(const result of compact)console.log('Phone motion',JSON.stringify(result));

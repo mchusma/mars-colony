@@ -306,7 +306,8 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
 #sheet.production header{gap:7px;margin-bottom:11px}
 .production h2{font-size:clamp(21px,6.2vw,26px);flex:1}
 .production header b,.production header small{color:var(--mint);font-weight:780}
-.production canvas{display:block;pointer-events:none}
+.goodsArt{display:block;pointer-events:none;aspect-ratio:200/164;flex:none}
+i.goodsArt{background-image:var(--factoryArt);background-size:400% 500%;background-repeat:no-repeat}
 .production .round{background:#ffffff0b}
 .production .back svg{transform:rotate(180deg)}
 .lineGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -318,14 +319,14 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
 .lineCard.pinned{border-color:var(--gold)}
 .lineCard>svg{position:absolute;top:3px;left:4px;width:13px;height:13px;color:var(--gold);fill:var(--gold)}
 .lineCard.running:after{content:attr(data-count);position:absolute;right:3px;top:3px;padding:2px 4px;border-radius:6px;background:#102039ed;color:var(--blue);font-size:10px;font-weight:760}
-.lineCard canvas{width:auto;height:clamp(42px,7.9vh,62px);max-width:95%;object-fit:contain}
+.lineCard .goodsArt{width:auto;height:clamp(42px,7.9vh,62px);max-width:95%;object-fit:contain}
 .lineCard b{font-size:clamp(10px,3.05vw,13px);letter-spacing:-.025em}
 .lineCard .track{margin:2px 0 0;height:4px;width:75%}
 .lineCard.running .track i{background:var(--blue)}
 .goodsFlight{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px auto 0;background:#ffffff0d;min-height:42px;font-size:13px}
 .goodsFlight svg:first-child{width:20px;height:20px;color:var(--blue)}
 .recipe{background:radial-gradient(ellipse at 12% 22%,#36566a,#20364d 60%);padding:12px;border-radius:16px;border:1px solid var(--line)}
-.recipe>.row>canvas{width:32%;height:auto;max-width:108px;flex:none}
+.recipe>.row>.goodsArt{width:32%;height:auto;max-width:108px;flex:none}
 .recipe h3{font-size:clamp(18px,5.2vw,22px);line-height:1.15;margin-top:4px;letter-spacing:-.025em}
 .recipe small{font-size:10px}
 .ingredients,.parts{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
@@ -333,7 +334,7 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
 .ingredient{flex:auto;justify-content:center}
 .ingredient svg{width:17px;height:17px}
 .component{flex:1;justify-content:center;min-width:0;line-height:1.15}
-.component canvas{width:28px}
+.component .goodsArt{width:28px}
 .manage{min-height:60px;justify-content:space-between;font-size:13px;font-weight:650;gap:5px}
 .manage button{border-radius:12px;padding:7px 10px;font-size:13px;font-weight:720;min-height:42px;display:flex;align-items:center;gap:5px}
 .fixLine{background:var(--gold);color:var(--deep);justify-content:center;flex:1}
@@ -351,24 +352,24 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
 .productRow .mint{color:var(--mint)}
 .productRow svg{height:17px;width:17px}
 #goodsQuery{font-size:16px;flex:1;min-width:0;height:41px;padding:0 12px;border:1px solid #94cfff70;border-radius:11px;background:#081829}
-.partResult canvas{width:41px;height:33px}
+.partResult .goodsArt{width:41px;height:33px}
 .partResult span{font-size:12px}
 .partResult+.partResult{border-top:1px solid var(--line)}
 @media(max-width:360px),(max-height:615px){
  #sheet.production{padding:10px}
  .lineGrid{gap:5px}.lineCard{padding:4px 0 6px;gap:1px}
- .lineCard canvas{height:clamp(38px,7.9vh,49px)}
+ .lineCard .goodsArt{height:clamp(38px,7.9vh,49px)}
  .manage button,.ingredient,.component{font-size:11px;padding:5px}
- .recipe{padding:8px}.recipe>.row>canvas{max-width:78px}
+ .recipe{padding:8px}.recipe>.row>.goodsArt{max-width:78px}
  .productRow{min-height:36px;font-size:13px}
  .production header b{font-size:12px}
  .partResult{font-size:12px}
 }
 @media(max-height:600px) and (max-width:529px){
  .production header{margin-bottom:6px!important}
- .component canvas{width:22px}
+ .component .goodsArt{width:22px}
  .manage{min-height:50px}
- .recipe>.row>canvas{max-width:63px}
+ .recipe>.row>.goodsArt{max-width:63px}
  .recipe h3{font-size:16px}
  .recipe .ingredient{min-height:32px}
  .productRow{min-height:35px}
@@ -452,7 +453,7 @@ const stocks={...materials,
 };
 const starterMaterials={blocks:48,glass:22,polymer:16,rare:4};
 const types={
- tunnel:{name:'Tunnel',cost:{alloy:1,blocks:2},tip:'Drag to bore · Tap to extend'},
+ station:{name:'Station',cost:{alloy:8,blocks:8},tip:'Auto tunnel · 2× factory slots'},
  home:  {name:'Homes',cost:{alloy:12,blocks:6,polymer:2},w:1,tip:'12 beds · Grows near shops.'},
  market:{name:'Market',cost:{alloy:16,blocks:4,glass:3},w:2,jobs:8,tip:'Shops attract new neighbors.'},
  works: {name:'Refinery',cost:{alloy:24,blocks:6},w:4,jobs:15,tip:'Refine ore · +4 near mines.'},
@@ -478,7 +479,7 @@ const types={
  pad:   {name:'Starship',cost:{},w:0,jobs:8,tip:'12 beds · 8 air · 4 power · 2 blocks.'}
 };
 // A bill only lists required materials. Always check the whole bill before
-// debiting any stock, including the tunnel to a distant site.
+// debiting any stock.
 function addBill(base,extra){
  const bill={...base};
  for(const k in extra)bill[k]=(bill[k]||0)+extra[k];
@@ -677,11 +678,11 @@ const filtersLine=goods.get('Air filters').line,chipLine=goods.get('Chips').line
 const newIndustry=()=>({tooling:lines.map(()=>0),focusLine:-1,remainder:materialKeys.map(()=>0)});
 const benefits=new Map([
  ['Air filters','Local air filtration'],
- ['Hand drills','25% cheaper tunnels'],
+ ['Hand drills','25% cheaper stations'],
  ['Circuit boards','3× chip life with filters'],
  ['Chips','Local chips · +4 / mo'],
  ['Survey drones','2× faster surveys'],
- ['Tunnel borers','Half-price tunnels']
+ ['Tunnel borers','Half-price stations']
 ]);
 function isMade(title,counts=stats.active){
  const item=goods.get(title);
@@ -850,6 +851,7 @@ function restoreCity(old){
  if(!Number.isInteger(old.focusLine)||old.focusLine< -1||old.focusLine>=lines.length)return null;
  if(![...materialKeys,'chips','stock','filters'].every(k=>Number.isFinite(old[k])&&old[k]>=0))return null;
  if(old.buildings?.[0]?.k!=='pad'||!old.buildings.every(b=>!b||validPoint(b)&&Object.hasOwn(types,b.k)))return null;
+ if(old.buildings.some(b=>b?.k==='station'&&![4,6,8].some(n=>b.paid?.alloy===n&&b.paid.blocks===n&&Object.keys(b.paid).length===2)))return null;
  if(!old.tunnels?.every(r=>r.path?.length&&r.path.every(validPoint)&&r.paid&&typeof r.paid==='object'&&Object.entries(r.paid).every(([k,n])=>materialKeys.includes(k)&&Number.isInteger(n)&&n>=0)))return null;
  if(!['known','samples','sent','aired','shows','history'].every(k=>Array.isArray(old[k])))return null;
  return old;
@@ -899,8 +901,7 @@ function findSurvey(p){
  const months=4+Math.max(0,Math.ceil((best-.8)/1.7));
  return sample===undefined?null:{sample,duration:isMade('Survey drones')?Math.ceil(months/2):months,age:0};
 }
-// Smooth the drawn line without shifting its ends. These same curves drive
-// connectivity, picking, the price preview, lighting and transit pods.
+// Round the corners while keeping both ends on their doors.
 function soften(points){
  if(points.length<3)return points;
  const path=[points[0]];
@@ -910,115 +911,105 @@ function soften(points){
  path.push(points[points.length-1]);
  return path;
 }
-function shortcut(a,b,amount=.13){
- const m=between(a,b,.5);
- const f=Math.min(amount,.55/Math.max(.01,distance(a,b)));
+// The hub and every door get a public road. The hub and stations also
+// form their own express network. Both are derived, so moving a stop,
+// demolition, undo and loading a city all give the same connections.
+const stationRange=2.5;
+const factories=new Set(lines.map(l=>l.plant));
+const vicinity=new Map();
+const neighboring=p=>vicinity.get(Math.floor(p.x/3)*1048576+Math.floor(p.y/3))||[];
+let live=[],stats,connections=new Map(),roads=[],activeTunnels=[],traffic=[];
+function servicePath(a,b,express){
+ const h=express ? .34 : -.17;
+ const m=between(a,b,.5),f=h*Math.min(1,3/distance(a,b));
  m.x+=(b.y-a.y)*f;m.y-=(b.x-a.x)*f;
  return soften(soften([a,m,b]));
 }
-function lengthOf(path){
- let total=0;
- for(let i=1;i<path.length;i++)total+=distance(path[i-1],path[i]);
- return total;
+function routeInfo(path,express=false){
+ const miles=[0];
+ for(let j=1;j<path.length;j++)miles.push(miles[j-1]+distance(path[j-1],path[j]));
+ return {path,miles,length:miles.at(-1),express};
 }
-function closest(p,paths,includeShip=true){
- let dist2=includeShip?sq(p.x,p.y):Infinity,onTube=spaceport,index=-1;
- for(const tunnel of paths){
-  const path=tunnel.path;
-  let prev=path[0];
-  for(const end of path){
-   const dx=end.x-prev.x,dy=end.y-prev.y;
-   const t=clamp(((p.x-prev.x)*dx+(p.y-prev.y)*dy)/(dx*dx+dy*dy||1),0,1);
-   const x=prev.x+t*dx,y=prev.y+t*dy,d=sq(p.x-x,p.y-y);
-   if(d<dist2){index=tunnel.id;dist2=d;onTube=point(x,y)}
-   prev=end;
-  }
+// Prim's algorithm joins each unserved site to the nearest connected
+// one. No distance matrix. Unchanged edges keep their curves and mileage.
+function autoRoutes(ids,previous,express){
+ const n=ids.length;
+ if(n<2)return [];
+ const old=new Map(previous.map(r=>[r.key,r])),routes=[];
+ const x=new Float64Array(n),y=new Float64Array(n),d=new Float64Array(n).fill(Infinity);
+ const from=new Int32Array(n),todo=new Int32Array(n);
+ for(let j=0;j<n;j++){
+  const b=c.buildings[ids[j]];
+  x[j]=b.x;y[j]=b.y;todo[j]=j;
  }
- return {index,p:onTube,d:Math.sqrt(dist2)};
+ for(let i=1;i<n;i++){
+  const u=todo[i-1];
+  let nearest=i;
+  for(let t=i;t<n;t++){
+   const v=todo[t],dx=x[u]-x[v],dy=y[u]-y[v],cost=dx*dx+dy*dy;
+   if(cost<d[v]){d[v]=cost;from[v]=u}
+   if(d[v]<d[todo[nearest]])nearest=t;
+  }
+  const v=todo[nearest];
+  todo[nearest]=todo[i];todo[i]=v;
+  const lo=Math.min(ids[from[v]],ids[v]),hi=Math.max(ids[from[v]],ids[v]);
+  const a=c.buildings[lo],b=c.buildings[hi],key=lo+':'+hi,r=old.get(key);
+  routes.push(r&&r.path[0]===a&&r.path.at(-1)===b?r:
+   {...routeInfo(servicePath(a,b,express),express),key});
+ }
+ return routes;
 }
-let connected=new Set(),activeTunnels=[],tunnels=[],live=[],stats,spurs=[],connections=new Map();
-const vicinity=new Map();
-const neighboring=p=>vicinity.get(Math.floor(p.x/3)*1048576+Math.floor(p.y/3))||[];
-const accessRange=1.47;
-function connectTunnels(){
- // Sample each stroke once into small spatial buckets. Crossings link in
- // world space regardless of camera angle. Sealed branches run under buildings.
- const cells=new Map(),links=c.tunnels.map(()=>new Set()),serviced=new Set();
- tunnels=c.tunnels.map(({path},id)=>{
-  const run=[path[0]];
-  for(let n=1;n<path.length;n++){
-   const a=path[n-1],b=path[n],steps=Math.max(1,Math.ceil(distance(a,b)/.22));
-   for(let j=1;j<=steps;j++)run.push(between(a,b,j/steps));
-  }
-  for(const p of run){
-   if(sq(p.x,p.y)<.78*.78)serviced.add(id);
-   const u=Math.floor(2*p.x),v=Math.floor(2*p.y);
-   for(let i=u-1;i<=u+1;i++)for(let j=v-1;j<=v+1;j++){
-    const bucket=cells.get(i*1048576+j);
-    if(!bucket)continue;
-    for(const mark of bucket){
-     if(mark.id===id||links[id].has(mark.id)||sq(mark.x-p.x,mark.y-p.y)>.35*.35)continue;
-     links[mark.id].add(id);links[id].add(mark.id);
-    }
-   }
-   const key=u*1048576+v;
-   if(!cells.has(key))cells.set(key,[]);
-   cells.get(key).push({id,x:p.x,y:p.y});
-  }
-  const miles=[0];
-  for(let n=1;n<run.length;n++)miles.push(miles[n-1]+distance(run[n-1],run[n]));
-  return {id,path,run,miles,length:miles.at(-1)};
- });
- for(const id of serviced)for(const other of links[id])serviced.add(other);
- activeTunnels=tunnels.filter(r=>serviced.has(r.id));
+function planRoutes(){
+ roads=autoRoutes(live,roads,false);
+ const stations=live.filter(i=>i===center||c.buildings[i].k==='station');
+ activeTunnels=autoRoutes(stations,activeTunnels,true);
+ // Earlier cities keep their original tunnels and their exact bends.
+ for(const {path} of c.tunnels)if(path.length>1)activeTunnels.push(routeInfo(path,true));
+ const fleet=list=>list.filter(r=>r.length>1.04).sort((a,b)=>b.length-a.length);
+ const trains=fleet(activeTunnels).slice(0,5);
+ traffic=trains.concat(fleet(roads).slice(0,14-trains.length));
 }
 function network(sites){
- // Tunnel paths never change in place. A building edit can reuse the
- // crossings and entrances as long as every path is still in the same slot.
- const sameRoutes=sites&&tunnels.length===c.tunnels.length&&
-  tunnels.every((r,i)=>r.path===c.tunnels[i].path);
- const previous=sameRoutes?connections:null;
- if(!sameRoutes)connectTunnels();
- connected=new Set();live=[];spurs=[];connections=new Map();
- vicinity.clear();
+ const previous=sites?connections:null;
+ live=[];connections=new Map();vicinity.clear();
  for(const [i,b] of c.buildings.entries()){
   if(!b)continue;
-  // Cache a building in every neighboring sector. Pointer hit tests and
-  // pod occlusion then need only a single lookup, even far from the ship.
   const u=Math.floor(b.x/3),v=Math.floor(b.y/3);
   for(let x=u-1;x<=u+1;x++)for(let y=v-1;y<=v+1;y++){
    const key=x*1048576+y;
    if(!vicinity.has(key))vicinity.set(key,[]);
    vicinity.get(key).push(i);
   }
-  let info=previous?.get(i);
-  if(info?.building!==b){
-   const entry=i===center?{d:0}:closest(b,activeTunnels);
-   if(entry.d>accessRange)continue;
-   info={building:b,terrain:resource(b),spur:entry.d>.03?shortcut(entry.p,b,.19):null};
-  }else if(sites.some(p=>p&&sq(p.x-b.x,p.y-b.y)<=9)){
-   // A move can change bonuses at either end, even across a sector edge.
-   info={...info,dist:null};
+  live.push(i);
+  const old=previous?.get(i);
+  if(old?.building===b&&!sites.some(p=>p&&sq(p.x-b.x,p.y-b.y)<=9)){
+   connections.set(i,old);continue;
   }
-  connected.add(i);live.push(i);
-  if(info.spur)spurs.push(info.spur);
-  connections.set(i,info);
+  connections.set(i,{building:b,terrain:resource(b)});
  }
- // Adjacency only changes on layout edits. Avoid rebuilding it every month.
  for(const i of live){
   const info=connections.get(i);
   if(info.dist)continue;
   const p=info.building,dist={};
   for(const j of neighboring(p)){
-   if(j===i||!connected.has(j))continue;
+   if(j===i)continue;
    const b=c.buildings[j],d=sq(b.x-p.x,b.y-p.y);
    if(d<=9&&(dist[b.k]===undefined||dist[b.k]>d))dist[b.k]=d;
   }
   info.dist=dist;
  }
+ planRoutes();
+}
+function stationServes(p,b){
+ return factories.has(b.k)&&sq(b.x-p.x,b.y-p.y)<=stationRange**2;
+}
+function stationBonus(p){
+ const count=neighboring(p).filter(i=>stationServes(p,c.buildings[i])).length;
+ return count?count+' '+(count===1?'facility':'facilities')+' · 2× capacity':'Place near industry';
 }
 function near(i,k,r=2){return connections.get(i)?.dist[k]<=r*r}
 function lotBonus(p,k){
+ if(k==='station')return stationBonus(p);
  const ground=resource(p);
  if(k==='pump')return ground==='ice'?'Ice · full yield':'Brine · lower yield';
  if(k==='pit')return ground==='ore'?(has(6)?'Ore + rare metals':'Rich ore'):'Surface ore';
@@ -1036,10 +1027,11 @@ const dust=m=>m%39>=34;
 // growth, automatic extra floors, dust and any shipment already in transit.
 function output(state=c){
  const [, ,water,iron,sun]=sites[state.site];
- const s={sun:0,dust:0,firm:0,used:0,beds:0,jobs:0,mining:0,blocks:2,glass:0,rare:0,water:0,air:0,food:0,counts:{},enjoy:0,expand:[],surveys:[]};
+ const s={sun:0,dust:0,firm:0,used:0,beds:0,jobs:0,mining:0,blocks:2,glass:0,rare:0,water:0,air:0,food:0,counts:{},served:{},enjoy:0,expand:[],surveys:[]};
  for(const i of live){
   const b=state.buildings[i],{k,t}=b,d=types[k],ore=connections.get(i).terrain==='ore';
   s.counts[k]=(s.counts[k]||0)+1;
+  if(factories.has(k)&&near(i,'station',stationRange))s.served[k]=(s.served[k]||0)+1;
   if(k==='dig'&&b.age<b.duration)s.surveys.push(i);
   s.jobs+=(d.jobs||0)*t;
   if(k==='solar'){
@@ -1114,6 +1106,9 @@ function runLines(r,state,pop,commission){
  // facility, using only output left over after the running lines are fed.
  if(commission&&r.ratio===1&&r.products<goalGoods){
   const slots={...r.counts};
+  // A station delivers a second batch to each nearby plant. Overlapping
+  // stations cannot double up and each new design still needs a crew.
+  for(const k in r.served)if(slots[k])slots[k]+=r.served[k];
   let crews=Math.ceil(pop/12);
   function startNext(id,priority=false,limit=lineSize){
    const {plant,items}=lines[id];
@@ -1393,6 +1388,7 @@ function month(){
  for(const id of step.learned)showDiscovery(id);
  const before=prior.reduce((sum,n)=>sum+n,0),after=c.tooling.reduce((sum,n)=>sum+n,0);
  if(after>before){
+  celebrateProduct(prior);
   const first=[...benefits.keys()].find(key=>!isMade(key,prior)&&isMade(key,c.tooling));
   if(after===goalGoods)news('All '+goalGoods+' designs mastered');
   else if(!prior[chipLine]&&c.tooling[chipLine])news('First chips made on Mars');
@@ -1425,15 +1421,15 @@ function month(){
 }
 let lastEdit=null;
 function rememberEdit(id,charged){
- lastEdit={id,before:c.buildings[id],tunnels:c.tunnels.slice(),charged,month:c.month};
+ lastEdit={id,before:c.buildings[id],charged,month:c.month};
 }
 function undoEdit(){
  if(!lastEdit||c.due||panel)return;
- const {id,before,tunnels,charged}=lastEdit;
+ const {id,before,charged}=lastEdit;
  if(Object.keys(charged).some(k=>c[k]+charged[k]<0)){tell('Salvage already used');return}
  const after=c.buildings[id];
  if(id!=null)c.buildings[id]=before||null;
- c.tunnels=tunnels;pay(charged,-1);lastEdit=null;
+ pay(charged,-1);lastEdit=null;
  rebuild([before,after]);tell('Undone');
 }
 function footprint(p,k,id=-1){
@@ -1447,121 +1443,65 @@ function tunnelRate(){
  if(isMade('Tunnel borers'))return .5;
  return isMade('Hand drills') ? .75 : 1;
 }
-function tunnelBill(alloy,blocks){
- const rate=tunnelRate();
- return {alloy:Math.ceil(alloy*rate),blocks:Math.ceil(blocks*rate)};
-}
-const buildCost=k=>k==='tunnel'?tunnelBill(1,2):types[k]?.cost||{};
-function linkAt(p){
- const entry=closest(p,activeTunnels);
- if(entry.d<=accessRange)return {path:shortcut(entry.p,p),cost:{}};
- const end=between(entry.p,p,1-.54/entry.d);
- const span=entry.d-1;
- return {path:shortcut(entry.p,end),cost:tunnelBill(span*1.6,span*2)};
-}
+const buildCost=k=>k==='station'?scaleBill(types.station.cost,tunnelRate()):types[k]?.cost||{};
 function quote(p,k,id=-1){
  if(!validPoint(p))return {fail:'Choose a site'};
  if(footprint(p,k,id))return {fail:'Occupied'};
- const link=linkAt(p),price=addBill(link.cost,id>=0?{}:types[k].cost);
+ const price=id>=0?{}:buildCost(k);
  if(k==='dig'&&id<0&&!findSurvey(p))return {fail:'No unclaimed finds'};
- return {link,price,fail:need(price)};
+ return {price,fail:need(price)};
 }
 function rise(p){
  if(!reduced&&popEffects.length<18)popEffects.push({p,time:performance.now()});
  mark(p);
 }
+function celebrateProduct(prior){
+ if(reduced||photo||panel||!guide.hidden||popEffects.length>=18)return;
+ // A first batch or a complete line gets one wordless cue at its factory.
+ // Restoring a paused line doesn't earn the milestone a second time.
+ const id=c.tooling.findIndex((n,i)=>n>prior[i]&&stats.active[i]===n&&
+  (!prior[i]||n===lineSize));
+ if(id<0)return;
+ const slot=live.find(i=>c.buildings[i].k===lines[id].plant);
+ if(slot!=null)popEffects.push({p:c.buildings[slot],slot,id,done:c.tooling[id]===lineSize,time:performance.now()});
+}
 function rebuild(sites){
- const oldTunnels=tunnels,oldActive=activeTunnels,oldSpurs=spurs,oldService=connected;
+ const before=[...roads,...activeTunnels];
  network(sites);stats=report();
  if(!sites)changed=true;
  if(!changed){
   for(const p of sites)if(p)mark(p);
-  // A new tunnel can reconnect an entire neighborhood. Check both the old
-  // and new junctions, including homes that now have a shorter airlock.
-  if(tunnels!==oldTunnels){
-   const state=(all,active)=>{
-    const paths=new Map(all.map(r=>[r.path,false]));
-    for(const r of active)paths.set(r.path,true);
-    return paths;
-   };
-   const before=state(oldTunnels,oldActive),after=state(tunnels,activeTunnels);
-   for(const [path,open] of before)if(open!==after.get(path))for(const p of path)mark(p,.55);
-   for(const path of after.keys())if(!before.has(path))for(const p of path)mark(p,.55);
-   const doors=new Map(oldSpurs.map(path=>[path.at(-1),path[0]]));
-   for(const path of spurs){
-    const b=path.at(-1),p=doors.get(b);
-    if(!p||p.x!==path[0].x||p.y!==path[0].y)mark(b);
-    doors.delete(b);
-   }
-   for(const b of doors.keys())mark(b);
-   c.buildings.forEach((b,i)=>{if(b&&connected.has(i)!==oldService.has(i))mark(b)});
-  }
+  // A new nearest neighbor can replace an edge outside the edited lot.
+  const after=new Set([...roads,...activeTunnels]);
+  for(const route of before)if(!after.delete(route))for(const p of route.path)mark(p,.55);
+  for(const route of after)for(const p of route.path)mark(p,.55);
  }
  update();save();
 }
 function place(p,k=tool,id=-1){
- if(!c.founded||c.due||!types[k]||k==='tunnel'||k==='clear'||k==='pad'||!unlocked(k))return false;
+ if(!c.founded||c.due||!types[k]||k==='clear'||k==='pad'||!unlocked(k))return false;
  if(id>=0&&c.buildings[id]?.k!==k)return false;
- const {link,price,fail}=quote(p,k,id);
+ const {price,fail}=quote(p,k,id);
  if(fail){tell(fail);return false}
  let slot=id>=0?id:c.buildings.indexOf(null);
  if(slot<0)slot=c.buildings.length;
  rememberEdit(slot,price);
  const b=id>=0?{...c.buildings[id]}:{k,t:1,age:0};
+ if(k==='station'&&id<0)b.paid=price;
  if(k==='dig'&&id<0)Object.assign(b,findSurvey(p));
  Object.assign(b,{x:p.x,y:p.y});c.buildings[slot]=b;
- if(link.cost.alloy)c.tunnels.push({path:link.path,paid:link.cost});
  pay(price);rise(b);rebuild([lastEdit.before,b]);
  if(k==='dig'&&id<0)tell('Survey · '+b.duration+' months');
  else if(k==='studio'&&id<0)openSheet('earth');
  return true;
 }
-function demolish(id,tunnel=false){
- if(c.due||id==null||id<0||(!tunnel&&id===center))return false;
- if(tunnel?!c.tunnels[id]:!c.buildings[id])return false;
- const refund=salvage(tunnel?c.tunnels[id].paid:types[c.buildings[id].k].cost);
- rememberEdit(tunnel?null:id,scaleBill(refund,-1));
- if(tunnel)c.tunnels.splice(id,1);else c.buildings[id]=null;
+function refundFor(b){return salvage(b.k==='station'?b.paid:types[b.k].cost)}
+function demolish(id){
+ if(c.due||id==null||id===center||!c.buildings[id])return false;
+ const refund=refundFor(c.buildings[id]);
+ rememberEdit(id,scaleBill(refund,-1));
+ c.buildings[id]=null;
  pay(refund,-1);rebuild([lastEdit.before]);return true;
-}
-function tunnelQuote(points){
- if(!points.length||points.some(p=>!validPoint(p)))return {fail:'Choose a site'};
- const first=points[0],from=closest(first,activeTunnels);
- let path;
- if(points.length===1){
-  if(from.d<.24)return {fail:'Drag to extend'};
-  path=shortcut(from.p,first);
- }else{
-  path=soften(points);
-  if(points.length<=48)path=soften(soften(path));
-  if(from.d>.16)path=shortcut(from.p,first).slice(0,-1).concat(path);
-  else path[0]=from.p;
- }
- // Touch events can leave dozens of samples on a straight stretch. Keep
- // the bends and endpoints without storing subpixel changes in direction.
- if(path.length>12){
-  const line=[path[0]];
-  for(let i=1;i<path.length-1;i++){
-   const a=line.at(-1),b=path[i],c=path[i+1];
-   const ux=b.x-a.x,uy=b.y-a.y,vx=c.x-b.x,vy=c.y-b.y;
-   const d=sq(ux+vx,uy+vy);
-   if(d<.33*.33&&ux*vx+uy*vy>=0&&(ux*vy-uy*vx)**2<=.003**2*d)continue;
-   line.push(b);
-  }
-  line.push(path.at(-1));path=line;
- }
- const length=lengthOf(path);
- if(length<.2)return {fail:'Drag to extend'};
- // Tunnels are cheaper per unit than private access. Crossing a built tunnel
- // connects both paths and a second finger can cancel the whole preview.
- const paid=tunnelBill(length*.65,length*1.4);
- return {path,paid,fail:need(paid)};
-}
-function bore(points){
- if(c.due||!c.founded)return false;
- const {path,paid,fail}=tunnelQuote(points);
- if(fail){tell(fail);return false}
- rememberEdit(null,paid);c.tunnels.push({path,paid});pay(paid);rebuild([]);return true;
 }
 function upgrade(i){
  const b=c.buildings[i];
@@ -1590,6 +1530,7 @@ function heightOf(b){
  if(b.k==='home')return .46+.24*b.t;
  if(b.k==='pad')return c.founded?.77:1.35;
  if(b.k==='pit'||b.k==='solar')return .38+b.t*.11;
+ if(b.k==='station')return 1;
  if(b.k==='bay'||b.k==='fab'||b.k==='works'||b.k==='studio')return 1.06;
  return .72;
 }
@@ -1604,9 +1545,7 @@ function pick(p){
   const s=d<.34?d*.6:.25+sq((x-u)/unit,Math.max(0,(v-y)/unit-height,(y-v)/unit)*2);
   if(s<.49&&s<score){id=i;score=s}
  }
- if(id!==-1)return {id,tunnel:false,p};
- const near=closest(p,tunnels,false);
- return {id:near.d<.25?near.index:-1,tunnel:near.d<.25,p};
+ return {id,p};
 }
 let paintedUnit=0,paintedRotation=0,zoomUntil=0;
 let paintedLastFrame=false,slowUntil=0,coarse=false;
@@ -1887,23 +1826,36 @@ function settler(x,y,facing,trim,wave=false){
  oval('#85e8ff',1.36,-9,1.13,.59);
  g.restore();
 }
-// Keep a single portrait per line. The grid and recipes can use the original
-// canvas directly. A search with repeated matches needs smaller copies.
-const portraits=new Map();
+// One texture shared by the map, recipe cards and search results. Draw
+// one cell on a spare frame, or fill it on demand for an immediate tap.
+const portraitCanvas=document.createElement('canvas'),portraits=new Set();
+portraitCanvas.width=800;portraitCanvas.height=820;
+let nextPortrait=0,factoryArt=portraitCanvas;
 function portrait(id){
- let image=portraits.get(id);
- if(!image){
-  const old=g;
-  image=document.createElement('canvas');image.width=200;image.height=164;
-  image.setAttribute('aria-hidden','true');
-  g=image.getContext('2d');g.translate(100,94);g.scale(2.33,2.33);
-  g.lineCap=g.lineJoin='round';
-  oval('#040c2244',3,19,27,7);oval('#040c2255',1,18,21,5);
-  productModel(id);g=old;portraits.set(id,image);
- }
- return image;
+ if(portraits.has(id))return;
+ const old=g;
+ g=portraitCanvas.getContext('2d');g.save();
+ g.translate(id%4*200,Math.floor(id/4)*164);
+ g.beginPath();g.rect(0,0,200,164);g.clip();
+ g.translate(100,94);g.scale(2.33,2.33);g.lineCap=g.lineJoin='round';
+ oval('#040c2244',3,19,27,7);oval('#040c2255',1,18,21,5);
+ productModel(id);g.restore();g=old;portraits.add(id);
+ // The canvas is usable throughout decoding. Once the image is ready,
+ // let CSS display all 20 crops without allocating a canvas per button.
+ if(portraits.size===lines.length)portraitCanvas.toBlob(file=>{
+  if(!file)return;
+  const image=new Image(),url=URL.createObjectURL(file);
+  image.src=url;
+  image.decode().then(()=>{
+   sheet.style.setProperty('--factoryArt','url("'+url+'")');
+   factoryArt=image;portraitCanvas.width=portraitCanvas.height=0;
+  },()=>URL.revokeObjectURL(url));
+ });
 }
-let nextPortrait=0;
+function stampPortrait(ctx,id,x,y,w,h){
+ portrait(id);
+ ctx.drawImage(factoryArt,id%4*200,Math.floor(id/4)*164,200,164,x,y,w,h);
+}
 const jade=['#acffbe','#3dbe92','#196579'],lilac=['#e0c3ff','#9880e8','#4e4a94'],
  coral=['#ffab98','#f56d5a','#a73459'],snow=['#fffce5','#e1e6eb','#8aa5bb'];
 function productModel(id){
@@ -2078,8 +2030,25 @@ function building(k,t=1,variant=0,buried=c.founded){
   for(const x of [-33,33])cyl(x,-2,2.5,3,brass);
   return;
  }
- // Rounded footings keep each structure legible on a winding tunnel.
+ // Rounded footings keep the entrances clear of the road.
  cyl(0,1,k==='fab'?34:31,4,steel);
+  if(k==='station'){
+  // A low glazed concourse with twin descending platforms and a ring sign.
+  cyl(0,-3,30,3,enamel);
+  for(const x of [-12,12]){
+   box(x,4,13,9,steel);box(x,3,13,4,glass);
+   box(x,1,10,2,blue);box(x,8,8,5,enamel);
+   box(x,10,5,4,glass);line('#98f9ff',1.8,x-4,7,x,9,x+4,7);
+  }
+  for(const x of [-16,16])cyl(x,-8,3,12,steel);
+  cyl(0,-16,27,4,blue);cyl(0,-20,27,3,enamel);
+  oval('#225576',0,-24,19,8);oval('#61d7e4',0,-25,15,6);
+  line('#e1feff',1.8,-12,-26,-7,-29,1,-30);
+  line('#f7dfa0',2,0,-23,0,-41);
+  oval('#193748',0,-42,10,10);oval('#67f6e6',0,-42,8,8);oval('#174864',0,-42,4.6,4.6);
+  line('#fdfcee',2.4,-9,-42,9,-42);
+  return;
+ }
  if(k==='garden'||k==='park'){greenhouse(k==='park',t);return}
  if(k==='home'&&variant!==2){
   const trim=variant?blue:brass,n=1+t+(variant?0:1);
@@ -2317,18 +2286,10 @@ function sprite(key,draw,u=0,v=0,scale=1){
  }
  g.drawImage(sprites.get(key),u-x*scale,v-y*scale,w*scale,h*scale);
 }
-// An insulated shell over a recessed, illuminated transit bore. Short airlocks
-// use the same skin, with a narrower opening than a shared tunnel.
-function shell(small=false,dim=night){
- if(small)return [[10,'#974f43'],[8,'#ffddac'],[5.8,'#486679'],[3,dim?'#7bfbff':'#a8e9ed']];
+const roadStyle=[[13,'#975544'],[11,'#ffd5a3'],[8.6,'#655659'],[5.8,'#79666a']];
+function shell(dim=night){
  return [[19,'#884f44'],[16,'#fcddb0'],[12,'#456878'],[9,dim?'#238ea8':'#639caa'],
   [5,dim?'#90ffff':'#c8f5f3'],[3.6,'#415767','rib'],[1.8,'#fff2cf','inset']];
-}
-function tunnel(){
- const path=[[-36,5],[-29,-11],[-18,-18],[-5,-17],[10,-9],[20,-9],[30,-13],[36,-23]].map(([x,y])=>point(x,y));
- tubeLines([path],shell(false,false),(x,y)=>[x,y],48);
- oval('#52687e',-36,5,10,9);oval('#fff1cd',-36,4,9,8);
- oval('#28485f',-36,5,6,6);oval('#59ddf4',-37,5,3,3);
 }
 function boulder(x,y,w,h,p){
  g.save();g.translate(x,y);g.scale(w,h);
@@ -2535,9 +2496,7 @@ function paintMap(ctx,area,targets=[],inset=0){
   return a.l<=right&&a.r>=left&&a.t<=bottom&&a.b>=top;
  }
  const drawTubes=(lines,style)=>tubeLines(lines.filter(touches),style,onMap,unit);
- const open=new Set(activeTunnels.map(r=>r.id));
- drawTubes(tunnels.filter(r=>!open.has(r.id)).map(r=>r.path),[[16,'#804744'],[12,'#b96355'],[3,'#ffa07b','rib']]);
- drawTubes(spurs,preview?[[8,'#44617a'],[4,'#b6eced']]:shell(true));
+ drawTubes(roads.map(r=>r.path),preview?[[10,'#674f52']]:roadStyle);
  drawTubes(activeTunnels.map(r=>r.path),preview?[[16,'#eac798'],[13,'#466276'],[8,'#92dfe7']]:shell());
  if(!preview)for(const {path} of activeTunnels)for(const p of [path[0],path.at(-1)]){
   const [x,y]=onMap(p.x,p.y);
@@ -2567,16 +2526,13 @@ function paintMap(ctx,area,targets=[],inset=0){
   sprite(b.k+b.t+'-'+v+(c.founded?'b':''),()=>building(b.k,b.t,v));
   decorations(b.k);
   if(b.t>1)for(let a=0;a<b.t;a++)oval('#fffca2',-5+5*a,14,1.8,1.3);
-  if(!connected.has(i)){
-   oval('#9f3934',0,3,9,9);line('#ffe5a5',3,0,-2,0,4);oval('#fff5de',0,8,1.5,1.5);
-  }
   g.restore();
  }
  if(night){
   g.fillStyle='#12214885';g.fillRect(l-1,t-1,w+2,h+2);
   g.save();g.globalCompositeOperation='lighter';
   for(const {x,y,i,b} of visible){
-   if(!connected.has(i)||b.k==='solar')continue;
+   if(b.k==='solar')continue;
    glow(x,y-unit*.24,unit*.7,b.k==='garden'||b.k==='pump'?'#47ffe98e':'#ff924481');
    if(['market','works','board','fab','mill','bay','clinic'].includes(b.k)){
     for(let j=-2;j<=2;j++)oval('#ffd374',x+unit*j*.15,y-unit*(.06+Math.abs(j)*.08),1.5*z,1.4*z);
@@ -2587,31 +2543,51 @@ function paintMap(ctx,area,targets=[],inset=0){
  if(dust(c.month)){g.fillStyle='#f7984f49';g.fillRect(l-1,t-1,w+2,h+2)}
  g.restore();
 }
+function previewAccess(p,k,id){
+ const station=k==='station';
+ let nearest=Infinity,other;
+ for(const i of live){
+  if(i===id)continue;
+  const b=c.buildings[i];
+  if(station&&i!==center&&b.k!=='station')continue;
+  const d=sq(b.x-p.x,b.y-p.y);
+  if(d<nearest){other=b;nearest=d}
+ }
+ if(other){
+  const slot=id>=0?id:c.buildings.indexOf(null);
+  const reverse=slot>=0&&slot<c.buildings.indexOf(other);
+  const path=reverse?servicePath(p,other,station):servicePath(other,p,station);
+  tubeLines([path],station?shell():roadStyle);
+ }
+ if(station){
+  const [x,y]=project(p.x,p.y),r=unit*stationRange*Math.SQRT2;
+  oval('#52e5de20',x,y,r,r/2);
+  g.strokeStyle='#abfff1cc';g.lineWidth=1.6;g.stroke();
+  for(const j of neighboring(p)){
+   const b=c.buildings[j];
+   if(stationServes(p,b)){
+    const [u,v]=project(b.x,b.y);
+    oval('#69ffc844',u,v,unit*.72,unit*.36);g.stroke();
+   }
+  }
+ }
+}
 function previewLot(){
  const id=gesture?.moving??-1,k=id<0?tool:c.buildings[id]?.k;
  if(!hover||!k||c.due||photo||panel||gesture?.pan)return;
  const [x,y]=project(hover.x,hover.y);
  const z=unit/48;
  let message,invalid=false;
- if(k==='tunnel'){
-  const {fail,path,paid}=tunnelQuote(gesture?.points?.length?gesture.points:[hover]);
-  invalid=!!fail;
-  if(path)tubeLines([path],fail?[[18,'#ff906a'],[12,'#8e4540','rib']]:shell(false,true));
-  message=fail||costText(paid);
- }else if(k==='clear'){
+ if(k==='clear'){
   const a=pick(hover);
-  if(a.id<0||a.id===center&&!a.tunnel)return;
-  const b=a.tunnel?c.tunnels[a.id]:c.buildings[a.id];
-  if(a.tunnel)tubeLines([b.path],[[17,'#ff6a599e']]);
-  else{
-   const [u,v]=project(b.x,b.y);
-   oval('#ff545682',u,v,unit*.78,unit*.39);
-  }
-  message=costText(salvage(a.tunnel?b.paid:types[b.k].cost),'+')||'Clear';
+  if(a.id<=center)return;
+  const b=c.buildings[a.id],[u,v]=project(b.x,b.y);
+  oval('#ff545682',u,v,unit*.78,unit*.39);
+  message=costText(refundFor(b),'+')||'Clear';
  }else{
-  const {link,price,fail}=quote(hover,k,id);
+  const {fail}=quote(hover,k,id);
   invalid=!!fail;
-  if(link)tubeLines([link.path],shell(!link.cost.alloy,true));
+  if(!fail)previewAccess(hover,k,id);
   g.save();g.translate(x,y);g.scale(z,z);
   oval(fail?'#ac3641c7':'#59efa697',0,1,37,19);
   g.lineWidth=2.8;g.strokeStyle=fail?'#ffb693':'#e3ffbc';g.stroke();
@@ -2620,9 +2596,7 @@ function previewLot(){
   sprite(k+t+'-'+variant+'b',()=>building(k,t,variant));
   g.restore();
   const bonus=lotBonus(hover,k);
-  // The selected tool already shows its recipe. Only the extension varies by site.
-  const extra=link?.cost.alloy?costText(link.cost,'+'):'';
-  message=fail||[extra,bonus].filter(Boolean).join(' · ')||(id>=0?'Move':types[k].name);
+  message=fail||bonus||(id>=0?'Move':types[k].name);
  }
  g.save();
  g.font='700 12px system-ui';g.textAlign='center';g.textBaseline='middle';
@@ -2631,38 +2605,41 @@ function previewLot(){
  g.fillStyle='#101a2cee';g.beginPath();g.roundRect(u-w/2,v-14,w,28,11);g.fill();
  g.fillStyle=invalid?'#ffa48d':'#fff2c1';g.fillText(message,u,v,w-24);g.restore();
 }
+// Cap the fleet regardless of city size. Cars run automatically,
+// following the road in world space at a constant speed between stops.
 function transit(now){
- let index=0;
- const z=unit/48;
- for(const {run,miles,length} of activeTunnels){
-  if(length<.6)continue;
-  const pods=Math.ceil(length/7);
-  for(let n=0;n<pods;n++){
-   if(index>=14)return;
-   const pod=index++;
-   // Distance, rather than the number of points in the curve, sets speed.
-   const phase=(now*.0011/length+noise(pod)*.7+2*n/pods)%2;
-   const d=(1-Math.abs(1-phase))*length;
-   let i=1,j=run.length-1;
-   while(i<j){const mid=(i+j)>>1;if(miles[mid]<d)i=mid+1;else j=mid}
-   const p=between(run[i-1],run[i],(d-miles[i-1])/(miles[i]-miles[i-1]||1));
-   const [x,y]=project(p.x,p.y);
-   if(x<0||x>W||y<0||y>H)continue;
-   // Transit lights stay inside the bore and pass behind structures.
-   let covered=false;
-   for(const id of neighboring(p)){
-    const b=c.buildings[id];
-    const [u,v]=rotate(p.x-b.x,p.y-b.y),dx=u-v,dy=(u+v)*.5;
-    if(Math.abs(dx)<.59&&dy<.27&&dy> -heightOf(b)){covered=true;break}
-   }
-   if(covered)continue;
-   g.save();g.translate(x,y);g.scale(z,z);
-   const [u,v]=rotate(run[i].x-run[i-1].x,run[i].y-run[i-1].y);
-   g.rotate(Math.atan2((u+v)*.5,u-v));
-   if(night)glow(0,0,10,'#feee9fa0');
-   oval('#225977',0,0,6.2,2.7);oval('#ffbd56',0,0,5.2,1.9);
-   oval('#fffbea',phase<1?3:-3,0,2,1.4);g.restore();
+ const z=clamp(unit/48,.5,1.9);
+ for(const [index,r] of traffic.entries()){
+  const {path,miles,length,express}=r;
+  const phase=(now*(express ? .00155 : .00083)/length+noise(index+41)*2)%2;
+  const d=(1-Math.abs(1-phase))*length;
+  let i=1,j=path.length-1;
+  while(i<j){const mid=(i+j)>>1;if(miles[mid]<d)i=mid+1;else j=mid}
+  const a=path[i-1],b=path[i],p=between(a,b,(d-miles[i-1])/(miles[i]-miles[i-1]||1));
+  const [x,y]=project(p.x,p.y);
+  if(x< -20||x>W+20||y< -20||y>H+20)continue;
+  // Disappear into the garage or under a building at a crossing.
+  let covered=false;
+  for(const id of neighboring(p)){
+   const building=c.buildings[id];
+   const [u,v]=rotate(p.x-building.x,p.y-building.y),dx=u-v,dy=(u+v)*.5;
+   if(Math.abs(dx)<.57&&dy<.26&&dy> -heightOf(building)){covered=true;break}
   }
+  if(covered)continue;
+  const [u,v]=rotate(b.x-a.x,b.y-a.y),angle=Math.atan2((u+v)*.5,u-v)+(phase>=1?Math.PI:0);
+  g.save();g.translate(x,y);g.scale(z,z);
+  if(express){
+   g.rotate(angle);oval('#1c5067',0,0,7,3.3);oval('#ffc55f',0,0,5.8,2.3);oval('#fbffda',3,0,2,1.5);
+  }else{
+   oval('#4d322766',1,1.5,9,4.2);
+   g.rotate(angle);
+   for(const i of [-4,4])for(const j of [-3,3])oval('#283948',i,j,2.4,1.8);
+   g.fillStyle=index%3?'#fff3cc':'#ff9b4f';g.beginPath();g.roundRect(-7,-3.8,14,7.6,3);g.fill();
+   oval('#165478',.5,0,4.3,3.1);oval('#81dfec',1,-.5,2.7,1.6);
+   if(night)glow(9,0,9,'#fff3bdb0');
+   for(const j of [-2,2]){oval('#ff6440',-6,j,1,1);oval('#fbffed',6,j,1.5,1.1)}
+  }
+  g.restore();
  }
 }
 function showResources(){
@@ -2679,20 +2656,39 @@ function showResources(){
  g.lineWidth=Math.max(3,unit*.085);g.strokeStyle='#78343fcc';g.stroke();
  g.lineWidth=Math.max(1.5,unit*.043);g.strokeStyle=kind==='ice'?'#acffff':'#fff3ac';g.stroke();
 }
+function productBadge({p,slot,id,done,time},now){
+ if(panel||photo||gesture||c.buildings[slot]!==p||!stats.active[id])return;
+ const [x,y]=project(p.x,p.y),t=clamp((now-time)/1500,0,1);
+ const top=y-unit*heightOf(p)-5-14*t;
+ if(x<0||x>W||top<30||top>H+45)return;
+ const color=done?'#7ff2bc':'#ffce72';
+ g.save();g.translate(x,top);
+ const size=1-.3*Math.max(0,1-6*t)**2;
+ g.scale(size,size);g.globalAlpha=Math.min(1,t*9,(1-t)*5);
+ poly(color,-6,-9,0,0,6,-9);
+ oval(color,0,-25,21,21);oval('#13273d',0,-25,19,19);
+ stampPortrait(g,id,-19,-41,38,31);
+ if(done){
+  oval(color,15,-12,8,8);line('#102238',2,11,-12,14,-9,19,-15);
+ }
+ g.restore();
+}
 function overlay(now){
  g=front;g.clearRect(0,0,W,H);
  showResources();
  const z=unit/48;
+ transit(reduced?0:now);
  if(!reduced){
-  transit(now);
   for(const time of [landing,departure]){
    if(!time||now-time>2300)continue;
    const [x,y]=project(0,0),t=clamp((now-time)/2300,0,1),d=time===landing?1-t:t;
    g.save();g.translate(x+unit*.17,y-H*d*d);g.scale(z,z);
    glow(0,1,42,'#ffe574ce');poly('#ffdf7d',-6,0,0,32,6,0);rocket(0,-3,.84);g.restore();
   }
-  popEffects=popEffects.filter(e=>now-e.time<650);
-  for(const {p,time} of popEffects){
+  popEffects=popEffects.filter(e=>now-e.time<(e.id==null?650:1500));
+  for(const effect of popEffects){
+   if(effect.id!=null){productBadge(effect,now);continue}
+   const {p,time}=effect;
    const t=clamp((now-time)/650,0,1),[x,y]=project(p.x,p.y);
    g.globalAlpha=1-t;g.beginPath();g.ellipse(x,y,unit*(.7+t),unit*(.35+t*.5),0,0,tau);
    g.strokeStyle='#ffef9a';g.lineWidth=3;g.stroke();g.globalAlpha=1;
@@ -2725,7 +2721,9 @@ function rateText(k){
  return signed(stats[k])+' / mo';
 }
 let selectedLine=0,selectedItem=-1,lookup='',trail=[];
-const tileArt=id=>'<canvas aria-hidden="true" data-art="'+id+'" width="82" height="67"></canvas>';
+const tileArt=id=>factoryArt===portraitCanvas?
+ '<canvas class="goodsArt" aria-hidden="true" data-art="'+id+'" width="176" height="144"></canvas>':
+ '<i class="goodsArt" aria-hidden="true" data-art="'+id+'" style="background-position:'+id%4*100/3+'% '+Math.floor(id/4)*25+'%"></i>';
 const backButton=(action='products')=>'<button aria-label="Back" data-do="'+action+'" class="round back">'+icon('arrow')+'</button>';
 const closeButton=()=>btn('close',icon('close'),'round');
 const catalogLink=()=>btn('products','<span class="row spread">Made on Mars<b>'+stats.products+' / '+goalGoods+' '+icon('arrow')+'</b></span>'+track(stats.products,goalGoods),'catalog');
@@ -2778,7 +2776,10 @@ function updateProducts(){
 function searchResults(){
  const text=lookup.trim().toLowerCase();
  let hits=Array.from(goods.values()).filter(p=>p.title.toLowerCase().includes(text));
- if(text)hits.sort((a,b)=>Number(!a.title.toLowerCase().startsWith(text))-Number(!b.title.toLowerCase().startsWith(text)));
+ if(text){
+  const rank=p=>p.title.toLowerCase().startsWith(text)?p.title.length:Infinity;
+  hits.sort((a,b)=>rank(a)-rank(b));
+ }
  const page=hits.slice(0,30);
  return page.map(p=>btn(partAction(p),tileArt(p.line)+'<b>'+p.title+'</b>'+el('span',stats.active[p.line]>p.index?'mint':'',lines[p.line].name)+icon('arrow'),'partResult')).join('')+
   (hits.length>page.length?note('First '+page.length+' of '+hits.length):hits.length?'':note('No matches'));
@@ -2787,10 +2788,8 @@ function searchPanel(){
  return '<header class="row">'+backButton()+'<input id="goodsQuery" type="search" autocomplete="off" spellcheck="false" placeholder="Search '+goalGoods+' goods" aria-label="Search goods">'+closeButton()+'</header><div id="goodsResults">'+searchResults()+'</div>';
 }
 function paintIcons(root){
- for(const canvas of root.querySelectorAll('[data-art]')){
-  const image=portrait(+canvas.dataset.art);
-  if(!image.isConnected)canvas.replaceWith(image);
-  else canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+ for(const canvas of root.querySelectorAll('canvas[data-art]')){
+  stampPortrait(canvas.getContext('2d'),+canvas.dataset.art,0,0,canvas.width,canvas.height);
  }
 }
 function openLine(id,index=-1){
@@ -2898,13 +2897,13 @@ function dock(){
  const v=c.known.join('-')+night;
  if(v!==dockVersion){
   dockVersion=v;
-  const tools=['tunnel','solar','pit','pump','home','works','kiln','garden','air','chem','market','park','studio','lab','shop','mill','clinic','board','fab','bay','core','dig','clear'].filter(unlocked);
+  const tools=['station','solar','pit','pump','home','works','kiln','garden','air','chem','market','park','studio','lab','shop','mill','clinic','board','fab','bay','core','dig','clear'].filter(unlocked);
   $('dock').innerHTML=tools.map(k=>'<button class="build" data-tool="'+k+'" aria-label="'+types[k].name+'">'+
   (k==='clear'?icon('clear'):'<canvas width="124" height="92"></canvas>')+'<span>'+types[k].name+'</span>'+'<small>'+(k==='clear'?'½':Object.keys(types[k].cost).map(key=>'<i style="color:'+stocks[key].color+'">'+icon(stocks[key].icon)+'</i>').join(''))+'</small>'+'</button>').join('');
   for(const b of $('dock').children){
    const k=b.dataset.tool;if(k==='clear')continue;
    g=b.firstChild.getContext('2d');g.translate(62,64);g.scale(1.2,1.2);g.lineJoin=g.lineCap='round';
-   if(k==='tunnel')tunnel();else building(k);
+   building(k);
   }
  }
  for(const b of $('dock').children){
@@ -2962,7 +2961,7 @@ function updateTools(){
  $('action').classList.toggle('tool',!!tool);
  if(tool){
   const cost=buildCost(tool),miss=shortage(cost);
-  const tip=tool==='tunnel'&&tunnelRate()<1?'Bore · −'+(100-100*tunnelRate())+'%':
+  const tip=tool==='station'&&tunnelRate()<1?'Station · −'+(100-100*tunnelRate())+'%':
    tool==='dig'&&isMade('Survey drones')?'Drones · 2× faster surveys':types[tool].tip;
   const msg=miss?need(cost):tip.replace(/\.$/,'');
   $('hint').innerHTML=(tool==='clear'?'':tokens(cost,true))+'<span class="'+(miss?'bad':'')+'">'+msg+'</span>';
@@ -3160,21 +3159,16 @@ function revealTech(){
  else if(node.bottom>bottom)sheet.scrollTop+=node.bottom-bottom;
 }
 function inspect(){
- const {p,id,tunnel}=selection;
- if(tunnel){
-  const name=activeTunnels.some(r=>r.id===id)?'Connected':'Offline';
-  return header(name,'Tunnel')+btn('remove','Clear '+tokens(salvage(c.tunnels[id].paid)),'secondary warning');
- }
+ const {p,id}=selection;
  const b=c.buildings[id],k=b?.k,t=resource(p);
  if(!b){
-  const key=t==='ice'?'pump':t==='ore'?'pit':t.startsWith('find')?'dig':'tunnel';
-  const price=key==='tunnel'?tunnelQuote([p]).paid:quote(p,key).price;
+  const key=t==='ice'?'pump':t==='ore'?'pit':t.startsWith('find')?'dig':'station';
   return header('Terrain',t.startsWith('find')?'Gold marker':({sand:'Open ground',ore:'Iron ore',ice:'Buried ice',rock:'Rock face'})[t])+
-   (unlocked(key)?btn('here'+key,types[key].name+(price?' '+tokens(price,true):''),'primary'):btn('build'+key,names[needs[key]],'primary'))+
-   (key!=='tunnel'?btn('heretunnel','Extend tunnel'):'');
+   (unlocked(key)?btn('here'+key,types[key].name+' '+tokens(buildCost(key),true),'primary'):btn('build'+key,names[needs[key]],'primary'))+
+   (key!=='station'?btn('herestation','Station '+tokens(buildCost('station'),true)):'');
  }
  const d=types[k],level=b.t,bonus=lotBonus(b,k);
- return header(connected.has(id)?'Connected':'Offline · Needs tunnel',d.name+(level>1?' · '+level:''))+
+ return header(k==='station'?'Express link':factories.has(k)&&near(id,'station',stationRange)?'Station · 2× slots':'Connected',d.name+(level>1?' · '+level:''))+
   note(d.tip)+(bonus?el('p','mint',bonus):'')+
   (d.jobs?card(pair('Jobs',d.jobs*level)+pair('Power',signed(k==='core'?40:k==='pad'?4:-d.w*level))):'')+
   (k==='dig'?note(finds[b.sample]+' · '+b.age+' / '+b.duration):'')+
@@ -3182,14 +3176,14 @@ function inspect(){
   lines.map(({plant,name},i)=>plant===k?btn(lineAction(i),name+' · '+stats.active[i]+' / '+lineSize+icon('arrow')):'').join('')+
   (['dig','studio'].includes(k)?btn('earth','Earth projects'):'')+
   (canGrow(b)?btn('upgrade','Upgrade '+tokens(upgradePrice(id),true),'primary',!!shortage(upgradePrice(id))):'')+
-  (k!=='pad'?btn('remove','Clear '+tokens(salvage(d.cost)),'secondary warning')+note('Drag to move'):'');
+  (k!=='pad'?btn('remove','Clear '+tokens(refundFor(b)),'secondary warning')+note('Drag to move'):'');
 }
 function menu(){
  return header(storageOK?'Autosave':'Saving unavailable',siteName)+
   (protectedSave?note('This save could not open. Restart to replace it.'):'')+btn('guide','Illustrated guide')+
   (c.founded?catalogLink()+btn('tech','Research')+btn('earth','Earth projects'):'')+
   (c.originalWin?note('✓ Independent under the original charter'):'')+
-  card(note('Drag land to pan · Pinch to zoom')+note('Drag buildings to move · Draw curved tunnels'))+
+  card(note('Drag land to pan · Pinch to zoom')+note('Place stations · Roads and tunnels auto-link'))+
   c.history.map(([date,text])=>entry(text,date,'')).join('')+
   (window.webkit?.messageHandlers?.closeCity?btn('exit','Landing sites'):sites.map(([id,n],i)=>i===siteIndex?'':btn('site'+i,n)).join(''))+
   (c.founded||protectedSave?btn('reset','Restart '+siteName,'secondary warning'):'');
@@ -3268,12 +3262,12 @@ sheet.addEventListener('click',e=>{
   offer(a.slice(5));
  }else if(a.startsWith('here')){
   const k=a.slice(4),p=selection.p;
-  hideSheet();if(k==='tunnel')bore([p]);else place(p,k);
+  hideSheet();place(p,k);
  }else if(a==='send')sendFind();
  else if(a.startsWith('show')){
   const id=Number(a.slice(4));if(id!==c.program){c.program=id;c.show=0;save();update()}
  }else if(a==='remove'){
-  hideSheet();demolish(selection.id,selection.tunnel);choose('');
+  hideSheet();demolish(selection.id);choose('');
  }else if(a==='upgrade'){upgrade(selection.id);hideSheet()}
  else if(a==='exit'){save();window.webkit.messageHandlers.closeCity.postMessage('close')}
  else if(a.startsWith('site')){save();location.hash=sites[+a.slice(4)][0];location.reload()}
@@ -3394,10 +3388,9 @@ function cancelGesture(){
 function tapLot(p){
  if(photo||c.due||panel)return;
  const item=pick(p);
- if(!c.founded){if(item.id===center&&!item.tunnel)settle();else tell('Bury Starship to settle');return}
- if(tool==='tunnel'){bore([p]);return}
+ if(!c.founded){if(item.id===center)settle();else tell('Bury Starship to settle');return}
  if(tool==='clear'){
-  if(!demolish(item.id,item.tunnel))tell(item.id===center?'Home base':'Select a tunnel or building');
+  if(!demolish(item.id))tell(item.id===center?'Home base':'Select a building');
   return;
  }
  if(tool){place(p);return}
@@ -3418,7 +3411,7 @@ action.onpointerdown=e=>{
  pointers.set(e.pointerId,[x,y]);
  if(pointers.size===1){
   const p=hit(x,y),item=pick(p),pan=e.button!==0||e.shiftKey||photo;
-  const move=!tool&&!pan&&!item.tunnel&&item.id>center;
+  const move=!tool&&!pan&&item.id>center;
   gesture={x,y,anchor:[p.x,p.y],drag:false,pan,start:p,candidate:move?item.id:-1};
   hover=p;
  }else if(pointers.size===2)startPinch();
@@ -3443,11 +3436,7 @@ action.onpointermove=e=>{
  }
  if(!gesture.drag&&Math.hypot(x-gesture.x,y-gesture.y)<6)return;
  if(!gesture.drag&&gesture.candidate>=0)gesture.moving=gesture.candidate;
- if(tool==='tunnel'&&!gesture.pan){
-  if(!gesture.drag)gesture.points=[gesture.start];
-  hover=hit(x,y);
-  if(distance(gesture.points.at(-1),hover)>.13)gesture.points.push(hover);
- }else if(!gesture.pan&&(gesture.moving!=null||tool&&tool!=='clear'))hover=position(x,y);
+ if(!gesture.pan&&(gesture.moving!=null||tool&&tool!=='clear'))hover=position(x,y);
  else{panTo(...gesture.anchor,x,y);hover=null;gesture.pan=true}
  gesture.drag=true;
 };
@@ -3463,10 +3452,7 @@ function release(e){
  cancelGesture();
  if(e.type!=='pointerup'||panel||c.due||!pending||pending.pan)return;
  if(!pending.drag){tapLot(p);return}
- if(pending.points){
-  if(distance(pending.points.at(-1),p)>.015)pending.points.push(p);
-  bore(pending.points);
- }else if(pending.moving!=null)place(p,c.buildings[pending.moving]?.k,pending.moving);
+ if(pending.moving!=null)place(p,c.buildings[pending.moving]?.k,pending.moving);
  else if(tool&&tool!=='clear')place(p);
 }
 action.onpointerup=action.onpointercancel=action.onlostpointercapture=release;
@@ -3510,7 +3496,7 @@ function animate(now){
   if(coarse||unit>paintedUnit*1.14||unit<paintedUnit*.8)sharpen();
   else zoomUntil=0;
  }
- if(guide.hidden&&(changed||moved||preparing||lastHover!==hover||(!reduced&&!c.due&&c.founded&&(popEffects.length||activeTunnels.length||now<Math.max(landing,departure)+2400)&&now-lastPaint>=32))){
+ if(guide.hidden&&(changed||moved||preparing||lastHover!==hover||(!reduced&&!c.due&&c.founded&&(popEffects.length||traffic.length||now<Math.max(landing,departure)+2400)&&now-lastPaint>=32))){
   if((moved||preparing)&&!changed)shiftTerrain();
   if(changed)scenery();
   if(edits){
@@ -3561,7 +3547,7 @@ function fieldGuide(page){
  function model(k,x,y,z,t=1,buried=true){
   g.save();g.translate(x,y);g.scale(z,z);
   oval('#050b18a8',6,5,44,16);
-  if(k==='tunnel')tunnel();else building(k,t,0,buried);
+  building(k,t,0,buried);
   g.restore();
  }
  function plate(k,x,y,z,t=1,buried=true){
@@ -3576,7 +3562,7 @@ function fieldGuide(page){
   g.save();g.translate(x,y);g.scale(z,z);
   oval('#923f39',0,9,229,110);
   oval('#e58655',0,0,230,109);
-  for(const [width,color,band] of shell(false,false)){
+  for(const [width,color,band] of shell(false)){
    g.lineCap=band?'butt':'round';g.setLineDash(band?[2,12]:[]);
    g.beginPath();g.moveTo(-178,29);g.bezierCurveTo(-160,-64,-99,-58,13,-18);
    g.bezierCurveTo(73,6,110,-80,174,-15);g.bezierCurveTo(217,37,20,94,-50,49);
@@ -3606,7 +3592,7 @@ function fieldGuide(page){
   text('Bury the hull',391,356,23,white,750,'center');
   line('#ffffff20',2,536,208,536,357);
   text('8 SETTLERS    /    12 BUNKS    /    4 POWER',589,220,20,amber,800);
-  for(const [i,k] of ['tunnel','solar','dig'].entries()){
+  for(const [i,k] of ['station','solar','dig'].entries()){
    const x=682+i*212;model(k,x,295,1.3);
    text(types[k].name,x,352,22,white,700,'center');
   }
@@ -3703,7 +3689,7 @@ function fieldGuide(page){
    }
   }
   text('SINGLE LEVEL',60,1475,22,amber,800);
-  ['tunnel','dig','park','studio','lab','core','shop','kiln','chem','board','fab','mill','clinic','bay'].forEach((k,i)=>{
+  ['station','dig','park','studio','lab','core','shop','kiln','chem','board','fab','mill','clinic','bay'].forEach((k,i)=>{
    const x=i>=10?290+(i-10)*247:166+i%5*247,y=1510+Math.floor(i/5)*175;
    panelBox(x-112,y,224,171,18,'#20364b');
    model(k,x,y+77,1.13);text(types[k].name,x,y+115,23,white,700,'center');

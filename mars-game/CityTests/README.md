@@ -28,7 +28,7 @@ stateDiagram-v2
 
 The browser checks exercise the opening, reload, spending limit, flight, excess settlers, both kinds of pass, the independence trial and a manual stop after independence. The new game run starts with the standard ship. Only its clock is advanced. The 144 forecast checks vary site, date, population, filters, chips and cargo. They compare shortages, population, supplies, filters, chips, all five material balances, fractional output and tooling against actual play.
 
-Construction checks cover material shortages, tunnel extensions, crossings, upgrades, salvage and undo. Three earlier save formats migrate to version 4. WebKit requests glass and polymers on the same flight and checks delivery and production priority after reloading.
+Construction checks cover free roads, automatic tunnels, moving stations, overlapping service areas, upgrades, salvage and undo. The 397-building test includes 30 stations and limits visible traffic to 14 vehicles. Three earlier save formats migrate to version 4. WebKit requests glass and polymers on the same flight and checks delivery and production priority after reloading.
 
 The chart omits support changes, broadcast selection and resuming a delivery after independence. Those deliveries follow the same six-month rule. Time keeps running in menus and during flight. A mandatory request pauses the clock and cancels any unfinished gesture.
 
@@ -71,4 +71,4 @@ Chrome reports intervals between animation frames with 4× CPU throttling. It re
 
 The phone also visits a half-finished settlement, opens the production grid, advances a month, inspects chips and switches between two cargo types. The log separates time spent handling each action from frame intervals and map painting. Physical phones still need device profiling.
 
-The pixel check compares edits against a fresh drawing of each visible surface, including tunnels and buildings that cross the edge of the cache. It also interrupts a zoom with a pan and verifies that the final image uses the new camera position.
+The pixel check compares edits against a fresh drawing of each visible surface, including roads, tunnels and buildings that cross the edge of the cache. It also interrupts a zoom with a pan and verifies that the final image uses the new camera position.

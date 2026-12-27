@@ -129,6 +129,19 @@ try{
   await tap('[data-cam=plus]');await tap('[data-cam=turn]');
   assert(await phone.evaluate(()=>cam.rot===1&&cam.z>1));
   await tap('[data-cam=focus]');
+  const blueprint=await phone.evaluate(()=>({
+    tech:tech.map(([name,,parents])=>[name,parents]),materials:materialKeys.length,goods:goalGoods
+  }));
+  await phone.goto(pathToFileURL('Docs/Proposals.html').href);
+  await phone.evaluate(()=>{navigate(4);check(2)});
+  assert.deepEqual(await phone.evaluate(()=>allTech.map(([,name],id)=>[name,requires[id]])),blueprint.tech);
+  assert.equal(await phone.locator('#localSources button').count(),blueprint.materials);
+  assert((await phone.locator('#track').innerText()).includes(blueprint.goods+' / '+blueprint.goods));
+  await snap(phone,'study-goal');
+  await tap('#localSources [data-step="4"]');
+  assert.match(await phone.locator('#pair').innerText(),/Chips/);
+  assert.match(await phone.locator('#pair').innerText(),/Silicon wafers/);
+  await snap(phone,'study-chips');
   await phone.close();
   console.log('Phone opening, free placement, pinch cancellation, live planning, frozen window, reload and shipment passed');
 
@@ -359,7 +372,15 @@ try{
       check(Object.keys(item.bill).length&&Object.entries(item.bill).every(([k,n])=>materialKeys.includes(k)&&n>0),'bad recipe '+item.title);
       check(item.parts.every(p=>p.line<item.line),'circular part '+item.title);
     }
+    for(const order of [defaultOrder,...queues]){
+      check(new Set(order).size===20&&order.length===20,'missing or repeated line');
+      check(order.every((id,i)=>lines[id].inputs.every(other=>order.indexOf(other)<i)),'supplier scheduled too late');
+    }
     check(!stats.healthy&&stats.products===0&&stats.spares===15,'the buildings alone cannot win');
+    const tunnelRoute=[point(0,0),point(10,0)];
+    const tunnelBase=tunnelQuote(tunnelRoute).paid;
+    const sample=terrainPoint(c.terrain.indexOf('find0'));
+    check(findSurvey(sample).duration===4&&tunnelRate()===1,'early equipment');
     const single={...c,focusLine:1,tooling:c.tooling.slice(),remainder:c.remainder.slice(),pop:8};
     const lone={...output(),jobs:8,counts:{shop:1}};
     const first=capacity(lone,8,0,single,true);consume(single,first);
@@ -375,6 +396,11 @@ try{
     c.tooling[19]=25;rebuild();
     check(stats.healthy,'late city '+JSON.stringify(stats));
     check(materialKeys.every(k=>stats[k]>0),'missing output');
+    check(findSurvey(sample).duration===2&&tunnelRate()===.5,'local equipment');
+    const quote=tunnelQuote(tunnelRoute).paid,originalStock=stock();
+    check(quote.blocks===7&&quote.alloy===4&&tunnelBase.blocks===14,'tunnel borer price');
+    check(bore(tunnelRoute)&&c.tunnels.at(-1).paid.alloy===quote.alloy,'borer payment');
+    undoEdit();check(stock()===originalStock,'borer undo');
     const weak=capacity({...output(),rare:2},120,34);
     check(!weak.healthy&&weak.products<500&&weak.spares>0,'rare metal stock hides insufficient mining');
     const remoteKiln=capacity({...output(),glass:2},120,34);
@@ -399,6 +425,8 @@ try{
     for(const machine of ['mill','clinic','bay','lab','board','works','shop']){
       const i=c.buildings.findIndex(b=>b?.k===machine);
       demolish(i);check(stats.products<500&&!stats.healthy&&stats.spares>0,'missing '+machine);
+      if(machine==='bay')check(tunnelRate()===.75&&findSurvey(sample).duration===4,'equipment still active');
+      if(machine==='shop')check(tunnelRate()===1,'drill rebate without tools');
       if(['lab','board','works','shop'].includes(machine))check(!stats.chipsLocal,'missing chip supplier '+machine);
       undoEdit();check(stats.products===500,'restore '+machine);
     }
@@ -431,6 +459,22 @@ try{
     return [c.pop,c.known.length];
   });
   console.log('Late city',data);
+  // Move the kiln away from ore. Three linked production lines must go
+  // offline even while imported glass is sitting in the warehouse.
+  const blocked=await p.evaluate(()=>{
+    const kiln=c.buildings.findIndex(b=>b?.k==='kiln');
+    if(!place(point(3.81,1.67),'kiln',kiln))throw Error('Cannot move kiln');
+    openSheet('products');
+    return [stats.products,stats.gross.glass,c.glass>0];
+  });
+  assert.deepEqual(blocked,[425,200,true]);
+  assert.equal(await p.locator('.lineCard.paused').count(),3);
+  await snap(p,'bottleneck');
+  await p.locator('[data-do=line17]').click();
+  assert.match(await p.locator('.fixLine').innerText(),/More glass/);
+  await p.locator('[data-do=close]').click();
+  await p.locator('[data-cam=undo]').click();
+  assert.equal(await p.evaluate(()=>stats.products),500);
   await p.evaluate(()=>{tool='';$('toast').hidden=true;update();changed=true;cam.z=.95;scaleMap()});
   await p.waitForFunction(()=>!popEffects.length);
   await snap(p,'city');
@@ -474,6 +518,7 @@ try{
   const fresh=await player(1200,820);
   const run=await fresh.evaluate(()=>{
     const history=[];
+    let midway;
     const album=document.createElement('canvas');
     album.width=1640;album.height=1250;
     const ink=album.getContext('2d');
@@ -512,6 +557,7 @@ try{
         request(false);requests++;
       }
       month();
+      if(!midway&&stats.products>=250&&!c.due)midway=JSON.stringify(c);
       check(!c.shortage,'missing '+c.shortage);
     }
     function build(k,x,y){
@@ -583,10 +629,11 @@ try{
     check(c.shows.length>0&&c.sent.length>0,'Earth support');
     check(panel==='won','missing independence view');
     capture(3,'Independence',.94);
-    return {album:album.toDataURL().split(',')[1],requests,history,products:stats.products,months:c.month,residents:c.pop};
+    return {album:album.toDataURL().split(',')[1],midway,requests,history,products:stats.products,months:c.month,residents:c.pop};
   });
   writeFileSync('gallery/journey.png',Buffer.from(run.album,'base64'));
-  delete run.album;
+  const midway=run.midway;
+  delete run.album;delete run.midway;
   console.log('Single ship to independence',JSON.stringify(run));
   await fresh.waitForFunction(()=>!popEffects.length&&performance.now()>Math.max(landing,departure)+2300);
   assert(await fresh.locator('#hud').isHidden());
@@ -597,6 +644,35 @@ try{
   await fresh.evaluate(()=>openSheet('earth'));
   await snap(fresh,'broadcasts');
   await fresh.evaluate(()=>hideSheet());
+  // Selecting a tool changes no production or shipment. Even a partially
+  // supplied city should do zero forecast work while browsing the dock.
+  const progress=await player(375,667,1,midway);
+  const swipe=await progress.context().newCDPSession(progress);
+  const trayPoint=(type,x)=>swipe.send('Input.dispatchTouchEvent',{type,touchPoints:x?[{x,y:610,id:1}]:[]});
+  await trayPoint('touchStart',289);
+  for(const x of [265,235,205,175,145,115,85])await trayPoint('touchMove',x);
+  await trayPoint('touchEnd');
+  await progress.waitForFunction(()=>tray.scrollLeft>10);
+  assert.equal(await progress.evaluate(()=>tool),'');
+  assert(await progress.evaluate(()=>{
+    const normal=forecast;
+    let calls=0;
+    forecast=(...args)=>{calls++;return normal(...args)};
+    choose('solar');choose('pump');choose('');
+    forecast=normal;
+    return calls===0&&stats.products>=250&&stats.products<500;
+  }));
+  await progress.locator('[aria-label="Materials"]').tap();
+  await progress.locator('.catalog').tap();
+  await snap(progress,'midway');
+  assert(await progress.evaluate(()=>{
+    const art=sheet.querySelector('.lineCard canvas');
+    month();
+    return panel==='products'&&art===sheet.querySelector('.lineCard canvas')&&
+      $('goodsTotal').textContent===stats.products+' / 500'&&
+      Array.from(sheet.querySelectorAll('.lineCard')).every((b,i)=>+b.dataset.count===stats.active[i]);
+  }));
+  await progress.close();
   await fresh.evaluate(()=>{$('toast').hidden=true;recenter();update()});
   await snap(fresh,'settlement');
   await fresh.getByRole('button',{name:'Materials',exact:true}).click();

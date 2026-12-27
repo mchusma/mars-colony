@@ -20,17 +20,50 @@ stateDiagram-v2
     Ask --> Ship : Request within budget
     Ship --> City : Land six months later
     Ship --> City : Land with too few beds [excess settlers return]
-    City --> Free : 120 people and all needs local for 26 months
+    City --> Free : 120 people, 500 goods and all needs local for 26 months
     Free --> Free : Next window passes
     Free --> Ask : Player requests a stop
     Ask --> Free : Independent city passes
 ```
 
-The browser checks exercise the opening, reload, spending limit, flight, excess settlers, both kinds of pass, the independence trial and a manual stop after independence. The new game run starts with the standard ship. Only its clock is advanced. The separate forecast checks vary site, date, population, filters, chips and cargo. They compare the first shortage, population, supplies, filters and all six material balances against actual play.
+The browser checks exercise the opening, reload, spending limit, flight, excess settlers, both kinds of pass, the independence trial and a manual stop after independence. The new game run starts with the standard ship. Only its clock is advanced. The 144 forecast checks vary site, date, population, filters, chips and cargo. They compare shortages, population, supplies, filters, chips, all five material balances, fractional output and tooling against actual play.
 
-Construction checks cover material shortages, tunnel extensions, crossings, upgrades, salvage and undo. Two earlier save formats keep their routes and flight orders. WebKit requests glass and polymers on the same flight and checks delivery after reloading.
+Construction checks cover material shortages, tunnel extensions, crossings, upgrades, salvage and undo. Three earlier save formats migrate to version 4. WebKit requests glass and polymers on the same flight and checks delivery and production priority after reloading.
 
 The chart omits support changes, broadcast selection and resuming a delivery after independence. Those deliveries follow the same six-month rule. Time keeps running in menus and during flight. A mandatory request pauses the clock and cancels any unfinished gesture.
+
+## Production and independence
+
+```mermaid
+stateDiagram-v2
+    state "Imported parts" as Imports
+    state "Waiting for a crew" as Queue
+    state "Local production" as Making
+    state "Paused" as Paused
+    state "500 goods" as All
+    state "26 months without imports" as Trial
+    state "Request resupply" as Window
+    state "Independent" as Win
+    [*] --> Imports
+    Imports --> Queue : Player connects a facility and its suppliers
+    Queue --> Making : Crew starts a design [power and inputs available]
+    Making --> Queue : Next design waits for a crew
+    Making --> Paused : Power, plant, part or material lost
+    Paused --> Making : Player restores supply
+    Making --> All : Last design starts
+    All --> Trial : Month ends [120 residents, dust covered, no ship]
+    Trial --> All : Ship requested or arrives
+    Trial --> All : Needs fall short through dust
+    Trial --> Paused : A line stops
+    Trial --> Win : Month 26 ends
+    Trial --> Window : Month 26 ends on a manual stop
+    Window --> Win : Player answers the request
+    Win --> Win : Keep building
+```
+
+The tests check a one-crew priority change, 499 versus 500 active products, an interruption in month 26, a simultaneous launch decision and a saved celebration. The chart combines the 20 production queues and omits partial batches. The engine keeps material amounts in hundredths until whole units reach the warehouse.
+
+The catalog check requires 500 unique names, positive material bills and components supplied by earlier lines. Every priority order must preserve those dependencies. Air filters and chips have separate reserves. For other missing goods the monthly supplies charge is `ceil(missing × residents / (498 × 8))`.
 
 ## Reading the motion report
 

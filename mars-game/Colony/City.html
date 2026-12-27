@@ -313,8 +313,11 @@ h3{font-size:16px;letter-spacing:-.02em}p{color:#c8d6e9;font-weight:500;line-hei
 .lineCard{position:relative;display:grid;justify-items:center;align-content:center;gap:3px;padding:5px 0 8px;border-radius:13px;border:1px solid #a1d9ff25;background:radial-gradient(ellipse at 50% 36%,#344d68aa,#23344888 88%)}
 .lineCard.running{background:radial-gradient(ellipse at 50% 36%,#39526e,#183d4c);border-color:#51bfdf80}
 .lineCard.complete{background:radial-gradient(ellipse at 50% 33%,#2f645d,#1c3844);border-color:#7bedbc66}
+.lineCard.paused{background:radial-gradient(ellipse at 50% 33%,#6c4946,#39303e);border-color:#ff9b7085}
+.lineCard.paused .track{background:#ffc57154}
 .lineCard.pinned{border-color:var(--gold)}
-.lineCard>svg{position:absolute;top:3px;right:4px;width:13px;height:13px;color:var(--gold);fill:var(--gold)}
+.lineCard>svg{position:absolute;top:3px;left:4px;width:13px;height:13px;color:var(--gold);fill:var(--gold)}
+.lineCard.running:after{content:attr(data-count);position:absolute;right:3px;top:3px;padding:2px 4px;border-radius:6px;background:#102039ed;color:var(--blue);font-size:10px;font-weight:760}
 .lineCard canvas{width:auto;height:clamp(42px,7.9vh,62px);max-width:95%;object-fit:contain}
 .lineCard b{font-size:clamp(10px,3.05vw,13px);letter-spacing:-.025em}
 .lineCard .track{margin:2px 0 0;height:4px;width:75%}
@@ -672,6 +675,18 @@ productionLine('Computers','board',[
 const lineSize=25,goalGoods=lines.length*lineSize;
 const filtersLine=goods.get('Air filters').line,chipLine=goods.get('Chips').line,boardLine=goods.get('Circuit boards').line;
 const newIndustry=()=>({tooling:lines.map(()=>0),focusLine:-1,remainder:materialKeys.map(()=>0)});
+const benefits=new Map([
+ ['Air filters','Local air filtration'],
+ ['Hand drills','25% cheaper tunnels'],
+ ['Circuit boards','3× chip life with filters'],
+ ['Chips','Local chips · +4 / mo'],
+ ['Survey drones','2× faster surveys'],
+ ['Tunnel borers','Half-price tunnels']
+]);
+function isMade(title,counts=stats.active){
+ const item=goods.get(title);
+ return counts[item.line]>item.index;
+}
 
 // Each column grows downward. Later projects can draw from two fields.
 const tech=[
@@ -881,7 +896,8 @@ function findSurvey(p){
   const d=distance(p,terrainPoint(c.terrain.indexOf('find'+id)));
   if(d<best){sample=id;best=d}
  }
- return sample===undefined?null:{sample,duration:4+Math.max(0,Math.ceil((best-.8)/1.7)),age:0};
+ const months=4+Math.max(0,Math.ceil((best-.8)/1.7));
+ return sample===undefined?null:{sample,duration:isMade('Survey drones')?Math.ceil(months/2):months,age:0};
 }
 // Smooth the drawn line without shifting its ends. These same curves drive
 // connectivity, picking, the price preview, lighting and transit pods.
@@ -1121,7 +1137,7 @@ function runLines(r,state,pop,commission){
  r.spares=Math.ceil(missing*pop/(8*(goalGoods-2)));
 }
 function fits(bill,stock){
- for(const k in bill)if(bill[k]>stock[k])return false;
+ for(const k in bill)if(!(stock[k]>=bill[k]))return false;
  return true;
 }
 function hasParts(item,active){
@@ -1303,8 +1319,14 @@ function sendFind(){
 function safeCycle(){
  // Only a city with local food, water, air, jobs and metal can coast. Filters
  // and chips can still come from stocks if they last to the next delivery.
- const normal=report(0);
- return !c.shortage&&normal.comfort&&normal.alloy>0&&!forecast().problem;
+ if(c.shortage)return false;
+ const normal=dust(c.month)?report(0):stats;
+ if(!normal.comfort||normal.alloy<=0)return false;
+ // With every product sustained through dust, no inbound crew, research
+ // or extra floors, growth stops at capacity. No stores can run down.
+ if(normal.healthy&&!normal.expand.length&&!c.freight&&c.target==null&&
+    (dust(c.month)?stats:report(34)).healthy)return true;
+ return !forecast().problem;
 }
 function localWindow(){
  return c.next!==8&&!c.skip&&(c.won||c.auto)&&safeCycle();
@@ -1354,9 +1376,11 @@ function month(){
  for(const id of step.learned)showDiscovery(id);
  const before=prior.reduce((sum,n)=>sum+n,0),after=c.tooling.reduce((sum,n)=>sum+n,0);
  if(after>before){
+  const first=[...benefits.keys()].find(key=>!isMade(key,prior)&&isMade(key,c.tooling));
   if(after===goalGoods)news('All '+goalGoods+' designs mastered');
   else if(!prior[chipLine]&&c.tooling[chipLine])news('First chips made on Mars');
   else if(!prior[filtersLine]&&c.tooling[filtersLine])news('First local air filters');
+  else if(first)news(first+' · '+benefits.get(first));
   else if(Math.floor(before/100)!==Math.floor(after/100))news(after+' designs made on Mars');
  }
  if(dust(c.month)!==dust(c.month-1)){
@@ -1402,12 +1426,21 @@ function footprint(p,k,id=-1){
   return id!==i&&sq(b.x-p.x,b.y-p.y)<(radius(b.k)+r)**2;
  });
 }
+function tunnelRate(){
+ if(isMade('Tunnel borers'))return .5;
+ return isMade('Hand drills') ? .75 : 1;
+}
+function tunnelBill(alloy,blocks){
+ const rate=tunnelRate();
+ return {alloy:Math.ceil(alloy*rate),blocks:Math.ceil(blocks*rate)};
+}
+const buildCost=k=>k==='tunnel'?tunnelBill(1,2):types[k]?.cost||{};
 function linkAt(p){
  const entry=closest(p,activeTunnels);
  if(entry.d<=accessRange)return {path:shortcut(entry.p,p),cost:{}};
  const end=between(entry.p,p,1-.54/entry.d);
  const span=entry.d-1;
- return {path:shortcut(entry.p,end),cost:{alloy:Math.ceil(span*1.6),blocks:Math.ceil(span*2)}};
+ return {path:shortcut(entry.p,end),cost:tunnelBill(span*1.6,span*2)};
 }
 function quote(p,k,id=-1){
  if(!validPoint(p))return {fail:'Choose a site'};
@@ -1504,7 +1537,7 @@ function tunnelQuote(points){
  if(length<.2)return {fail:'Drag to extend'};
  // Tunnels are cheaper per unit than private access. Crossing a built tunnel
  // connects both paths and a second finger can cancel the whole preview.
- const paid={alloy:Math.ceil(length*.65),blocks:Math.ceil(length*1.4)};
+ const paid=tunnelBill(length*.65,length*1.4);
  return {path,paid,fail:need(paid)};
 }
 function bore(points){
@@ -1885,7 +1918,8 @@ function productModel(id){
     line(fill,9,-18,17+dx,10,-11+dx);oval(fill,-18,17+dx,8,8);oval(fill,12,-13+dx,13,13);
    }
    oval(ink,-18,17,4,4);line('#fff',2,-12,9,5,-8);
-   poly('#1b3046',10,-11,8,-19,18,-30,31,-19,19,-9);break;
+   g.save();g.globalCompositeOperation='destination-out';
+   poly(ink,10,-11,8,-19,18,-30,31,-19,19,-9);g.restore();break;
   case 2:
    for(let i=0;i<3;i++){
     const y=9-i*12,p=[steel,orange,enamel][i];
@@ -2698,15 +2732,29 @@ function lineBlock(id,s=stats){
  return null;
 }
 function productsPanel(){
- const status=id=>stats.active[id]===lineSize?'complete':stats.active[id]?'running':'';
  const grid=lines.map(({name},id)=>{
-  const n=stats.active[id],pin=id===c.focusLine;
-  return '<button data-do="line'+id+'" class="lineCard '+status(id)+(pin?' pinned':'')+'" aria-label="'+name+' · '+n+' of '+lineSize+(pin?' · Priority':'')+'">'+
-   (pin?icon('star'):'')+tileArt(id)+'<b>'+name+'</b>'+track(n,lineSize)+'</button>';
+  const pin=id===c.focusLine;
+  return '<button data-do="line'+id+'" class="lineCard'+(pin?' pinned':'')+'">'+
+   (pin?icon('star'):'')+tileArt(id)+'<b>'+name+'</b>'+track(0,lineSize)+'</button>';
  }).join('');
- return '<header class="row spread"><div><small>'+stats.products+' / '+goalGoods+'</small><h2>Made on Mars</h2></div>'+
+ return '<header class="row spread"><div><small id="goodsTotal"></small><h2>Made on Mars</h2></div>'+
   '<div class="row"><button data-do="search" class="round" aria-label="Search goods">'+icon('search')+'</button>'+closeButton()+'</div></header>'+
-  el('div','lineGrid',grid)+btn('flight',icon('earth')+(stats.spares?'Imported parts · '+stats.spares+' / mo':'All parts local')+icon('arrow'),'goodsFlight');
+  el('div','lineGrid',grid)+btn('flight',icon('earth')+'<span id="goodsDemand"></span>'+icon('arrow'),'goodsFlight');
+}
+function updateProducts(){
+ // Keep the canvases, focus and scroll position while the clock runs.
+ $('goodsTotal').textContent=stats.products+' / '+goalGoods;
+ $('goodsDemand').textContent=stats.spares?'Imported parts · '+stats.spares+' / mo':'All parts local';
+ sheet.querySelectorAll('.lineCard').forEach((card,id)=>{
+  const n=stats.active[id],paused=n<c.tooling[id];
+  if(card.dataset.count===String(n)&&card.classList.contains('paused')===paused)return;
+  card.dataset.count=n;
+  card.setAttribute('aria-label',lines[id].name+' · '+n+' of '+lineSize+(paused?' · Paused':'')+(id===c.focusLine?' · Priority':''));
+  card.classList.toggle('paused',paused);
+  card.classList.toggle('running',n>0&&n<lineSize);
+  card.classList.toggle('complete',n===lineSize);
+  card.querySelector('.track i').style.width=100*n/lineSize+'%';
+ });
 }
 function searchResults(){
  const text=lookup.trim().toLowerCase();
@@ -2756,10 +2804,12 @@ function linePanel(){
   list+='<button class="productRow" data-do="item'+j+'" aria-label="'+p.title+(done?' · Local':'')+'" aria-pressed="'+(j===index)+'">'+
     '<span class="'+(done?'mint':'')+'">'+(done?'✓':j+1)+'</span><b>'+p.title+'</b>'+icons+'</button>';
  }
+ const rate=n===lineSize||block?0:capacity(output(),c.pop,c.month,c,true).active[id]-n;
  const next=n===lineSize?'<b class="mint">All local</b>':block?btn(block[0],block[1]+icon('arrow'),'fixLine'):
-   '<span class="making">'+(installed&&index===n?'Ready':n<c.tooling[id]?'Restarting':'Auto')+' · '+building+'</span>';
+   el('span',rate?'mint':'',rate?'+'+rate+' / mo':'Waiting for crew');
  return '<header class="row">'+backButton('backLine')+'<h2>'+name+'</h2><b>'+n+' / '+lineSize+'</b>'+closeButton()+'</header>'+
-  '<div class="recipe"><div class="row">'+tileArt(id)+'<div><small class="'+(local?'mint':'gold')+'">'+state+' · '+building+'</small><h3>'+item.title+'</h3></div></div>'+
+  '<div class="recipe"><div class="row">'+tileArt(id)+'<div><small class="'+(local?'mint':'gold')+'">'+state+' · '+building+'</small><h3>'+item.title+'</h3>'+
+   (benefits.has(item.title)?el('span','note',benefits.get(item.title)):'')+'</div></div>'+
   '<div class="ingredients">'+materialsUsed+'</div>'+(parts?el('div','parts',parts):'')+'</div>'+
   '<div class="row manage">'+next+'<button class="pin" data-do="prioritize" aria-pressed="'+pin+'">'+icon('star')+(pin?'Priority':'Prioritize')+'</button></div>'+
   '<div class="batches">'+tabs+'</div>'+list;
@@ -2836,7 +2886,7 @@ function dock(){
  }
  for(const b of $('dock').children){
   const k=b.dataset.tool;
-  b.classList.toggle('active',k===tool);b.classList.toggle('poor',!!shortage(types[k].cost));
+  b.classList.toggle('active',k===tool);b.classList.toggle('poor',!!shortage(buildCost(k)));
   b.setAttribute('aria-pressed',String(k===tool));
  }
 }
@@ -2845,7 +2895,7 @@ function statusBar(){
  const people=vital('people','People',c.pop,c.pop>stats.beds?'bad':'blue');
  const power=vital('power','Power',signed(stats.made-stats.used),stats.made<stats.used?'bad':'gold');
  const local=vital('local','Local',stats.local+'%',c.shortage?'bad':'mint');
- const bill=types[tool]?.cost||{},keys=Object.keys(bill);
+ const bill=buildCost(tool),keys=Object.keys(bill);
  // With a tool selected, show the stocks needed for this particular build.
  if(keys.length){
   const available=keys.map(k=>{
@@ -2872,23 +2922,29 @@ function update(){
  $('science').innerHTML=label(c.known.length===tech.length?'Research':'Research · '+c.science)+'<b class="mint">'+
   (current!=null?names[current]:c.known.length===tech.length?'Complete':'Choose tech')+'</b>'+
   (current!=null?track(c.science,tech[current][1]):'');
- $('metrics').innerHTML=statusBar();
  const flight=c.due?'Request now':c.freight?'Arrival · '+(c.freight.at-c.month)+' mo':(localWindow()?'Auto':'Launch')+' · '+(c.next-c.month)+' mo';
  const earth=$('earth');
  earth.innerHTML=icon('earth')+'<b>'+flight+'</b>'+icon('arrow');
  earth.title='Earth · Level '+c.support+' · '+budget()+' credits';
  earth.setAttribute('aria-description',flight+' · '+earth.title);
  $('mission').innerHTML=icon('target')+priority()[0];
+ updateTools();
+ if(panel)renderSheet();
+}
+function updateTools(){
+ $('metrics').innerHTML=statusBar();
  $('game').classList.toggle('placing',!!tool&&!photo);
  $('camera').querySelector('[data-cam=undo]').disabled=!lastEdit;
  $('hint').hidden=!tool;
  $('action').classList.toggle('tool',!!tool);
  if(tool){
-  const {tip,cost}=types[tool],miss=shortage(cost);
+  const cost=buildCost(tool),miss=shortage(cost);
+  const tip=tool==='tunnel'&&tunnelRate()<1?'Bore · −'+(100-100*tunnelRate())+'%':
+   tool==='dig'&&isMade('Survey drones')?'Drones · 2× faster surveys':types[tool].tip;
   const msg=miss?need(cost):tip.replace(/\.$/,'');
   $('hint').innerHTML=(tool==='clear'?'':tokens(cost,true))+'<span class="'+(miss?'bad':'')+'">'+msg+'</span>';
  }
- dock();if(panel)renderSheet();
+ dock();
 }
 function setTool(k){
  if(highlight[k]!==highlight[tool])moved=true;
@@ -2896,7 +2952,7 @@ function setTool(k){
 }
 function choose(k){
  if(!c.founded||c.due||k&&!unlocked(k))return;
- cancelGesture();hideSheet();setTool(k);update();
+ cancelGesture();hideSheet();setTool(k);updateTools();
 }
 function hideSheet(){
  if(c.due)return;
@@ -2978,7 +3034,7 @@ function earthPanel(){
   pair('<h3>Broadcasts</h3>','3 months')+
   (!studio?btn('buildstudio',unlocked('studio')?'Build studio':'Research public halls'):'')+shows+
   '<h3>Return cargo</h3>'+entry(ready?finds[c.samples[0]]:c.sent.length+' / 6 sent',
-   survey?finds[survey.sample]+' · '+(survey.duration-survey.age)+' mo':ready?'Ready to launch':'4 months near gold',send)+
+   survey?finds[survey.sample]+' · '+(survey.duration-survey.age)+' mo':ready?'Ready to launch':(isMade('Survey drones')?2:4)+' months near gold',send)+
   btn('flight','Plan resupply');
 }
 function poster(canvas,id){
@@ -3027,7 +3083,7 @@ function cityPanel(){
   const local=madeHere&&!now.losses[name];
   const value=local?'Local':remaining(now,name)+(name==='Chips'&&s.assembly&&!s.chipsLocal?' · 3×':'');
   return el('div','reserve','<b>'+name+' · '+stock+'</b>'+el('span',local?'mint':'gold',value)+
-   (id!=null?btn(lineAction(id),types[lines[id].plant].name,'chip'):btn('flight','Launch','chip')));
+   (id!=null?btn(partAction(goods.get(name)),types[lines[id].plant].name,'chip'):btn('flight','Launch','chip')));
  };
  const balance=storm.made-s.used;
  return header('Local · '+s.local+'%',siteName)+track(s.local,100)+
@@ -3112,6 +3168,7 @@ function renderSheet(){
  const top=sheet.scrollTop,prior=sheet.contains(document.activeElement)?document.activeElement.dataset.do:null;
  sheet.classList.toggle('modal',c.due);
  sheet.classList.toggle('production',['products','line','search'].includes(panel));
+ if(panel==='products'&&$('goodsTotal')){updateProducts();return}
  if(panel==='search'&&$('goodsQuery')){
   $('goodsResults').innerHTML=searchResults();paintIcons($('goodsResults'));return;
  }
@@ -3120,6 +3177,7 @@ function renderSheet(){
   reset:()=>header(siteName,'Erase this city?')+btn('menu','Cancel')+btn('erase','Restart','secondary warning')})[panel]()
   .replace('data-do="close"><svg','aria-label="Close" data-do="close"><svg');
  if(panel==='search')$('goodsQuery').value=lookup;
+ if(panel==='products')updateProducts();
  paintIcons(sheet);
  if(panel==='earth')sheet.querySelectorAll('.show canvas').forEach(poster);
  if(panel==='tech'){
@@ -3261,15 +3319,40 @@ $('mission').onclick=()=>{
 };
 $('metrics').onclick=e=>{
  const kind=e.target.closest('[data-kind]')?.dataset.kind;
- if(kind==='chips')openLine(chipLine);else openSheet(kind==='stock'?'materials':'city');
+ if(kind==='chips')openLine(chipLine,0);else openSheet(kind==='stock'?'materials':'city');
 };
 $('science').onclick=()=>openSheet('tech');
 $('earth').onclick=()=>openSheet('flight');
 $('scrim').onclick=hideSheet;
-$('dock').onclick=e=>{
- const k=e.target.closest('button')?.dataset.tool;
- if(k)choose(k===tool?'':k);
-};
+// WebKit can omit the synthesized click after a tap in a scroll view.
+// Confirm a stationary release without taking horizontal swipes from the tray.
+const tray=$('dock');
+let trayPress=null;
+function trayTool(button){
+ const k=button?.dataset.tool;
+ if(k&&!panel&&!photo&&guide.hidden)choose(k===tool?'':k);
+}
+function stationary(t){
+ return trayPress&&t&&t.identifier===trayPress.id&&
+  Math.hypot(t.clientX-trayPress.x,t.clientY-trayPress.y)<9&&
+  Math.abs(tray.scrollLeft-trayPress.left)<3;
+}
+tray.addEventListener('touchstart',e=>{
+ const b=e.target.closest('[data-tool]'),t=e.touches[0];
+ trayPress=b&&e.touches.length===1?{button:b,id:t.identifier,x:t.clientX,y:t.clientY,left:tray.scrollLeft}:null;
+},{passive:true});
+tray.addEventListener('touchmove',e=>{
+ if(e.touches.length!==1||!stationary(e.touches[0]))trayPress=null;
+},{passive:true});
+tray.addEventListener('touchcancel',()=>{trayPress=null},{passive:true});
+tray.addEventListener('touchend',e=>{
+ const t=e.changedTouches[0];
+ const button=!e.touches.length&&stationary(t)?trayPress.button:null;
+ trayPress=null;
+ if(e.cancelable)e.preventDefault();
+ if(button&&document.elementFromPoint(t.clientX,t.clientY)?.closest('[data-tool]')===button)trayTool(button);
+},{passive:false});
+tray.onclick=e=>trayTool(e.target.closest('[data-tool]'));
 $('clock').onclick=e=>{
  const v=+e.target.dataset.rate;if(v){speed=v;update()}
 };

@@ -2,7 +2,7 @@ name: City
 on:
   workflow_dispatch:
   push:
-    paths: &city ["mars-game/Colony/City.html", "mars-game/CityTests/**", ".github/workflows/city.yml"]
+    paths: &city ["mars-game/Colony/City.html", "mars-game/CityTests/**", "mars-game/Docs/Proposals.html", ".github/workflows/city.yml"]
   pull_request:
     paths: *city
 permissions:

@@ -116,6 +116,7 @@ final class PlayTests: XCTestCase {
         pressCityControl(bury)
         XCTAssertTrue(bury.waitForNonExistence(timeout: 10))
         pressCityControl(cityControl("Solar"))
+        XCTAssertTrue(cityControl("Glass 22").waitForExistence(timeout: 10))
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.74, dy: 0.46)).tap()
         XCTAssertTrue(cityControl("Power +18").waitForExistence(timeout: 10))
         picture("solar-array")

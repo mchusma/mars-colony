@@ -32,8 +32,14 @@ try{
   const solarButton=page.getByRole('button',{name:'Solar',exact:true});
   const first=await tunnelButton.boundingBox(),second=await solarButton.boundingBox();
   assert(first.width>=44&&first.x+first.width<=second.x&&second.width>=44);
+  // The iPhone simulator sometimes delivers a touch with no follow-up click.
+  await page.evaluate(()=>{
+    window.ignoreClick=e=>e.stopImmediatePropagation();
+    tray.addEventListener('click',window.ignoreClick,true);
+  });
   await tunnelButton.tap();
   assert(await page.evaluate(()=>tool==='tunnel'));
+  await page.evaluate(()=>tray.removeEventListener('click',window.ignoreClick,true));
   await at(.58,-1.93);
   assert(await page.evaluate(()=>c.tunnels.length===1&&c.blocks<48&&c.alloy<80));
   await tap('[data-cam=undo]');

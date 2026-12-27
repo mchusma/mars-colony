@@ -60,25 +60,33 @@ final class PlayTests: XCTestCase {
             XCTFail("Could not inspect landing screenshot")
             return
         }
-        let deadline = Date().addingTimeInterval(15)
+        sample.interpolationQuality = .high
+        let deadline = Date().addingTimeInterval(30)
+        var attempts = 0
         repeat {
+            attempts += 1
             let shot = XCUIScreen.main.screenshot()
             if let image = shot.image.cgImage {
                 sample.draw(image, in: CGRect(x: 0, y: 0, width: 16, height: 32))
-                // The central half shows sunlit ground around the Starship.
-                var ground = 0
-                for i in stride(from: 8 * 64, to: 24 * 64, by: 4) {
-                    let r = Int(pixels[i]), g = Int(pixels[i + 1]), b = Int(pixels[i + 2])
-                    if r > 155 && r > g + 35 && g > b + 15 { ground += 1 }
+                // The rust-colored page background alone used to qualify.
+                // Look for the dark side of the ship against sunlit ground
+                // on both sides, away from the HUD and camera controls.
+                var shipRows = 0
+                for y in 9..<23 {
+                    let row = pixels.advanced(by: y * 64)
+                    let desert = min(Int(row[4 * 4]), Int(row[11 * 4]))
+                    let hull = min(Int(row[7 * 4]), Int(row[8 * 4]))
+                    if desert > 190 && desert - hull > 30 { shipRows += 1 }
                 }
-                if ground > 100 {
+                if shipRows >= 3 {
                     picture("city-landing", shot: shot)
                     return
                 }
             }
             Thread.sleep(forTimeInterval: 0.25)
-        } while Date() < deadline
-        XCTFail("Landing terrain did not become visible")
+        } while attempts < 2 || Date() < deadline
+        picture("missing-starship")
+        XCTFail("Starship and surrounding terrain did not become visible")
     }
 
     private var materials: Int { Int(button("Materials").label.filter(\.isNumber)) ?? -1 }
@@ -298,11 +306,22 @@ final class PlayTests: XCTestCase {
             if command("Continue").waitForExistence(timeout: 5) { command("Continue").tap() }
             tap(command("Pause"), "pause")
 
+            let pause = command("Pause").frame
+            let play = command("Normal speed").frame
+            XCTAssertGreaterThanOrEqual(pause.width, 44)
+            XCTAssertGreaterThanOrEqual(pause.height, 44)
+            XCTAssertLessThanOrEqual(pause.maxX, play.minX)
             var n = 0
             for k in 0..<12 {
                 let b = command(k % 2 == 0 ? "Fast" : "Pause")
                 b.tap()
-                if !b.wait(for: \.isSelected, toEqual: true, timeout: 3) { n += 1; b.tap() }
+                // An XCTest wait polls after a delay. Read the first
+                // accessibility snapshot before polling for any pending update.
+                if !b.isSelected && !b.wait(for: \.isSelected, toEqual: true, timeout: 3) {
+                    n += 1
+                    picture("missed-speed-\(busy)-\(k)")
+                    b.tap()
+                }
             }
             missed["map, busy \(busy)"] = n
             command("Pause").tap()
@@ -314,7 +333,11 @@ final class PlayTests: XCTestCase {
                 let (node, effect) = k % 2 == 0 ? ("Oxygen from air", "Build air plants.") : ("Iron from sand", "Build refineries.")
                 let title = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", effect)).firstMatch
                 button(node).tap()
-                if !title.waitForExistence(timeout: 3) { n += 1; button(node).tap() }
+                if !title.exists && !title.waitForExistence(timeout: 3) {
+                    n += 1
+                    picture("missed-tech-\(busy)-\(k)")
+                    button(node).tap()
+                }
             }
             missed["panel, busy \(busy)"] = n
             app.terminate()

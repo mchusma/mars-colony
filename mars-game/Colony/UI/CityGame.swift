@@ -51,17 +51,7 @@ struct CityGame: UIViewRepresentable {
         controller.add(coordinator, name: "saveCity")
         controller.add(coordinator, name: "closeCity")
         controller.add(coordinator, name: "cityReady")
-        // The inline artwork loads before the map draws its first frame.
-        // Keep the arrival cover until WebKit has had a chance to paint.
-        let arrival = """
-        (() => {
-            const reveal = () => requestAnimationFrame(() => requestAnimationFrame(() =>
-                window.webkit.messageHandlers.cityReady.postMessage('ready')));
-            if (document.readyState === 'complete') reveal();
-            else addEventListener('load', reveal, {once: true});
-        })();
-        """
-        controller.addUserScript(WKUserScript(source: arrival, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        // The map posts cityReady after drawing the first terrain frame.
         let state = ["colonySite": site, "citySave": UserDefaults.standard.string(forKey: coordinator.key) ?? ""]
         if let data = try? JSONEncoder().encode(state) {
             let script = "Object.assign(window, \(String(decoding: data, as: UTF8.self)))"

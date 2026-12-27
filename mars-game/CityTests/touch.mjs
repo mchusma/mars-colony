@@ -16,10 +16,15 @@ async function openCity(saved=''){
     window.citySave=city;
     window.webkit={messageHandlers:{
       saveCity:{postMessage(data){window.saved=data}},
+      cityReady:{postMessage(message){
+        window.arrival=[message,!firstPaint,!changed,paintedUnit>0,getComputedStyle($('game')).visibility];
+      }},
       closeCity:{postMessage(data){window.closedCity=data}}
     }};
   },saved);
   await page.goto(url);
+  await page.waitForFunction(()=>window.arrival);
+  assert.deepEqual(await page.evaluate(()=>window.arrival),['ready',true,true,true,'visible']);
   return page;
 }
 try{

@@ -140,6 +140,37 @@ struct GameView: View {
 
 }
 
+/// Keep speed changes local to the four buttons. The rest of the header
+/// reads the city, including the available research and launch forecast.
+private struct SpeedControls: View {
+    let game: Game
+
+    var body: some View {
+        let current = game.speed
+        HStack(spacing: 0) {
+            ForEach(Speed.allCases, id: \.self) { speed in
+                let selected = current == speed
+                Button {
+                    game.speed = speed
+                    Sound.play(.tap)
+                } label: {
+                    Image(systemName: speed.symbol)
+                        .font(.system(size: 14, weight: .bold))
+                        .frame(width: 40, height: 40)
+                        .background(selected ? Ink.sun : .clear, in: .circle)
+                        .foregroundStyle(selected ? Ink.deep : Ink.cream)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(speed.label)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .padding(1).background(Ink.cream.opacity(0.09), in: .capsule)
+    }
+}
+
 private struct Header: View {
     let game: Game
     @Binding var panel: GameView.Panel?
@@ -154,16 +185,7 @@ private struct Header: View {
                     Text("\(Calendar.current.shortMonthSymbols[c.monthOfYear]) · \(c.site.name)").font(.label(12)).textCase(.uppercase).tracking(0.6).opacity(0.75).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                HStack(spacing: 2) {
-                    ForEach(Speed.allCases, id: \.self) { s in
-                        Button { game.speed = s; Sound.play(.tap) } label: {
-                            Image(systemName: s.symbol).font(.system(size: 14, weight: .bold)).frame(width: 40, height: 40)
-                                .background(game.speed == s ? Ink.sun : .clear, in: .circle).foregroundStyle(game.speed == s ? Ink.deep : Ink.cream)
-                        }
-                        .buttonStyle(.plain).accessibilityLabel(s.label).accessibilityAddTraits(game.speed == s ? .isSelected : [])
-                    }
-                }
-                .padding(3).background(Ink.cream.opacity(0.09), in: .capsule)
+                SpeedControls(game: game)
             }
             HStack(spacing: 6) {
                 stat("person.2.fill", c.population.short, "People", Ink.coral) { panel = .colony }

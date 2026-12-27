@@ -394,7 +394,7 @@ i.goodsArt{background-image:var(--factoryArt);background-size:400% 500%;backgrou
 </style>
 </head>
 <body>
-<main id="game" hidden>
+<main id="game" hidden style="visibility:hidden">
  <div id="stage"><canvas id="ground"></canvas></div><div id="weather" hidden></div><canvas id="vista"></canvas><canvas id="action" aria-label="Mars city map" tabindex="0"></canvas><div id="shade"></div>
  <div id="topControls">
   <div id="hud">
@@ -3447,7 +3447,20 @@ addEventListener('keydown',e=>{
  const d={arrowdown:[0,1],arrowup:[0,-1],arrowleft:[-1,0],arrowright:[1,0],w:[0,-1],a:[-1,0],s:[0,1],d:[1,0]}[key];
  if(d){e.preventDefault();panTo(cam.x,cam.y,W*.5-55*d[0],H*.52-55*d[1])}
 });
-let last=0,lastPaint=0,lastHover=null;
+let last=0,lastPaint=0,lastHover=null,firstPaint=true;
+function revealMap(){
+ firstPaint=false;
+ $('game').style.removeProperty('visibility');
+ const arrival=window.webkit?.messageHandlers?.cityReady;
+ if(!arrival)return;
+ // Leave the iOS cover in place until a complete frame has had a
+ // chance to reach the compositor, including a resize during launch.
+ const ready=()=>{
+  if(changed||!paintedUnit||!W||!H){requestAnimationFrame(ready);return}
+  arrival.postMessage('ready');
+ };
+ requestAnimationFrame(()=>requestAnimationFrame(ready));
+}
 function animate(now){
  if(document.hidden||superseded)return;
  const dt=last?Math.min(now-last,500):0;last=now;
@@ -3475,6 +3488,7 @@ function animate(now){
    edits=null;
   }
   moved=false;overlay(now);lastPaint=now;lastHover=hover;
+  if(firstPaint)revealMap();
  }else if(nextPortrait<lines.length&&!gesture&&!zoomUntil&&!panel&&guide.hidden){
   // Spread the first opening's illustration work over spare frames. A
   // player opening the catalog immediately still gets every portrait.
@@ -3515,9 +3529,11 @@ window.addEventListener('load',()=>{
  $('game').hidden=false;
  resize();recenter();update();
  if(c.founded&&c.buildings.length>3)frameCity();
+ // Measure with the controls in the layout, then show them and the
+ // finished landscape together in the first visible frame.
+ animate(performance.now());
  if(c.due)openSheet('flight');
  if(location.hash==='#guide'&&!c.due)fieldGuide(0);
- frame=requestAnimationFrame(animate);
 },{once:true});
 </script>
 <script>

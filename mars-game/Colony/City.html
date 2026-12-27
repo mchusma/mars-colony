@@ -940,7 +940,7 @@ let connected=new Set(),activeTunnels=[],tunnels=[],live=[],stats,spurs=[],conne
 const vicinity=new Map();
 const neighboring=p=>vicinity.get(Math.floor(p.x/3)*1048576+Math.floor(p.y/3))||[];
 const accessRange=1.47;
-function network(){
+function connectTunnels(){
  // Sample each stroke once into small spatial buckets. Crossings link in
  // world space regardless of camera angle. Sealed branches run under buildings.
  const cells=new Map(),links=c.tunnels.map(()=>new Set()),serviced=new Set();
@@ -971,7 +971,15 @@ function network(){
  });
  for(const id of serviced)for(const other of links[id])serviced.add(other);
  activeTunnels=tunnels.filter(r=>serviced.has(r.id));
- connected=new Set([center]);live=[center];spurs=[];connections=new Map();
+}
+function network(sites){
+ // Tunnel paths never change in place. A building edit can reuse the
+ // crossings and entrances as long as every path is still in the same slot.
+ const sameRoutes=sites&&tunnels.length===c.tunnels.length&&
+  tunnels.every((r,i)=>r.path===c.tunnels[i].path);
+ const previous=sameRoutes?connections:null;
+ if(!sameRoutes)connectTunnels();
+ connected=new Set();live=[];spurs=[];connections=new Map();
  vicinity.clear();
  for(const [i,b] of c.buildings.entries()){
   if(!b)continue;
@@ -983,21 +991,30 @@ function network(){
    if(!vicinity.has(key))vicinity.set(key,[]);
    vicinity.get(key).push(i);
   }
-  if(i===center)continue;
-  const entry=closest(b,activeTunnels);
-  if(entry.d>accessRange)continue;
+  let info=previous?.get(i);
+  if(info?.building!==b){
+   const entry=i===center?{d:0}:closest(b,activeTunnels);
+   if(entry.d>accessRange)continue;
+   info={building:b,terrain:resource(b),spur:entry.d>.03?shortcut(entry.p,b,.19):null};
+  }else if(sites.some(p=>p&&sq(p.x-b.x,p.y-b.y)<=9)){
+   // A move can change bonuses at either end, even across a sector edge.
+   info={...info,dist:null};
+  }
   connected.add(i);live.push(i);
-  if(entry.d>.03)spurs.push(shortcut(entry.p,b,.19));
+  if(info.spur)spurs.push(info.spur);
+  connections.set(i,info);
  }
  // Adjacency only changes on layout edits. Avoid rebuilding it every month.
  for(const i of live){
-  const p=c.buildings[i],dist={};
+  const info=connections.get(i);
+  if(info.dist)continue;
+  const p=info.building,dist={};
   for(const j of neighboring(p)){
    if(j===i||!connected.has(j))continue;
    const b=c.buildings[j],d=sq(b.x-p.x,b.y-p.y);
    if(d<=9&&(dist[b.k]===undefined||dist[b.k]>d))dist[b.k]=d;
   }
-  connections.set(i,{dist,terrain:resource(p)});
+  info.dist=dist;
  }
 }
 function near(i,k,r=2){return connections.get(i)?.dist[k]<=r*r}
@@ -1455,13 +1472,13 @@ function rise(p){
 }
 function rebuild(sites){
  const oldTunnels=tunnels,oldActive=activeTunnels,oldSpurs=spurs,oldService=connected;
- network();stats=report();
+ network(sites);stats=report();
  if(!sites)changed=true;
  if(!changed){
   for(const p of sites)if(p)mark(p);
   // A new tunnel can reconnect an entire neighborhood. Check both the old
   // and new junctions, including homes that now have a shorter airlock.
-  if(tunnels.length!==oldTunnels.length){
+  if(tunnels!==oldTunnels){
    const state=(all,active)=>{
     const paths=new Map(all.map(r=>[r.path,false]));
     for(const r of active)paths.set(r.path,true);
@@ -1870,21 +1887,23 @@ function settler(x,y,facing,trim,wave=false){
  oval('#85e8ff',1.36,-9,1.13,.59);
  g.restore();
 }
-// Product portraits are small, transparent sprites. Share a single texture
-// per line between the production overview, recipes and component links.
+// Keep a single portrait per line. The grid and recipes can use the original
+// canvas directly. A search with repeated matches needs smaller copies.
 const portraits=new Map();
-function drawProduct(canvas,id){
+function portrait(id){
  let image=portraits.get(id);
  if(!image){
   const old=g;
   image=document.createElement('canvas');image.width=200;image.height=164;
+  image.setAttribute('aria-hidden','true');
   g=image.getContext('2d');g.translate(100,94);g.scale(2.33,2.33);
   g.lineCap=g.lineJoin='round';
   oval('#040c2244',3,19,27,7);oval('#040c2255',1,18,21,5);
   productModel(id);g=old;portraits.set(id,image);
  }
- canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+ return image;
 }
+let nextPortrait=0;
 const jade=['#acffbe','#3dbe92','#196579'],lilac=['#e0c3ff','#9880e8','#4e4a94'],
  coral=['#ffab98','#f56d5a','#a73459'],snow=['#fffce5','#e1e6eb','#8aa5bb'];
 function productModel(id){
@@ -2706,7 +2725,7 @@ function rateText(k){
  return signed(stats[k])+' / mo';
 }
 let selectedLine=0,selectedItem=-1,lookup='',trail=[];
-const tileArt=id=>'<canvas aria-hidden="true" data-art="'+id+'" width="168" height="138"></canvas>';
+const tileArt=id=>'<canvas aria-hidden="true" data-art="'+id+'" width="82" height="67"></canvas>';
 const backButton=(action='products')=>'<button aria-label="Back" data-do="'+action+'" class="round back">'+icon('arrow')+'</button>';
 const closeButton=()=>btn('close',icon('close'),'round');
 const catalogLink=()=>btn('products','<span class="row spread">Made on Mars<b>'+stats.products+' / '+goalGoods+' '+icon('arrow')+'</b></span>'+track(stats.products,goalGoods),'catalog');
@@ -2768,7 +2787,11 @@ function searchPanel(){
  return '<header class="row">'+backButton()+'<input id="goodsQuery" type="search" autocomplete="off" spellcheck="false" placeholder="Search '+goalGoods+' goods" aria-label="Search goods">'+closeButton()+'</header><div id="goodsResults">'+searchResults()+'</div>';
 }
 function paintIcons(root){
- for(const canvas of root.querySelectorAll('[data-art]'))drawProduct(canvas,+canvas.dataset.art);
+ for(const canvas of root.querySelectorAll('[data-art]')){
+  const image=portrait(+canvas.dataset.art);
+  if(!image.isConnected)canvas.replaceWith(image);
+  else canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+ }
 }
 function openLine(id,index=-1){
  if(panel==='line')trail.push([selectedLine,selectedItem]);
@@ -2986,22 +3009,29 @@ function header(tag,title){
 }
 let cargoChoice=1;
 const industrialCargo=[1,5,6,7,8];
+function manifestEntry(i,tag){
+ const [name,amount,price,ic]=cargo[i],m=stocks[cargoStock[i]];
+ const symbol=m?'<i style="color:'+m.color+'">'+icon(ic)+'</i>':icon(ic);
+ return entry(symbol+' '+name+' × '+amount,price+' cr · '+(tag??(c[cargoStock[i]]+' here')),
+  '<button class="step" aria-label="Less '+name+'" data-do="dec'+i+'" '+(!c.order[i]?'disabled':'')+'>−</button><b class="qty">'+c.order[i]+'</b>'+
+  '<button class="step" aria-label="More '+name+'" data-do="inc'+i+'" '+(cost()+price>budget()?'disabled':'')+'>+</button>');
+}
+function selectCargo(i){
+ if(i===cargoChoice)return;
+ // Switching tabs doesn't change the shipment. Keep both forecasts,
+ // focus and scroll position intact, replacing only the selected crate.
+ cargoChoice=i;
+ const tabs=sheet.querySelector('.manifest');
+ for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.do==='cargo'+i));
+ tabs.nextElementSibling.outerHTML=manifestEntry(i);
+}
 function plan(){
-
  const trip=forecast(c.order),now=forecast(),arrival=c.next+6;
  const first=Object.keys(trip.losses).filter(n=>trip.losses[n]===trip.at).join(' + ');
  const covered=trip.problem?first+' low · '+dateText(trip.at):'Covered through '+dateText(trip.through);
  const tags=[Math.max(0,stats.beds-c.pop)+' beds free',c.alloy+' here',remaining(now,'Supplies'),
   stats.filtersLocal&&!now.losses['Air filters']?'Local':remaining(now,'Air filters'),
   stats.chipsLocal&&!now.losses.Chips?'Local':remaining(now,'Chips')];
- for(const i of industrialCargo)tags[i]=c[cargoStock[i]]+' here';
- const lineItem=i=>{
-  const [name,amount,price,ic]=cargo[i],m=stocks[cargoStock[i]];
-  const symbol=m?'<i style="color:'+m.color+'">'+icon(ic)+'</i>':icon(ic);
-  return entry(symbol+' '+name+' × '+amount,price+' cr · '+tags[i],
-   '<button class="step" aria-label="Less '+name+'" data-do="dec'+i+'" '+(!c.order[i]?'disabled':'')+'>−</button><b class="qty">'+c.order[i]+'</b>'+
-   '<button class="step" aria-label="More '+name+'" data-do="inc'+i+'" '+(cost()+price>budget()?'disabled':'')+'>+</button>');
- };
  const kinds=industrialCargo.map(i=>{
   const m=stocks[cargoStock[i]];
   return '<button data-do="cargo'+i+'" title="'+m.name+'" aria-label="Choose '+m.name+'" aria-pressed="'+(i===cargoChoice)+'" style="--hue:'+m.color+'">'+icon(m.icon)+(c.order[i]||'')+'</button>';
@@ -3010,7 +3040,7 @@ function plan(){
  return header((c.due?'Paused · ':'Launch · ')+dateText(c.next),c.due?'Request resupply':'Plan resupply')+
   (c.freight?card(pair('Inbound · '+dateText(c.freight.at),c.freight.load.map((n,i)=>n*cargo[i][1]+' '+cargo[i][0].toLowerCase()).filter((_,i)=>c.freight.load[i]).join(' · '))):'')+
   pair('<span class="blue">Earth · Level '+c.support+'</span>',cost()+' / '+budget()+' credits')+track(cost(),budget())+
-  [0,2,3,4].map(lineItem).join('')+el('div','manifest',kinds.join(''))+lineItem(cargoChoice)+
+  [0,2,3,4].map(i=>manifestEntry(i,tags[i])).join('')+el('div','manifest',kinds.join(''))+manifestEntry(cargoChoice)+
   card(pair('Arrival · '+dateText(arrival),'+'+trip.settled+' people · '+packed+(packed===1?' crate':' crates'))+
    (trip.returned?el('p','bad',trip.returned+' need beds or return to Earth'):'')+
    el('p',trip.problem?'bad':'mint',covered))+
@@ -3204,7 +3234,7 @@ sheet.addEventListener('click',e=>{
  const a=e.target.closest('button')?.dataset.do;
  if(!a)return;
  if(a==='pass'||a==='request'){request(a==='pass');return}
- if(a.startsWith('cargo')){cargoChoice=Number(a.slice(5));renderSheet();return}
+ if(a.startsWith('cargo')){selectCargo(Number(a.slice(5)));return}
  if(a.startsWith('inc')||a.startsWith('dec')){
   const i=Number(a.slice(3));
   if(a.startsWith('inc')&&cost()+cargo[i][2]<=budget())c.order[i]++;
@@ -3489,6 +3519,10 @@ function animate(now){
    edits=null;
   }
   moved=false;overlay(now);lastPaint=now;lastHover=hover;
+ }else if(nextPortrait<lines.length&&!gesture&&!zoomUntil&&!panel&&guide.hidden){
+  // Spread the first opening's illustration work over spare frames. A
+  // player opening the catalog immediately still gets every portrait.
+  portrait(nextPortrait++);
  }
  frame=requestAnimationFrame(animate);
 }

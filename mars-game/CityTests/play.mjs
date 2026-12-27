@@ -58,6 +58,7 @@ try{
   assert(!/Chips/.test(await phone.locator('#sheet').innerText()));
   await doTap('products');
   assert.equal(await phone.locator('.lineCard').count(),20);
+  assert(await phone.evaluate(()=>[...sheet.querySelectorAll('.lineCard')].every((b,i)=>b.querySelector('canvas')===portraits.get(i))));
   await snap(phone,'goods');
   await doTap('line17');
   assert.match(await phone.locator('.recipe').innerText(),/Silicon wafers/);
@@ -94,6 +95,17 @@ try{
   assert.equal(await phone.evaluate(()=>panel),'flight');
   assert.match(await phone.locator('#sheet').innerText(),/Earth · Level 3/);
   assert.match(await phone.locator('#sheet').innerText(),/100 credits/);
+  assert(await phone.evaluate(()=>{
+    const old=forecast;
+    let calls=0;
+    try{
+      forecast=(...args)=>{calls++;return old(...args)};
+      sheet.querySelector('[data-do=cargo7]').click();
+      const switched=!!sheet.querySelector('[data-do=inc7]');
+      sheet.querySelector('[data-do=cargo1]').click();
+      return switched&&calls===0&&!!sheet.querySelector('[data-do=inc1]');
+    }finally{forecast=old}
+  }));
   await phone.getByRole('button',{name:'Save plan'}).tap();
   await phone.evaluate(()=>{while(c.month<3)month()});
   await tap('[data-tool=pit]');
@@ -334,6 +346,22 @@ try{
     check(c.buildings[second].sample!==0&&c.buildings[second].duration>4,'duplicate or instant sample');
     check(!place(point(.01,.01),'solar'),'overlap with the ship');
     check(!place(point(1,0),'fab'),'locked fab');
+    // Move a mine across sector boundaries. Its kiln should lose and
+    // recover the bonus with the tunnel network kept intact.
+    reset(0);c.known=[0,3];c.blocks=80;
+    check(bore([point(0,0),point(5,0)]),'route for moving mine');
+    const routes=tunnels;
+    const mine=build(1,.33,'pit');
+    build(2.4,.30,'kiln');
+    check(stats.glass===4,'nearby mine');
+    check(place(point(4.2,.45),'pit',mine)&&stats.glass===4,'across sector');
+    check(place(point(4.9,.45),'pit',mine)&&stats.glass===2,'lost kiln bonus');
+    undoEdit();
+    check(stats.glass===4&&tunnels===routes,'reused crossings after undo');
+    const snapshot=()=>JSON.stringify([live,spurs,[...connections].map(([i,v])=>[i,v.dist,v.terrain]),report()]);
+    const cached=snapshot();
+    network();
+    check(snapshot()===cached,'cached and rebuilt network differ');
     // Draw two intersecting routes. Removing one end must leave the other connected.
     reset(0);
     check(bore([point(0,0),point(1.06,1.9),point(3.61,1.45)]),'curve');

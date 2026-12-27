@@ -253,9 +253,11 @@ try{
     }
     walks=[];
     const train=Math.abs(center(650)-center(470));
-    shuttles=[];walks=team;
-    const crew=Math.abs(center(1150)-center(0));
-    shuttles=trains;overlay(480);
+    // Isolate a carrier. The lander inspector can walk the other way,
+    // leaving the combined center still even when both workers move.
+    shuttles=[];walks=team.slice(1);
+    const crew=Math.abs(center(4000)-center(2200));
+    walks=team;shuttles=trains;overlay(480);
     return {train,crew,count:team.length,poses:poses.size};
   });
   assert(movedOnBoth.train>8&&movedOnBoth.crew>3&&movedOnBoth.count===2&&movedOnBoth.poses>=2,JSON.stringify(movedOnBoth));

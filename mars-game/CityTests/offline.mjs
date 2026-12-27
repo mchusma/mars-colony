@@ -40,7 +40,8 @@ const browser=safari?await webkit.launch():await chromium.launch({channel:'chrom
 try{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const url='http://127.0.0.1:'+server.address().port+'/';
-  const page=await browser.newPage({viewport:{width:375,height:667},isMobile:true,hasTouch:true});
+  const context=await browser.newContext({viewport:{width:375,height:667},isMobile:true,hasTouch:true});
+  const page=await context.newPage();
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   page.setDefaultTimeout(8000);
@@ -78,7 +79,7 @@ try{
     server.closeAllConnections();
   });
   await assert.rejects(fetch(url),{name:'TypeError'});
-  if(!safari)await page.context().setOffline(true);
+  if(!safari)await context.setOffline(true);
   const response=await page.reload();
   if(!safari)assert(response.fromServiceWorker());
   assert.equal(response.headers()['x-edition'],'2');
@@ -99,7 +100,7 @@ try{
   assert.deepEqual(await city(),[72,'station',1,1]);
   // Two windows share one site. Navigating the older tab away must
   // never write its outdated copy over construction in the newer one.
-  const second=await page.context().newPage();
+  const second=await context.newPage();
   second.setDefaultTimeout(8000);
   second.on('pageerror',error=>errors.push(error.message));
   await second.goto(url);

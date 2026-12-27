@@ -71,7 +71,14 @@ try{
   const current=await page.reload();
   assert.equal(current.headers()['x-edition'],'2');
   assert.deepEqual(await unchanged,['"edition-2"']);
-  await page.context().setOffline(true);
+  // Shut down the origin for both engines. WebKit's simulated offline
+  // mode can abort the navigation before the service worker runs.
+  await new Promise(resolve=>{
+    server.close(resolve);
+    server.closeAllConnections();
+  });
+  await assert.rejects(fetch(url),{name:'TypeError'});
+  if(!safari)await page.context().setOffline(true);
   const response=await page.reload();
   if(!safari)assert(response.fromServiceWorker());
   assert.equal(response.headers()['x-edition'],'2');
@@ -94,5 +101,5 @@ try{
   console.log(browser.browserType().name(),'Missing icon, server error, background update, offline launch, separate site saves and artwork passed');
 }finally{
   await browser.close();
-  server.close();
+  if(server.listening)server.close();
 }

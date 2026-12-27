@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {once} from 'node:events';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {chromium} from 'playwright-core';
@@ -10,9 +11,26 @@ const pages=new Map([
   ['/offline.js', ['CitySite/offline.js','text/javascript']],
   ...['icon-192.png','icon-512.png','apple-touch-icon.png'].map(icon=>['/'+icon,['CitySite/'+icon,'image/png']])
 ]);
+let edition=1,unavailable=false;
 const server=createServer((req,res)=>{
   const entry=pages.get(req.url);
   if(!entry){res.writeHead(404).end();return}
+  if(req.url==='/icon-512.png'){res.writeHead(503).end();return}
+  if(req.url==='/'){
+    if(unavailable){
+      res.writeHead(503).end('Unavailable');
+      server.emit('unavailable',req.headers['if-none-match']);
+      return;
+    }
+    const etag='"edition-'+edition+'"';
+    if(req.headers['if-none-match']===etag){
+      res.writeHead(304).end();
+      server.emit('unchanged',etag);
+      return;
+    }
+    res.setHeader('ETag',etag);
+    res.setHeader('X-Edition',edition);
+  }
   res.writeHead(200,{'Content-Type':entry[1]}).end(readFileSync(entry[0]));
 });
 const browser=await chromium.launch({channel:'chrome'});
@@ -32,15 +50,34 @@ try{
   await page.waitForFunction(()=>activeTunnels.length===1);
   const city=()=>page.evaluate(()=>[c.alloy,c.buildings[1]?.k,roads.length,activeTunnels.length]);
   assert.deepEqual(await city(),[72,'station',1,1]);
+  unavailable=true;
+  const failedUpdate=once(server,'unavailable',{signal:AbortSignal.timeout(8000)});
+  const cached=await page.reload();
+  assert(cached.fromServiceWorker());
+  assert.equal(cached.headers()['x-edition'],'1');
+  assert.deepEqual(await city(),[72,'station',1,1]);
+  assert.deepEqual(await failedUpdate,['"edition-1"']);
+  unavailable=false;edition=2;
+  const updating=await page.reload();
+  assert.equal(updating.headers()['x-edition'],'1');
+  await page.waitForFunction(async()=>{
+    const cached=await caches.match('/');
+    return cached?.headers.get('x-edition')==='2';
+  });
+  const unchanged=once(server,'unchanged',{signal:AbortSignal.timeout(8000)});
+  const current=await page.reload();
+  assert.equal(current.headers()['x-edition'],'2');
+  assert.deepEqual(await unchanged,['"edition-2"']);
   await page.context().setOffline(true);
   const response=await page.reload();
   assert(response.fromServiceWorker());
+  assert.equal(response.headers()['x-edition'],'2');
   assert.deepEqual(await city(),[72,'station',1,1]);
   await page.waitForFunction(()=>!moved&&!changed&&sheets.length===5);
   assert(await page.evaluate(()=>[...sheets,$('regolith'),$('skies')].every(image=>image.naturalWidth>0)));
   await page.screenshot({path:'gallery/offline.png'});
   assert.deepEqual(errors,[]);
-  console.log('Offline launch, local save, station and artwork passed');
+  console.log('Missing icon, server error, background update, offline launch, local save and artwork passed');
 }finally{
   await browser.close();
   server.close();

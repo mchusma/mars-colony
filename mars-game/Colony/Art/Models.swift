@@ -792,7 +792,7 @@ enum Models {
         }
         // The camera looks from +X and +Z, so steel covers that side.
         m.lathe(body, sides: 18, arc: (-.pi * 0.25) ... (.pi * 0.75), at: [0, y0, 0], 0xffffff, .hull)
-        m.lathe(body.map { [$0.x * 1.012, $0.y] }, sides: 18, arc: (.pi * 0.75) ... (.pi * 1.75), at: [0, y0, 0], 0x2a2b33, .tile)
+        m.lathe(body.map { [$0.x * 1.012, $0.y] }, sides: 18, arc: (Float.pi * 0.75) ... (Float.pi * 1.75), at: [0, y0, 0], 0x2a2b33, .tile)
         m.lathe([[r * 0.98, 0], [r * 0.9, 0.05], [0, 0.05]], sides: 24, at: [0, y0, 0], graphite)
         m.at([0, y0, 0], turn: .pi / 4) {      // now +Z faces the camera and X runs across the hull
             func flap(_ y: Float, _ w: Float, _ l: Float, _ hull: Float, _ sweep: Float) {

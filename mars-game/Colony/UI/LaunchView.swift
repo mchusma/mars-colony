@@ -227,70 +227,121 @@ private struct World: View {
     let goal: Beyond
 
     var body: some View {
-        Canvas { g, z in
-            var d = Dice(state: 11)
-            func circle(_ x: Double, _ y: Double, _ r: Double) -> Path { Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)) }
-            for _ in 0..<150 {
-                g.fill(circle(.random(in: 0...z.width, using: &d), .random(in: 0...z.height, using: &d), .random(in: 0.4...1.5, using: &d)), with: .color(Ink.cream.opacity(.random(in: 0.2...0.8, using: &d))))
-            }
-            let r = min(z.width * 0.36, z.height * 0.2), x = z.width / 2, y = z.height * 0.27
-            let (light, dark): (Color, Color) = switch goal {
-            case .phobos: (Color(rgb: 0xC9AE98), Color(rgb: 0x5B4A55))
-            case .earth: (Color(rgb: 0x5AB4F5), Color(rgb: 0x173A8C))
-            case .ceres: (Color(rgb: 0xC5CAD6), Color(rgb: 0x565D78))
-            case .europa: (Color(rgb: 0xF4ECDD), Color(rgb: 0x8C93B8))
-            case .titan: (Color(rgb: 0xFFC766), Color(rgb: 0xA8562B))
-            case .stars: (Color(rgb: 0xFFD9A0), Color(rgb: 0xFF6250))
-            }
-            if goal != .phobos { for k in 1...5 { g.fill(circle(x, y, r * (1 + Double(k) * (goal == .stars ? 0.13 : 0.035))), with: .color(light.opacity(0.07))) } }
-            var disc = circle(x, y, r)
-            if goal == .phobos {        // a lump, too small to pull itself round
-                disc = Path { p in
-                    for k in 0...60 {
-                        let a = Double(k) / 60 * 2 * .pi, q = r * (0.9 + 0.09 * sin(2 * a + 0.6) + 0.035 * sin(5 * a) + 0.02 * sin(9 * a))
-                        let v = CGPoint(x: x + cos(a) * q * 1.08, y: y + sin(a) * q * 0.9)
-                        if k == 0 { p.move(to: v) } else { p.addLine(to: v) }
-                    }
-                }
-            }
-            g.drawLayer { c in
-                c.clip(to: disc)
-                c.fill(Path(CGRect(x: x - r * 1.2, y: y - r * 1.2, width: r * 2.4, height: r * 2.4)), with: .radialGradient(Gradient(colors: [light, dark]), center: CGPoint(x: x - r * 0.4, y: y - r * 0.4), startRadius: 0, endRadius: r * 1.75))
-                switch goal {
-                case .phobos, .ceres:
-                    for k in 0..<26 {
-                        let q = r * (k == 0 ? 0.3 : .random(in: 0.03...0.13, using: &d)), a = CGPoint(x: x + .random(in: -0.9...0.9, using: &d) * r, y: y + .random(in: -0.9...0.9, using: &d) * r)
-                        c.fill(circle(a.x, a.y, q), with: .color(.black.opacity(0.2)))
-                        c.fill(circle(a.x + q * 0.12, a.y + q * 0.14, q * 0.86), with: .color(light.opacity(0.35)))
-                    }
-                    if goal == .ceres { for p in [(0.1, -0.2, 0.05), (0.17, -0.16, 0.025), (0.04, -0.14, 0.02)] { c.fill(circle(x + p.0 * r, y + p.1 * r, p.2 * r), with: .color(.white)) } }
-                case .earth:
-                    for _ in 0..<7 {
-                        let a = Double.random(in: -0.8...0.8, using: &d), b = Double.random(in: -0.7...0.7, using: &d)
-                        for _ in 0..<9 { c.fill(circle(x + (a + .random(in: -0.16...0.16, using: &d)) * r, y + (b + .random(in: -0.13...0.13, using: &d)) * r, r * .random(in: 0.05...0.13, using: &d)), with: .color(Color(rgb: 0x57B56A))) }
-                    }
-                    for _ in 0..<13 {
-                        let w = r * .random(in: 0.25...0.7, using: &d)
-                        c.fill(Path(roundedRect: CGRect(x: x + .random(in: -1...0.7, using: &d) * r, y: y + .random(in: -0.95...0.95, using: &d) * r, width: w, height: r * 0.05), cornerRadius: r * 0.025), with: .color(.white.opacity(0.75)))
-                    }
-                case .europa:
-                    for _ in 0..<24 {
-                        let a = CGPoint(x: x + .random(in: -1...1, using: &d) * r, y: y - r), b = CGPoint(x: x + .random(in: -1...1, using: &d) * r, y: y + r)
-                        var p = Path(); p.move(to: a); p.addQuadCurve(to: b, control: CGPoint(x: x + .random(in: -1.6...1.6, using: &d) * r, y: y + .random(in: -0.5...0.5, using: &d) * r))
-                        c.stroke(p, with: .color(Color(rgb: 0xB0603F).opacity(.random(in: 0.25...0.65, using: &d))), lineWidth: .random(in: 0.8...2.6, using: &d))
-                    }
-                case .titan:
-                    for k in 0..<9 { c.fill(Path(CGRect(x: x - r, y: y - r + Double(k) * r * 0.23, width: 2 * r, height: r * 0.1)), with: .color((k % 2 == 0 ? Color.white : Color(rgb: 0x8C3F1E)).opacity(0.1))) }
-                case .stars: break
-                }
-            }
-            g.drawLayer { c in
-                c.translateBy(x: x + r * 0.95, y: y + r * 0.95)
-                c.rotate(by: .degrees(-40))
-                c.fill(Path(ellipseIn: CGRect(x: -4, y: 30, width: 8, height: 54)), with: .linearGradient(Gradient(colors: [.white, Ink.sun, Ink.coral.opacity(0)]), startPoint: CGPoint(x: 0, y: 30), endPoint: CGPoint(x: 0, y: 84)))
-                c.fill(ShipShape().path(in: CGRect(x: -13, y: -34, width: 26, height: 66)), with: .color(Ink.cream))
-            }
+        Canvas { context, size in
+            draw(in: &context, size: size)
         }
         .accessibilityHidden(true)
+    }
+
+    private var palette: (Color, Color) {
+        switch goal {
+        case .phobos: (Color(rgb: 0xC9AE98), Color(rgb: 0x5B4A55))
+        case .earth: (Color(rgb: 0x5AB4F5), Color(rgb: 0x173A8C))
+        case .ceres: (Color(rgb: 0xC5CAD6), Color(rgb: 0x565D78))
+        case .europa: (Color(rgb: 0xF4ECDD), Color(rgb: 0x8C93B8))
+        case .titan: (Color(rgb: 0xFFC766), Color(rgb: 0xA8562B))
+        case .stars: (Color(rgb: 0xFFD9A0), Color(rgb: 0xFF6250))
+        }
+    }
+
+    private func circle(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) -> Path {
+        Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r))
+    }
+
+    private func draw(in g: inout GraphicsContext, size: CGSize) {
+        var dice = Dice(state: 11)
+        for _ in 0..<150 {
+            let star = circle(.random(in: 0...size.width, using: &dice),
+                              .random(in: 0...size.height, using: &dice),
+                              .random(in: 0.4...1.5, using: &dice))
+            let opacity = Double.random(in: 0.2...0.8, using: &dice)
+            g.fill(star, with: .color(Ink.cream.opacity(opacity)))
+        }
+
+        let r = min(size.width * 0.36, size.height * 0.2)
+        let x = size.width / 2, y = size.height * 0.27
+        let (light, dark) = palette
+        if goal != .phobos {
+            let step: CGFloat = goal == .stars ? 0.13 : 0.035
+            for k in 1...5 {
+                g.fill(circle(x, y, r * (1 + CGFloat(k) * step)), with: .color(light.opacity(0.07)))
+            }
+        }
+        let disc = outline(x: x, y: y, radius: r)
+        g.drawLayer { c in
+            c.clip(to: disc)
+            let bounds = CGRect(x: x - r * 1.2, y: y - r * 1.2, width: r * 2.4, height: r * 2.4)
+            let center = CGPoint(x: x - r * 0.4, y: y - r * 0.4)
+            c.fill(Path(bounds), with: .radialGradient(Gradient(colors: [light, dark]), center: center,
+                                                       startRadius: 0, endRadius: r * 1.75))
+            surface(in: &c, x: x, y: y, radius: r, light: light, dice: &dice)
+        }
+        g.drawLayer { c in
+            c.translateBy(x: x + r * 0.95, y: y + r * 0.95)
+            c.rotate(by: .degrees(-40))
+            c.fill(Path(ellipseIn: CGRect(x: -4, y: 30, width: 8, height: 54)), with: .linearGradient(Gradient(colors: [.white, Ink.sun, Ink.coral.opacity(0)]), startPoint: CGPoint(x: 0, y: 30), endPoint: CGPoint(x: 0, y: 84)))
+            c.fill(ShipShape().path(in: CGRect(x: -13, y: -34, width: 26, height: 66)), with: .color(Ink.cream))
+        }
+    }
+
+    private func outline(x: CGFloat, y: CGFloat, radius r: CGFloat) -> Path {
+        guard goal == .phobos else { return circle(x, y, r) }
+        // Phobos is too small for gravity to pull it into a sphere.
+        var path = Path()
+        for k in 0...60 {
+            let a = CGFloat(k) / 60 * 2 * .pi
+            let ridge = 0.09 * sin(2 * a + 0.6) + 0.035 * sin(5 * a)
+            let q = r * (0.9 + ridge + 0.02 * sin(9 * a))
+            let point = CGPoint(x: x + cos(a) * q * 1.08, y: y + sin(a) * q * 0.9)
+            if k == 0 { path.move(to: point) } else { path.addLine(to: point) }
+        }
+        return path
+    }
+
+    private func surface(in c: inout GraphicsContext, x: CGFloat, y: CGFloat, radius r: CGFloat,
+                         light: Color, dice: inout Dice) {
+        func offset(_ range: ClosedRange<CGFloat>) -> CGFloat { .random(in: range, using: &dice) * r }
+        switch goal {
+        case .phobos, .ceres:
+            for k in 0..<26 {
+                let q = k == 0 ? r * 0.3 : offset(0.03...0.13)
+                let a = x + offset(-0.9...0.9), b = y + offset(-0.9...0.9)
+                c.fill(circle(a, b, q), with: .color(.black.opacity(0.2)))
+                c.fill(circle(a + q * 0.12, b + q * 0.14, q * 0.86), with: .color(light.opacity(0.35)))
+            }
+            if goal == .ceres {
+                let spots: [(CGFloat, CGFloat, CGFloat)] = [(0.1, -0.2, 0.05), (0.17, -0.16, 0.025), (0.04, -0.14, 0.02)]
+                for (a, b, q) in spots { c.fill(circle(x + a * r, y + b * r, q * r), with: .color(.white)) }
+            }
+        case .earth:
+            for _ in 0..<7 {
+                let a = x + offset(-0.8...0.8), b = y + offset(-0.7...0.7)
+                for _ in 0..<9 {
+                    let land = circle(a + offset(-0.16...0.16), b + offset(-0.13...0.13), offset(0.05...0.13))
+                    c.fill(land, with: .color(Color(rgb: 0x57B56A)))
+                }
+            }
+            for _ in 0..<13 {
+                let width = offset(0.25...0.7)
+                let rect = CGRect(x: x + offset(-1...0.7), y: y + offset(-0.95...0.95), width: width, height: r * 0.05)
+                c.fill(Path(roundedRect: rect, cornerRadius: r * 0.025), with: .color(.white.opacity(0.75)))
+            }
+        case .europa:
+            for _ in 0..<24 {
+                var path = Path()
+                path.move(to: CGPoint(x: x + offset(-1...1), y: y - r))
+                let end = CGPoint(x: x + offset(-1...1), y: y + r)
+                path.addQuadCurve(to: end, control: CGPoint(x: x + offset(-1.6...1.6), y: y + offset(-0.5...0.5)))
+                let color = Color(rgb: 0xB0603F).opacity(.random(in: 0.25...0.65, using: &dice))
+                c.stroke(path, with: .color(color), lineWidth: .random(in: 0.8...2.6, using: &dice))
+            }
+        case .titan:
+            for k in 0..<9 {
+                let band = CGRect(x: x - r, y: y - r + CGFloat(k) * r * 0.23, width: 2 * r, height: r * 0.1)
+                let color = k % 2 == 0 ? Color.white : Color(rgb: 0x8C3F1E)
+                c.fill(Path(band), with: .color(color.opacity(0.1)))
+            }
+        case .stars: break
+        }
     }
 }
